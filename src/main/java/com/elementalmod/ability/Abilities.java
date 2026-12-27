@@ -1,12 +1,15 @@
 package com.elementalmod.ability;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.water.FreezeAbility;
+import com.elementalmod.ability.water.MirrorAbility;
 import com.elementalmod.ability.water.OctopusAbility;
 import com.elementalmod.ability.water.TentaclesAbility;
 import com.elementalmod.ability.water.UndertowAbility;
 import com.elementalmod.ability.water.WaterPrisonAbility;
 import com.elementalmod.ability.water.WaterShotAbility;
 import com.elementalmod.ability.water.WaterSurfAbility;
+import com.elementalmod.ability.water.WhaleAbility;
 import com.elementalmod.ability.wind.BalloonAbility;
 import com.elementalmod.ability.wind.DeadAirAbility;
 import com.elementalmod.ability.wind.StormEyeAbility;
@@ -30,6 +33,9 @@ public final class Abilities {
 	public static final Ability WATER_SURF = register(new WaterSurfAbility(ElementalMod.id("water_surf")));
 	public static final Ability OCTOPUS = register(new OctopusAbility(ElementalMod.id("octopus")));
 	public static final Ability TENTACLES = register(new TentaclesAbility(ElementalMod.id("tentacles")));
+	public static final Ability MIRROR = register(new MirrorAbility(ElementalMod.id("mirror")));
+	public static final Ability FREEZE = register(new FreezeAbility(ElementalMod.id("freeze")));
+	public static final Ability WHALE = register(new WhaleAbility(ElementalMod.id("whale")));
 
 	// Homewind, Kite and Slipstream are taken out for now. Registering them here brings them back.
 	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));

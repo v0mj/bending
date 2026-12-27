@@ -1,5 +1,6 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.ability.Targeting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -12,9 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -50,11 +49,8 @@ public abstract class WindEntity extends Entity {
 		}
 	}
 
-	/** Whether wind of this owner may hurt someone. It spares teammates and the owner's own pets. */
 	protected static boolean canHurt(LivingEntity owner, LivingEntity target) {
-		return target != owner && target.isAlive() && target.isAttackable() && !target.isSpectator() && !owner.isAlliedTo(target)
-				&& !(target instanceof OwnableEntity pet && owner.equals(pet.getOwner()))
-				&& !(target instanceof Player other && (other.isCreative() || owner instanceof Player player && !player.canHarmPlayer(other)));
+		return Targeting.canHurt(owner, target);
 	}
 
 	/** Throws someone away with a gust. Whoever is hard to knock back flies less far. */

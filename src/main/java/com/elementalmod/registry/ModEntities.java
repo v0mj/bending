@@ -3,8 +3,11 @@ package com.elementalmod.registry;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.DeadAirEntity;
+import com.elementalmod.entity.FrostEntity;
+import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
+import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.SlipstreamEntity;
@@ -14,11 +17,15 @@ import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
+import com.elementalmod.entity.WhaleEntity;
 import com.elementalmod.entity.WhirlballEntity;
 import com.elementalmod.entity.WindEntity;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 
 public final class ModEntities {
@@ -90,6 +97,20 @@ public final class ModEntities {
 					.noSave()
 					.build());
 
+	public static final EntityType<MirrorEntity> MIRROR = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("mirror"),
+			EntityType.Builder.<MirrorEntity>of(MirrorEntity::new, MobCategory.MISC)
+					.sized(0.6f, 1.8f)
+					.eyeHeight(1.62f)
+					.clientTrackingRange(8)
+					.noSummon()
+					.noSave()
+					.build());
+	public static final EntityType<FrostEntity> FROST = registerWater("frost", FrostEntity::new);
+	public static final EntityType<FrozenEntity> FROZEN = registerWater("frozen", FrozenEntity::new);
+	public static final EntityType<WhaleEntity> WHALE = registerWater("whale", WhaleEntity::new);
+
 	public static final EntityType<HomewindEntity> HOMEWIND = registerWind("homewind", HomewindEntity::new);
 	public static final EntityType<KiteEntity> KITE = registerWind("kite", KiteEntity::new);
 	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerWind("slipstream", SlipstreamEntity::new);
@@ -112,6 +133,19 @@ public final class ModEntities {
 				.build();
 	}
 
+	/** For moves whose place each client works out by itself. */
+	private static <T extends Entity> EntityType<T> registerWater(String name, EntityType.EntityFactory<T> factory) {
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
+				EntityType.Builder.of(factory, MobCategory.MISC)
+						.sized(1.0f, 1.0f)
+						.clientTrackingRange(8)
+						.updateInterval(20)
+						.fireImmune()
+						.noSummon()
+						.noSave()
+						.build());
+	}
+
 	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory) {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
 				EntityType.Builder.of(factory, MobCategory.MISC)
@@ -126,5 +160,6 @@ public final class ModEntities {
 
 	public static void init() {
 		// Loads the class, which registers the entities above.
+		FabricDefaultAttributeRegistry.register(MIRROR, LivingEntity.createLivingAttributes());
 	}
 }

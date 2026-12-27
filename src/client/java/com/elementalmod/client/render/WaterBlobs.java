@@ -43,6 +43,7 @@ public final class WaterBlobs {
 			{1.00f, 1.25f, 1.12f, 0.24f},
 	};
 	private static final float[] FOAM = {1.00f, 1.25f, 1.12f, 0.6f};
+	private static final float[] DEEP = {0.22f, 0.26f, 0.42f, 0.0f};
 	private static final PoseStack.Pose POSE = new PoseStack().last();
 
 	private final VertexConsumer out;
@@ -107,9 +108,21 @@ public final class WaterBlobs {
 		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), shadeOf(seed));
 	}
 
+	/** One puff of a chosen shade, from 0 for the darkest to 1 for the lightest, for bodies that need light and shadow. */
+	public void shaded(Vec3 center, float radius, int seed, float lightness) {
+		float t = Mth.clamp(lightness, 0.0f, 1.0f);
+		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE),
+				new float[] {Mth.lerp(t, 0.42f, 1.0f), Mth.lerp(t, 0.46f, 1.25f), Mth.lerp(t, 0.68f, 1.12f), 0.72f * t * t * t});
+	}
+
 	/** One pale puff, for water that breaks. */
 	public void foam(Vec3 center, float radius, int seed) {
 		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), FOAM);
+	}
+
+	/** One dark puff, for an eye or a shadow. */
+	public void deep(Vec3 center, float radius, int seed) {
+		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), DEEP);
 	}
 
 	/** One small square drop. */

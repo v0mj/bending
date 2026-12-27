@@ -147,7 +147,7 @@ public class OctopusEntity extends Entity {
 
 	private boolean canStrike(ServerPlayer owner, LivingEntity other) {
 		return other != owner && other.isAlive() && other.isAttackable() && !other.isInvulnerable() && !other.isSpectator()
-				&& !(other instanceof ArmorStand)
+				&& !(other instanceof ArmorStand) && !MirrorEntity.isOwn(owner, other)
 				// Teammates and the owner's pets are safe.
 				&& !owner.isAlliedTo(other) && !other.isAlliedTo(owner)
 				&& !(other instanceof Player player && (player.isCreative() || !owner.canHarmPlayer(player)))

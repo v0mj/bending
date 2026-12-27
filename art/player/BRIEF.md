@@ -50,6 +50,9 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `tentacles` | 22 | 0-4 hunch over, 4-8 throw the chest open as tentacles burst out of the back, ends in `tentacles_stance`. Aim 0 |
 | `grab` | 16 | Starts in `tentacles_stance`. Right hand shoots out by tick 3, the tentacle arrives at tick 5, then the hand closes and pulls. Ends in `holding_stance`. Aim 1 |
 | `throw` | 20 | Starts in `holding_stance`. Everyone is released right at tick 0-1: a big swing of hips and both arms from the right across to the left. Ends in `tentacles_stance`. Aim 0.8 |
+| `mirror` | 22 | 0-2 both arms crossed ahead of the chest, by tick 5.5 flung wide open while the body leans back out of its reflection, held until 13. The legs only join in on the ground. Aim 0 |
+| `freeze` | 30 | 0-2 winds up to the right, by tick 4.5 a deep lunge with the right palm ahead as the frost leaves, the left arm far behind, held until 16. Aim 0.3 |
+| `whale` | 64 | 0-6 both arms scoop low behind, 12-18 they sweep up as the whale breaks out at 14, held high while it flies over, 38-46.5 they press down and it lands at 48. Aim 0 |
 | `lash` | 12 | Only `"parts": ["arm_r"]`: the right arm whips straight ahead like the arm of water, which lands at tick 4, and curls back into `octopus_stance`. Aim 0 |
 | `homewind` | 24 | Starts in `charge_big`. The right arm is flung from the hip across the body like a discus by tick 3.5, held until 12. Aim 0.8 |
 | `kite` | 18 | 0-3 scoops low, by tick 7 the right hand is up on the string. Ends in `kite_stance`. Aim 0.4 |

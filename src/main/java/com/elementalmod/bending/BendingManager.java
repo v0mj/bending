@@ -5,6 +5,7 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.WindEntity;
 import com.elementalmod.network.BendingSyncPayload;
@@ -13,6 +14,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -76,11 +78,21 @@ public final class BendingManager {
 			OWED.remove(handler.getPlayer().getUUID());
 			NEAR_WATER.remove(handler.getPlayer().getUUID());
 		});
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+			if (isBentWater(source)) {
+				Soaked.soak(entity);
+			}
+			if (source.getEntity() != null && taken > 0.0f) {
+				FrozenEntity.onBlow(entity, source.getEntity());
+			}
+		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Soaked.reset());
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			returnTide(source);
 			catchSecondWind(source);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			Soaked.tick(server.getTickCount());
 			if (server.getTickCount() % WATER_SEARCH_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(BendingManager::lookForWater);
 			}
@@ -181,12 +193,15 @@ public final class BendingManager {
 		}
 	}
 
+	private static boolean isBentWater(DamageSource source) {
+		Entity direct = source.getDirectEntity();
+		return direct != null && !(direct instanceof WindEntity)
+				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
+	}
+
 	/** Returning Tide: defeating someone with bent water gives some of it back. */
 	private static void returnTide(DamageSource source) {
-		if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() != null
-				&& !(source.getDirectEntity() instanceof WindEntity)
-				&& BuiltInRegistries.ENTITY_TYPE.getKey(source.getDirectEntity().getType()).getNamespace().equals(ElementalMod.MOD_ID)
-				&& get(player).has(Skill.RETURNING_TIDE)) {
+		if (source.getEntity() instanceof ServerPlayer player && isBentWater(source) && get(player).has(Skill.RETURNING_TIDE)) {
 			BendingData data = get(player);
 			set(player, data.withWater(data.water() + TIDE_WATER));
 		}

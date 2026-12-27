@@ -8,8 +8,10 @@ import com.elementalmod.client.bending.BalloonEffect;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.bending.DeadAirEffect;
+import com.elementalmod.client.bending.FrostEffect;
 import com.elementalmod.client.bending.HomewindEffect;
 import com.elementalmod.client.bending.KiteEffect;
+import com.elementalmod.client.bending.MirrorEffect;
 import com.elementalmod.client.bending.OctopusEffect;
 import com.elementalmod.client.bending.RechargeEffect;
 import com.elementalmod.client.bending.RideMomentum;
@@ -20,7 +22,9 @@ import com.elementalmod.client.bending.TentaclesEffect;
 import com.elementalmod.client.bending.UndertowEffect;
 import com.elementalmod.client.bending.WaterPrisonEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
+import com.elementalmod.client.bending.WhaleEffect;
 import com.elementalmod.client.bending.WhirlballEffect;
+import com.elementalmod.client.render.FrozenRenderer;
 import com.elementalmod.client.render.VineGrabRenderer;
 import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WaterShotRenderer;
@@ -29,6 +33,7 @@ import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
+import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
@@ -84,7 +89,11 @@ public class ElementalModClient implements ClientModInitializer {
 		BendingAnimations.init();
 		EntityRendererRegistry.register(ModEntities.WATER_SHOT, WaterShotRenderer::new);
 		EntityRendererRegistry.register(ModEntities.VINE_GRAB, VineGrabRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FROZEN, FrozenRenderer::new);
 		// Their effect classes draw these.
+		EntityRendererRegistry.register(ModEntities.MIRROR, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FROST, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WHALE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.TENTACLES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.OCTOPUS, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_PRISON, NoopRenderer::new);
@@ -144,6 +153,9 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(WaterSurfEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(OctopusEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(TentaclesEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(MirrorEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FrostEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WhaleEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(HomewindEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(KiteEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SlipstreamEffect::tick);
@@ -172,6 +184,8 @@ public class ElementalModClient implements ClientModInitializer {
 				OctopusEffect.onRemoved(octopus);
 			} else if (entity instanceof TentaclesEntity tentacles) {
 				TentaclesEffect.onRemoved(tentacles);
+			} else if (entity instanceof MirrorEntity mirror) {
+				MirrorEffect.onRemoved(mirror);
 			} else if (entity instanceof HomewindEntity wheel) {
 				HomewindEffect.onRemoved(wheel);
 			} else if (entity instanceof KiteEntity kite) {
@@ -191,6 +205,9 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterSurfEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(OctopusEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(TentaclesEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(MirrorEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FrostEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhaleEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(RechargeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterDrops::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(SlipstreamEffect::render);

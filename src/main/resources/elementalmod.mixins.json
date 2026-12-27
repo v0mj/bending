@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.elementalmod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ServerPlayerMixin", "TargetingConditionsMixin", "VibrationListenerMixin"],
+  "mixins": ["LivingEntityMixin", "ServerPlayerMixin", "TargetingConditionsMixin", "VibrationListenerMixin"],
   "injectors": {
     "defaultRequire": 1
   }

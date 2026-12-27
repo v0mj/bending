@@ -80,6 +80,12 @@ public class WaterShotEntity extends ThrowableProjectile {
 		}
 	}
 
+	/** The player's own reflection lets their shots through. */
+	@Override
+	protected boolean canHitEntity(Entity target) {
+		return super.canHitEntity(target) && !MirrorEntity.isOwn(getOwner(), target);
+	}
+
 	@Override
 	protected void onHitEntity(EntityHitResult result) {
 		super.onHitEntity(result);

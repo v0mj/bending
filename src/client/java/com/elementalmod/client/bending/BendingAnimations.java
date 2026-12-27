@@ -81,6 +81,9 @@ public final class BendingAnimations {
 			case TENTACLES -> "tentacles";
 			case GRAB -> "grab";
 			case THROW -> "throw";
+			case MIRROR -> "mirror";
+			case FREEZE -> "freeze";
+			case WHALE -> "whale";
 			case HOMEWIND -> "homewind";
 			case KITE -> "kite";
 			case KITE_YANK -> "kite_yank";

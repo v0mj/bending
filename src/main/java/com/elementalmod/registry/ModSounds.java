@@ -20,6 +20,14 @@ public final class ModSounds {
 	public static final SoundEvent SURF_RIDE = register("surf_ride");
 	public static final SoundEvent OCTOPUS_RISE = register("octopus_rise");
 	public static final SoundEvent OCTOPUS_LASH = register("octopus_lash");
+	public static final SoundEvent MIRROR_START = register("mirror_start");
+	public static final SoundEvent FREEZE_START = register("freeze_start");
+	public static final SoundEvent FREEZE_CATCH = register("freeze_catch");
+	public static final SoundEvent FREEZE_SHATTER = register("freeze_shatter");
+	public static final SoundEvent WHALE_GATHER = register("whale_gather");
+	public static final SoundEvent WHALE_RISE = register("whale_rise");
+	public static final SoundEvent WHALE_SONG = register("whale_song");
+	public static final SoundEvent WHALE_LAND = register("whale_land");
 	public static final SoundEvent WIND_GROW = register("wind_grow");
 	public static final SoundEvent WIND_GROWN = register("wind_grown");
 	public static final SoundEvent HOMEWIND_THROW = register("homewind_throw");

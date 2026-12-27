@@ -1,11 +1,13 @@
 package com.elementalmod.ability;
 
 import com.elementalmod.entity.Holder;
+import com.elementalmod.entity.MirrorEntity;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -45,10 +47,17 @@ public final class Targeting {
 
 	private static boolean canHold(ServerPlayer player, LivingEntity target) {
 		return target != player && target.isAlive() && target.isAttackable() && !target.isInvulnerable()
-				&& !target.isSpectator() && !player.isAlliedTo(target)
+				&& !target.isSpectator() && !player.isAlliedTo(target) && !MirrorEntity.isOwn(player, target)
 				&& !target.getType().is(ConventionalEntityTypeTags.BOSSES)
 				&& !(target instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other)))
 				&& !isHeld(target);
+	}
+
+	/** Whether a move of this owner may hurt someone. It spares teammates and the owner's own pets. */
+	public static boolean canHurt(LivingEntity owner, LivingEntity target) {
+		return target != owner && target.isAlive() && target.isAttackable() && !target.isSpectator() && !owner.isAlliedTo(target)
+				&& !(target instanceof OwnableEntity pet && owner.equals(pet.getOwner())) && !MirrorEntity.isOwn(owner, target)
+				&& !(target instanceof Player other && (other.isCreative() || owner instanceof Player player && !player.canHarmPlayer(other)));
 	}
 
 	/** Whether a move of any player is holding the target right now. */

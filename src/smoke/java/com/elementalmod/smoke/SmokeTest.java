@@ -8,6 +8,7 @@ import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Skill;
+import com.elementalmod.bending.Soaked;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
@@ -15,12 +16,16 @@ import com.elementalmod.client.bending.Silence;
 import com.elementalmod.client.hud.SkillTreeScreen;
 import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.DeadAirEntity;
+import com.elementalmod.entity.Freezable;
+import com.elementalmod.entity.FrozenEntity;
+import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
+import com.elementalmod.entity.WhaleEntity;
 import com.elementalmod.entity.WhirlballEntity;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -52,6 +57,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -86,15 +92,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 4000;
+	private static final int TIMEOUT_TICKS = 4600;
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
 	private static final int REEL_TICK = 2000;
 	/** Starting here films the moves of wind for a video. */
-	private static final int FILM_TICK = 3000;
+	private static final int FILM_TICK = 6000;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
+	/** Mirror, Freeze and Whale, right after the wind. */
+	private static final int NEW_WATER_TICK = 2870;
 	private static final double FLOOR_Y = -60.0;
 	/** Ground level around the lake, and the z of its near shore. */
 	private static final int LAKE_Y = -49;
@@ -110,6 +118,7 @@ public class SmokeTest implements ClientModInitializer {
 	private Cow target;
 	private Villager victim;
 	private Cow dummy;
+	private Mob hunter;
 
 	@Override
 	public void onInitializeClient() {
@@ -153,8 +162,6 @@ public class SmokeTest implements ClientModInitializer {
 		at(63, () -> screenshot("4_cast"));
 		at(66, () -> {
 			screenshot("5_cooldown");
-			// An empty slot.
-			key(GLFW.GLFW_KEY_9);
 			scroll(-1);
 		});
 		at(68, () -> {
@@ -712,6 +719,7 @@ public class SmokeTest implements ClientModInitializer {
 		testLastSkills(start + 596);
 		testHops(start + 950);
 		testWhirlball(start + 1254);
+		testNewWater(NEW_WATER_TICK);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -1399,6 +1407,149 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 134, () -> {
 			check(client.player.getVehicle() == null, "key 1 should end the ride");
 			onServer(() -> check(player().serverLevel().getEntitiesOfClass(WhirlballEntity.class, player().getBoundingBox().inflate(40)).isEmpty(), "the ball should be gone afterwards"));
+		});
+	}
+
+	/** Looks at a scene from any place. The player's own body is not drawn meanwhile. Null goes back to their eyes. */
+	private void watchFrom(Vec3 place, float yaw, float pitch) {
+		client.options.setCameraType(CameraType.FIRST_PERSON);
+		client.options.hideGui = place != null;
+		if (place == null) {
+			client.setCameraEntity(client.player);
+			return;
+		}
+		ArmorStand camera = new ArmorStand(client.level, place.x, place.y - 1.77, place.z);
+		camera.setYRot(yaw);
+		camera.setYHeadRot(yaw);
+		camera.yHeadRotO = yaw;
+		camera.setXRot(pitch);
+		camera.setOldPosAndRot();
+		client.setCameraEntity(camera);
+	}
+
+	/** The three moves of the last slots: the reflection, the ice and the whale. */
+	private void testNewWater(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			if (BendingMode.element() != Element.WATER) {
+				key(GLFW.GLFW_KEY_V);
+			}
+			onServer(() -> {
+				player().serverLevel().setDayTime(6000);
+				player().setHealth(player().getMaxHealth());
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 5.5, 0.0f, 12.0f);
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+				// A mob that is really after the player.
+				hunter = EntityType.HUSK.create(player().serverLevel());
+				hunter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0);
+				hunter.setHealth(60.0f);
+				hunter.moveTo(4.5, LAKE_Y, LAKE_Z - 2.5, 135.0f, 0.0f);
+				player().serverLevel().addFreshEntity(hunter);
+				hunter.setTarget(player());
+			});
+		});
+		at(start + 8, () -> {
+			check(BendingMode.element() == Element.WATER, "the new moves are moves of water");
+			key(GLFW.GLFW_KEY_7);
+		});
+		for (int tick = 1; tick <= 13; tick += 2) {
+			String name = "xa_mirror_%02d".formatted(tick);
+			at(start + 9 + tick, () -> screenshot(name));
+		}
+		at(start + 23, () -> onServer(() -> {
+			List<MirrorEntity> mirrors = player().serverLevel().getEntitiesOfClass(MirrorEntity.class, player().getBoundingBox().inflate(30));
+			check(mirrors.size() == 1 || hunter.getHealth() < 60.0f, "key 7 should leave a reflection");
+			check(player().getZ() < LAKE_Z - 8.0, "the player should have slipped away backward, is at " + player().position());
+			mirrors.forEach(mirror -> check(hunter.getTarget() == mirror, "the husk should take the reflection for the player, is after " + hunter.getTarget()));
+		}));
+		at(start + 32, () -> watchFrom(new Vec3(-2.2, LAKE_Y + 2.0, LAKE_Z - 3.4), -135.0f, 14.0f));
+		for (int tick = 26; tick <= 54; tick += 2) {
+			String name = "xa_mirror_%02d".formatted(tick);
+			at(start + 9 + tick, () -> screenshot(name));
+		}
+		at(start + 74, () -> onServer(() -> {
+			check(player().serverLevel().getEntitiesOfClass(MirrorEntity.class, player().getBoundingBox().inflate(30)).isEmpty(), "the husk should have burst the reflection");
+			check(hunter.getHealth() < 60.0f, "the bursting reflection should hurt the husk");
+			check(Soaked.isWet(hunter), "the burst should soak the husk");
+			check(player().getHealth() == player().getMaxHealth(), "the husk should not have reached the player");
+			hunter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+			hunter.moveTo(3.5, LAKE_Y, LAKE_Z - 2.5, 160.0f, 0.0f);
+			hunter.setHealth(60.0f);
+			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 5.0, -14.0f, 20.0f);
+		}));
+
+		at(start + 76, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		// The lake and the wet husk freeze, and the next blow shatters it.
+		at(start + 80, () -> key(GLFW.GLFW_KEY_8));
+		for (int tick = 1; tick <= 25; tick += 2) {
+			String name = "xb_freeze_%02d".formatted(tick);
+			at(start + 81 + tick, () -> screenshot(name));
+		}
+		at(start + 98, () -> watchFrom(new Vec3(1.6, LAKE_Y + 2.2, LAKE_Z - 4.6), -40.0f, 18.0f));
+		at(start + 108, () -> onServer(() -> {
+			check(((Freezable) hunter).elementalmod$isFrozen(), "the wet husk should be frozen");
+			check(player().serverLevel().getBlockState(new BlockPos(0, LAKE_Y - 1, LAKE_Z + 2)).is(Blocks.FROSTED_ICE), "the lake should be frozen");
+			hunter.hurt(player().damageSources().playerAttack(player()), 1.0f);
+			check(hunter.getHealth() < 48.0f, "the blow should shatter the ice and hurt, health is " + hunter.getHealth());
+			check(!hunter.isRemoved() && player().serverLevel().getEntitiesOfClass(FrozenEntity.class, player().getBoundingBox().inflate(30)).isEmpty(), "the ice should be gone");
+		}));
+		for (int tick = 1; tick <= 7; tick += 2) {
+			String name = "xb_shatter_%02d".formatted(tick);
+			at(start + 108 + tick, () -> screenshot(name));
+		}
+
+		// The whale, seen from the side and with its rider.
+		at(start + 124, () -> {
+			watchFrom(new Vec3(103.0, FLOOR_Y + 3.0, 45.0), 90.0f, -8.0f);
+			onServer(() -> {
+				hunter.moveTo(90.5, FLOOR_Y, 54.0, 180.0f, 0.0f);
+				hunter.setHealth(60.0f);
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+				player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y, 40.0, 0.0f, 4.0f);
+			});
+		});
+		at(start + 136, () -> {
+			key(GLFW.GLFW_KEY_9);
+			client.player.setYRot(0.0f);
+		});
+		for (int tick = 4; tick <= 70; tick += 3) {
+			String name = "xc_whale_%02d".formatted(tick);
+			at(start + 137 + tick, () -> {
+				screenshot(name);
+			});
+		}
+		at(start + 210, () -> onServer(() -> {
+			check(hunter.getHealth() < 50.0f || !hunter.isAlive(), "the whale should hurt whoever it lands on, health is " + hunter.getHealth());
+			check(player().serverLevel().getEntitiesOfClass(WhaleEntity.class, player().getBoundingBox().inflate(60)).isEmpty(), "the whale should be gone");
+			hunter.discard();
+			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+			player().setHealth(player().getMaxHealth());
+			player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y, 40.0, 0.0f, 12.0f);
+		}));
+		at(start + 212, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 218, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 243, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 249, () -> {
+			check(client.player.getVehicle() instanceof WhaleEntity, "the same key should put the player on the whale");
+			screenshot("xd_ride_a");
+		});
+		at(start + 253, () -> screenshot("xd_ride_b"));
+		at(start + 256, () -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		at(start + 258, () -> screenshot("xd_ride_c"));
+		at(start + 261, () -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		at(start + 263, () -> screenshot("xd_ride_d"));
+		at(start + 267, () -> screenshot("xd_ride_e"));
+		at(start + 272, () -> screenshot("xd_ride_f"));
+		at(start + 300, () -> {
+			check(client.player.getVehicle() == null, "the ride should end with the landing");
+			check(client.player.getZ() > 45.0, "the whale should have carried the player ahead, they are at " + client.player.position());
+			onServer(() -> check(player().getHealth() == player().getMaxHealth(), "the ride must not hurt, health is " + player().getHealth()));
 			finish();
 		});
 	}
