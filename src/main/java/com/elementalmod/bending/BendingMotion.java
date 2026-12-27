@@ -1,0 +1,26 @@
+package com.elementalmod.bending;
+
+import com.elementalmod.network.BendingMotionPayload;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+
+/** The body movements of the moves. The server only says which one starts; BendingAnimations draws them. */
+public enum BendingMotion {
+	/** Goes on until CHARGE_END or one of the shots. */
+	CHARGE, CHARGE_END,
+	SHOT, BIG_SHOT, UNDERTOW, PRISON, SURF, OCTOPUS, TENTACLES, GRAB, THROW;
+
+	/** Shows the movement to the player and to everyone who can see them. */
+	public void play(ServerPlayer player) {
+		BendingMotionPayload payload = new BendingMotionPayload(player.getId(), this);
+		send(player, payload);
+		PlayerLookup.tracking(player).stream().filter(other -> other != player).forEach(other -> send(other, payload));
+	}
+
+	private static void send(ServerPlayer to, BendingMotionPayload payload) {
+		if (to.connection != null && ServerPlayNetworking.canSend(to, BendingMotionPayload.TYPE)) {
+			ServerPlayNetworking.send(to, payload);
+		}
+	}
+}

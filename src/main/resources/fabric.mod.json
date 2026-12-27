@@ -1,33 +1,24 @@
 {
-	"schemaVersion": 1,
-	"id": "maxi",
-	"version": "${version}",
-	"name": "Maxi",
-	"description": "Eleven magic paths: Earth, Blood, Necromancy, Alchemy, Life, Time, Light, Bone, Fate, Mirror and Wind. Grimoires, skill trees, masteries, secret scrolls and ritual bosses.",
-	"authors": ["v0mj"],
-	"icon": "assets/maxi/textures/item/grimoire.png",
-	"environment": "*",
-	"entrypoints": {
-		"main": ["com.maxi.Maxi"],
-		"client": ["com.maxi.client.MaxiClient"],
-		"fabric-datagen": ["com.maxi.datagen.MaxiDataGen"]
-	},
-	"mixins": [
-		"maxi.mixins.json",
-		{ "config": "maxi.client.mixins.json", "environment": "client" }
-	],
-	"accessWidener": "maxi.accesswidener",
-	"custom": {
-		"modmenu": {
-			"update_checker": false
-		}
-	},
-	"depends": {
-		"fabricloader": ">=0.16.0",
-		"minecraft": "~1.21.1",
-		"java": ">=21",
-		"fabric-api": "*",
-		"geckolib": ">=4.9",
-		"owo": "*"
-	}
+  "schemaVersion": 1,
+  "id": "elementalmod",
+  "version": "${version}",
+  "name": "Elemental",
+  "description": "Bend the elements, starting with water.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.elementalmod.ElementalMod"],
+    "client": ["com.elementalmod.client.ElementalModClient"]
+  },
+  "accessWidener": "elementalmod.accesswidener",
+  "mixins": [
+    { "config": "elementalmod.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "geckolib": ">=4.9.6"
+  }
 }

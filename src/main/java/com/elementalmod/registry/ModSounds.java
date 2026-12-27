@@ -1,0 +1,37 @@
+package com.elementalmod.registry;
+
+import com.elementalmod.ElementalMod;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+
+/** Sound events. The audio files behind them are listed in assets/elementalmod/sounds.json. */
+public final class ModSounds {
+	public static final SoundEvent WATER_SHOT = register("water_shot");
+	public static final SoundEvent WATER_HIT = register("water_hit");
+	public static final SoundEvent WATER_GROW = register("water_grow");
+	public static final SoundEvent WATER_GROWN = register("water_grown");
+	public static final SoundEvent VINE_RISE = register("vine_rise");
+	public static final SoundEvent VINE_GRAB = register("vine_grab");
+	public static final SoundEvent PRISON_RISE = register("prison_rise");
+	public static final SoundEvent PRISON_CLOSE = register("prison_close");
+	public static final SoundEvent SURF_START = register("surf_start");
+	public static final SoundEvent SURF_RIDE = register("surf_ride");
+	public static final SoundEvent OCTOPUS_RISE = register("octopus_rise");
+	public static final SoundEvent OCTOPUS_LASH = register("octopus_lash");
+	public static final SoundEvent LEVEL_UP = register("level_up");
+	public static final SoundEvent SKILL_LEARN = register("skill_learn");
+
+	private ModSounds() {
+	}
+
+	private static SoundEvent register(String name) {
+		ResourceLocation id = ElementalMod.id(name);
+		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
+	}
+
+	public static void init() {
+		// Loads the class, which registers the sounds above.
+	}
+}

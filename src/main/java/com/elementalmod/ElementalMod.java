@@ -1,0 +1,30 @@
+package com.elementalmod;
+
+import com.elementalmod.ability.Abilities;
+import com.elementalmod.bending.BendingManager;
+import com.elementalmod.network.ModNetworking;
+import com.elementalmod.registry.ModEntities;
+import com.elementalmod.registry.ModSounds;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class ElementalMod implements ModInitializer {
+	public static final String MOD_ID = "elementalmod";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	@Override
+	public void onInitialize() {
+		ModSounds.init();
+		ModEntities.init();
+		Abilities.init();
+		ModNetworking.init();
+		BendingManager.init();
+		LOGGER.info("Elemental loaded with {} abilities", Abilities.all().size());
+	}
+}

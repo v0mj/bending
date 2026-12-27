@@ -1,0 +1,127 @@
+package com.elementalmod.client;
+
+import com.elementalmod.ElementalMod;
+import com.elementalmod.bending.BendingData;
+import com.elementalmod.client.bending.BendingAnimations;
+import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.bending.OctopusEffect;
+import com.elementalmod.client.bending.RechargeEffect;
+import com.elementalmod.client.bending.TentaclesEffect;
+import com.elementalmod.client.bending.UndertowEffect;
+import com.elementalmod.client.bending.WaterPrisonEffect;
+import com.elementalmod.client.bending.WaterSurfEffect;
+import com.elementalmod.client.render.VineGrabRenderer;
+import com.elementalmod.client.render.WaterDrops;
+import com.elementalmod.client.render.WaterShotRenderer;
+import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.TentaclesEntity;
+import com.elementalmod.entity.VineGrabEntity;
+import com.elementalmod.entity.WaterPrisonEntity;
+import com.elementalmod.entity.WaterShotEntity;
+import com.elementalmod.entity.WaterSurfEntity;
+import com.elementalmod.network.BendingMotionPayload;
+import com.elementalmod.network.BendingSyncPayload;
+import com.elementalmod.registry.ModEntities;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+public class ElementalModClient implements ClientModInitializer {
+	private static final ResourceLocation FIRST = ElementalMod.id("first");
+
+	/** The last state the server sent. Only for display; the server never reads it back. */
+	private static BendingData bending = BendingData.DEFAULT;
+	private static float charge = BendingSyncPayload.NO_CHARGE;
+
+	public static BendingData bending() {
+		return bending;
+	}
+
+	/** How far the held move has grown, 0 to 1, or BendingSyncPayload.NO_CHARGE if none is held. */
+	public static float charge() {
+		return charge;
+	}
+
+	@Override
+	public void onInitializeClient() {
+		BendingMode.init();
+		BendingAnimations.init();
+		EntityRendererRegistry.register(ModEntities.WATER_SHOT, WaterShotRenderer::new);
+		EntityRendererRegistry.register(ModEntities.VINE_GRAB, VineGrabRenderer::new);
+		// Their effect classes draw these.
+		EntityRendererRegistry.register(ModEntities.TENTACLES, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.OCTOPUS, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WATER_PRISON, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WATER_SURF, NoopRenderer::new);
+
+		ClientPlayNetworking.registerGlobalReceiver(BendingSyncPayload.TYPE,
+				(payload, context) -> {
+					if (charge >= 0.0f && payload.charge() < 0.0f) {
+						RechargeEffect.onReleased();
+					}
+					bending = payload.data();
+					charge = payload.charge();
+				});
+		ClientPlayNetworking.registerGlobalReceiver(BendingMotionPayload.TYPE, (payload, context) -> {
+			if (context.client().level != null && context.client().level.getEntity(payload.player()) instanceof Player player) {
+				BendingAnimations.play(player, payload.motion());
+			}
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			bending = BendingData.DEFAULT;
+			charge = BendingSyncPayload.NO_CHARGE;
+			BendingMode.reset();
+			RechargeEffect.reset();
+			UndertowEffect.reset();
+			WaterSurfEffect.reset();
+			OctopusEffect.reset();
+			TentaclesEffect.reset();
+			BendingAnimations.reset();
+			WaterDrops.reset();
+		});
+		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
+		// Before everything else at the end of a tick, so it cannot undo a button that was let go there.
+		ClientTickEvents.END_CLIENT_TICK.addPhaseOrdering(FIRST, Event.DEFAULT_PHASE);
+		ClientTickEvents.END_CLIENT_TICK.register(FIRST, BendingMode::endTick);
+		ClientTickEvents.END_CLIENT_TICK.register(RechargeEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(UndertowEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WaterPrisonEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WaterSurfEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(OctopusEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(TentaclesEffect::tick);
+		// After the effects, whose arms of water the body follows.
+		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);
+		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+			if (entity instanceof WaterShotEntity shot) {
+				float size = shot.charge();
+				WaterDrops.burst(shot.getBoundingBox().getCenter(), 28 + Math.round(42 * size), 0.15 + 0.17 * size, 0.14f + 0.22f * size);
+			} else if (entity instanceof VineGrabEntity grab) {
+				UndertowEffect.onRemoved(grab);
+			} else if (entity instanceof WaterPrisonEntity prison) {
+				WaterPrisonEffect.onRemoved(prison);
+			} else if (entity instanceof WaterSurfEntity surf) {
+				WaterSurfEffect.onRemoved(surf);
+			} else if (entity instanceof OctopusEntity octopus) {
+				OctopusEffect.onRemoved(octopus);
+			} else if (entity instanceof TentaclesEntity tentacles) {
+				TentaclesEffect.onRemoved(tentacles);
+			}
+		});
+		// After water blocks, so the stream shows in front of the lake it comes from.
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterPrisonEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterSurfEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(OctopusEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(TentaclesEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(RechargeEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterDrops::render);
+	}
+}

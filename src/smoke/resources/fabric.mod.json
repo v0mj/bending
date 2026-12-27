@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "elementalmod_smoke",
+  "version": "1.0.0",
+  "name": "Elemental Smoke Test",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.elementalmod.smoke.SmokeTest"]
+  },
+  "mixins": ["elementalmod_smoke.mixins.json"],
+  "depends": {
+    "elementalmod": "*"
+  }
+}

@@ -1,3 +1,0 @@
-{ "type": "minecraft:crafting_shapeless", "category": "misc",
-  "ingredients": [ {"item":"minecraft:book"}, {"item":"minecraft:amethyst_shard"} ],
-  "result": { "id": "maxi:handbook", "count": 1 } }

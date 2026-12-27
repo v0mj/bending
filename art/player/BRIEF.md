@@ -1,0 +1,49 @@
+# Body movements of the waterbender
+
+Style: flowing martial arts, close to tai chi. The body leads and the water follows.
+
+**One big clear pose per move, held long enough to see.** It is seen from behind, a few blocks away, for half a second. Arms
+long and away from the body, back leg long, hips mostly at 10 or higher, the chest leans little. Deep crouches with folded arms
+and several beats in a second were tried first and looked terrible in play. After the strike the pose keeps drifting a little,
+or it looks frozen.
+
+The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a JSON file in `art/player/clips`:
+
+    {"length": 30, "fade_in": 2, "fade_out": 8, "aim": 0.7, "sheet": [0, 2, 4, 7, 10, 13, 17, 22, 30],
+     "tracks": {"hips": [[0, [0, 0, 12]], [4, [-1, -2, 9], "settle"]], "chest": [[0, [0, 0, 0]], [5, [10, -25, 0], "snap"]]}}
+
+- Each control has its own keys `[tick, [a, b, c], ease]`. Eases: smooth (default), linear, hold, accelerate, snap, settle, overshoot.
+- Positions are [right, forward, up] in pixels, the ground is 0. Rotations are [pitch forward, yaw right, roll right] in degrees.
+- 32 px tall, hips at 12, shoulders at 22 and 5 to each side, eyes at 28. An arm reaches 10 px, a leg 12.
+- Hands and feet are places in the world. Lift a foot (up > 0) to step; a foot on the ground must not move and stays at 0.
+  The tool puts a tilted sole on its lowest edge by itself.
+- `head` is on top of where the player looks. Keep it near 0.
+- `aim`: how much the arms follow the view, 0 to 1. `parts`: only these belong to the clip (body, head, arm_r, arm_l, leg_r, leg_l).
+- `loop: true`: first and last key of every control are equal, at 0 and at `length`.
+- The body blends in and out with `fade_in` and `fade_out`. A single move ends near standing, or near its stance if it has one.
+
+## Stances (loops, slow and alive: breathing, weight drifting, hands drawing slow curves)
+
+| Clip | Length | What |
+|---|---|---|
+| `charge_small` | 40 | Right hand and left hand turn slowly around a small ball at the right side, centre [7.5, 9, 17], radius 3 |
+| `charge_big` | 40 | The same with a grown ball, centre [9.5, 13, 19.5], radius 8. Deeper, heavier stance. Both blend into each other |
+| `octopus_stance` | 48 | Wide stance, arms out in waves like the eight arms of water around the player. Aim 0 |
+| `tentacles_stance` | 48 | Leaning forward, hands low and open to both sides, as if leading four tentacles from the back. Aim 0.3 |
+| `holding_stance` | 40 | One foot ahead, both hands hold somebody up in the air ahead by tentacles. Strain in the body. Aim 1 |
+| `surf_stance` | 40 | Riding a wave. The body is already turned 55 degrees to the left of the ride by the game, so the ride goes to the right and ahead of the body. Bent knees, feet wide along the ride (to the right and left), arms balancing. Aim 0 |
+
+## Moves
+
+| Clip | Length | Beats |
+|---|---|---|
+| `shot` | 18 | Small Water Shot, leaves at once: tick 0 already coiled, by tick 3 one straight palm (right), the other hand at the hip, held until 9. Aim 1 |
+| `big_shot` | 26 | Starts in `charge_big`. Both palms and the whole body by tick 3.5, held until 13. Aim 1 |
+| `undertow` | 34 | Vines rise from a lake floor: 0-3 reach down, 3-7.5 scoop up, tick 8 they grab, 8-11 yank down with the whole weight, hold low until 19, recover. Aim 0.2 |
+| `prison` | 36 | 0-5 gather and open wide, tick 10 the hands close as the water does, 12-17 lift, let it hang until 25, recover. Aim 0.7 |
+| `surf` | 18 | Jumps on the wave: sinks low and scoops the crest up, rises by tick 9, ends in `surf_stance` (same turned body). Aim 0 |
+| `octopus` | 22 | 0-4 gather low, 4-9 fling open as eight arms shoot up, ends in `octopus_stance`. Aim 0 |
+| `tentacles` | 22 | 0-4 hunch over, 4-8 throw the chest open as tentacles burst out of the back, ends in `tentacles_stance`. Aim 0 |
+| `grab` | 16 | Starts in `tentacles_stance`. Right hand shoots out by tick 3, the tentacle arrives at tick 5, then the hand closes and pulls. Ends in `holding_stance`. Aim 1 |
+| `throw` | 20 | Starts in `holding_stance`. Everyone is released right at tick 0-1: a big swing of hips and both arms from the right across to the left. Ends in `tentacles_stance`. Aim 0.8 |
+| `lash` | 12 | Only `"parts": ["arm_r"]`: the right arm whips straight ahead like the arm of water, which lands at tick 4, and curls back into `octopus_stance`. Aim 0 |

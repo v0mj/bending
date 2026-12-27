@@ -1,31 +1,72 @@
-# Maxi – project rules
+# Elemental (Minecraft 1.21.1, Fabric)
 
-Fabric 1.21.1 magic mod (mod id `maxi`). Design: `DESIGN.md`. Mappings are **Mojang + Parchment**, not Yarn: the Yarn names below are given with their Mojang equivalents.
+Waterbending mod. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
 
-## Visual & Rendering Rules
+## Design decisions (from the user)
 
-1. **No raw binary PNG generation.** Never write Python/shell scripts that procedurally draw `.png` pixel art or create fake/corrupted image files. If a texture does not exist yet:
-   - output a checklist of the required `16x16` `.png` paths for the user to make in Blockbench/Aseprite;
-   - meanwhile point the model JSON at an existing vanilla texture (e.g. `minecraft:item/diamond`, `minecraft:block/stone`), so there is never a purple/black missing-texture checkerboard.
-2. **Datagen for standard models.** Don't hand-write item/block model or blockstate JSONs that `FabricModelProvider` can generate:
-   - Yarn `Models.GENERATED` / `Models.HANDHELD` / `Models.CUBE_ALL` = Mojang `ModelTemplates.FLAT_ITEM` / `FLAT_HANDHELD_ITEM` / `CUBE_ALL`, via `ItemModelGenerators` and `BlockModelGenerators`.
-   - Keep the asset folders singular: `assets/maxi/textures/item/`, `textures/block/`.
-3. **GeckoLib and oωo-lib instead of raw rendering math.** Don't write raw `VertexConsumer` geometry, `ModelPartBuilder` (Mojang `CubeListBuilder`) cuboid math, or manual GUI pixel offsets from scratch.
-   - **GeckoLib** for custom mobs/entities, 3D armor, animated 3D items/weapons and animated block entities:
-     - Blockbench `.geo.json` + `.animation.json`;
-     - `GeoEntity` / `GeoItem` / `GeoBlockEntity` with animation controllers.
-   - **Player rig (GeckoLib)** for animating the player (casting poses, charge stances, weapon blows): `blockbench/player_rig.bbmodel` from `tools/gen_player_rig.js`, a player model with elbows and knees in the player's own skin; the pose generators key it and export `animations/player_rig.animation.json`; `PlayerRig` plays it, `PlayerRigRenderer` draws it in place of the vanilla model while a clip runs. No Player Animation Library (it cannot bend knees), no playerAnimator, no ModelPart math in mixins.
-   - **Veil** (bundled, 4.5.x) for bloom/post-processing, dynamic point lights and Quasar particles. Do NOT add imguimc: it is only "suggested" by Veil and crashes the dev client on quickplay world load (ImGui frame assertion).
-   - **oωo-lib** for custom screens, machine/shop/quest UIs, HUD overlays and config menus:
-     - XML/component layouts (containers, grids, scroll views, buttons);
-     - instead of `HandledScreen` (Mojang `AbstractContainerScreen` / `Screen`) coordinate math.
-4. **Vanilla polish (juice).** Every new block, item, ability or entity gets fitting vanilla `ParticleTypes` and `SoundEvents`, so it feels responsive and finished.
-5. **Visual feedback loop.** When testing visuals:
-   - remind the user to press `F3 + T` in game to hot-reload textures and models without a restart;
-   - ask for a screenshot when alignment or UVs look off.
+- **Style:** flowing martial arts. Body movements steer streams, whips and waves.
+- **Controls:** bending mode. One key toggles it; while on, number keys and mouse buttons use moves instead of items.
+- **Water:** a small meter that is always available. Nearby water, rain and a waterskin refill it or strengthen moves.
+- **Progression:** an item or place unlocks bending, then using moves earns levels that unlock more.
+- **Balance:** survival first, with separate damage values against players.
+- **Scope:** finish water properly, keep the code open to other elements, aim for a public release.
+- **First real move:** water whip. The user left the choice to Claude ("whatever looks best").
 
-## Working rules
-- Every jar handed over: bump `mod_version` in `gradle.properties` and copy the jar to `releases/maxi-<ver>.jar`. Then commit, push to `origin` (private repo `v0mj/maxi`) and publish a GitHub Release: `gh release create v<ver> releases/maxi-<ver>.jar --title "Maxi <ver>" --notes "<changelog, German>"`. `releases/` itself is gitignored. Finally run `tools/share.ps1`: it copies the jar and a source ZIP into `OneDrive\Maxi`, which the user shares by link with people who have no GitHub account (the repo stays private).
-- After a change: `tools/backup.ps1`, then `tools/restart-game.ps1` (reopens the last world).
-- New features are filmed with `tools/film.ps1` (drives the dev client through `run/maxi_dev.txt`, e.g. `/maxi demo light`), and the clip is sent to the user.
-- Language files come from `tools/gen_lang.py`. Edit the table and rerun it; never edit the JSON by hand.
+`water_shot` started as the pipeline test move. Tapped it is a small shot; held, it grows for 1.7 seconds into a ball that costs 40 water instead of 10 and deals 12 damage instead of 4 (8 against players). `undertow`: vines rise from a lake floor, coil around a target in or near water at least two blocks deep, drag it under and hold it there.
+
+`water_prison` works anywhere: water rises around the target, closes after 10 ticks (moving away in time escapes), lifts it and holds it for 4 seconds, 2.5 for players. Moves that hold someone aim with `Targeting`, and their entities implement `Holder`, so nobody is held twice.
+
+`water_surf` is the riding water spout from the reference video: a crest under the feet whose tail follows the way the rider came. The rider steers it with the movement keys, holds jump to go higher, and leaves with sneak or the same key. It is a vehicle (`WaterSurfEntity`) moved by the rider's client, like a boat. It is free on water and costs 6 water a second on land, before the refill.
+
+`octopus` is the octopus form from the reference video: a ring of water and eight arms that walk along with the player and strike whoever comes within 5 blocks, except teammates and the player's own pets. It lasts until the same key or an empty meter ends it. The server only sends whom a lash is aimed at (`OctopusEntity`); each client picks the arm.
+
+`tentacles` is a mode of its own on `G` (also in its slot): four tentacles out of the back. While they are out, left click grabs whoever the player looks at (up to four), they are carried where the player looks, and right click throws them all. `TentaclesEntity` moves the targets, `TentaclesPayload` carries the clicks.
+
+## Body movement as built
+
+- The movements are made in Blender: one JSON file with keys per clip in `art/player/clips`, turned into curves, elbows and knees by `tools/player_anim.py`. `art/player/BRIEF.md` lists every clip with its beats and the rules of the rig.
+- Look at them: `blender --background --factory-startup --python tools\player_anim.py -- --sheets build\sheets [clip]`. It also prints feet that slide and hands that cannot reach.
+- Into the game: the same command with `--export src\client\resources\assets\elementalmod\player_animations`. Never edit the exported files. `--blend art\player\bending.blend` saves a scene per clip to play in Blender; it is an output too.
+- `BendingMotion` (server) says which movement starts, to everyone who sees the player. `BendingAnimations` (client) plays it, `BendingClip` loads it. No animation library is needed.
+- Lasting stances (charging, octopus, tentacles, holding, surfing) and short movements are layers that blend into the game's own animation. Legs only join in when the player stands still or surfs.
+- `BendableLimb` and `ModelPartMixin` give every model part a joint. Sleeves and armor follow because `ModelPart.copyFrom` copies the bend.
+- The same clips move both arms in first person, but only in bending mode.
+- Good stills prove little. Look at them in the real game, tick by tick: the smoke test with `ELEMENTAL_SMOKE_FROM=2000` records every movement from behind, in front, walking, in first person and on the wave.
+- Never use `Quaternionf.getEulerAnglesZYX`: the JOML version of the game has a wrong sign in it. `BendingAnimations.setRotation` does it right.
+- Keys sit on the beats of the move: the hands close at tick 10, when the prison does.
+
+## Skill tree as built
+
+- `K` opens it (`SkillTreeScreen`). It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
+- `Skill` lists the 13 skills in three branches: Flow (cheaper), Spring (more water), Rhythm (shorter waits). Their numbers are in `BendingData`.
+- Practice is the water spent on moves, before discounts. Each level gives one point, and the last level, 25, pays for the whole tree. Upkeep gives no practice, or standing still would earn levels.
+- Take water during a move with `BendingManager.pay` or `payUpkeep`, never by hand, so discounts apply. Use `data.costOf`, `cooldownOf` and `maxWater` instead of the raw numbers.
+
+## The look of water
+
+The user's reference is the BendersMC update video. All bent water is a crowd of flat, pixel-cut puffs that face the camera, each in its own shade of the biome's water color, with small square drops falling off. No smooth tubes and no solid models for water; the user rejected both.
+
+- `WaterBlobs` draws the puffs. Give each puff a seed that stays the same while it lives, or it flickers.
+- `WaterDrops` handles loose drips and splashes (`burst`).
+- Solid things such as vines are Blockbench models. `VineGrabRenderer` strings model pieces along a curve.
+
+The user wants the visuals to be amazing. Look at real in-game screenshots and fix what looks weak before calling anything done.
+
+## Bending mode as built
+
+- `R` toggles it (`BendingMode`). Number keys cast that slot's move and select it, left click casts the selected move, the wheel selects.
+- Right click only throws with the tentacles out. It is kept free for defensive moves.
+- The held item is hidden on your own screen, in first and third person. Other players still see it, because the server does not know about the mode yet.
+- `BendingHud` replaces the hotbar. Slots follow the registration order in `Abilities` until leveling decides what is unlocked.
+
+## Recharging as built
+
+- Water refills every half second: 1 on dry land, 3 with open water in reach (`WaterSources`), 5 in water or rain.
+- `RechargeEffect` shows it while bending mode is on and the meter is not full: a stream from the open water, or small swarms out of the air, into a ball at the hand. Only the player themself sees it so far.
+- A held move grows out of the same ball. Other players do not see it grow yet, only the shot that leaves.
+
+## Rules
+- The server decides casts, cost, cooldown and damage. The client sends the ability id and draws. `Ability.cast` returns false when nothing happened, which costs nothing.
+- Held moves extend `ChargedAbility`. `BendingManager` keeps the charge, takes the water bit by bit and syncs it as it grows; the client only reports press and release.
+- Common code is in `src/main`, client-only code in `src/client`. Never import client classes from `src/main`.
+- Gradle must run on Java 25 (Loom 1.20 needs it). The mod compiles for Java 21 through the toolchain.

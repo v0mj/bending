@@ -1,0 +1,1002 @@
+package com.elementalmod.smoke;
+
+import com.elementalmod.bending.BendingData;
+import com.elementalmod.bending.BendingManager;
+import com.elementalmod.bending.BendingMotion;
+import com.elementalmod.bending.Skill;
+import com.elementalmod.client.ElementalModClient;
+import com.elementalmod.client.bending.BendingAnimations;
+import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.hud.SkillTreeScreen;
+import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.TentaclesEntity;
+import com.elementalmod.entity.VineGrabEntity;
+import com.elementalmod.entity.WaterSurfEntity;
+import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec2;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
+public class SmokeTest implements ClientModInitializer {
+	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
+	private static final int TIMEOUT_TICKS = 3600;
+	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
+	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
+	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
+	private static final int REEL_TICK = 2000;
+	private static final double FLOOR_Y = -60.0;
+	/** Ground level around the lake, and the z of its near shore. */
+	private static final int LAKE_Y = -49;
+	private static final int LAKE_Z = 30;
+
+	private final List<String> failures = new CopyOnWriteArrayList<>();
+	private final Map<Integer, Runnable> script = new TreeMap<>();
+	private Minecraft client;
+	private int totalTicks;
+	private int worldTicks = -1;
+	private boolean creatingWorld;
+	private boolean skipping;
+	private Cow target;
+	private Villager victim;
+	private Cow dummy;
+
+	@Override
+	public void onInitializeClient() {
+		at(10, () -> onServer(this::setUpScene));
+
+		at(12, () -> {
+			if (START_TICK > 0) {
+				onServer(this::digLake);
+				key(GLFW.GLFW_KEY_R);
+				skipping = true;
+				worldTicks = -40;
+			}
+		});
+
+		// Bending off: number keys and the wheel must work as always.
+		at(30, () -> {
+			check(!BendingMode.isActive(), "bending mode should start off");
+			key(GLFW.GLFW_KEY_3);
+		});
+		at(32, () -> {
+			check(hotbarSlot() == 2, "with bending off, key 3 should pick hotbar slot 3");
+			check(ElementalModClient.bending().water() == BendingData.MAX_WATER, "with bending off, keys must not cast");
+			scroll(-1);
+		});
+		at(34, () -> {
+			check(hotbarSlot() == 3, "with bending off, the wheel should move the hotbar");
+			screenshot("1_off");
+			key(GLFW.GLFW_KEY_R);
+		});
+
+		// The change between the two.
+		at(40, () -> screenshot("2_switching_a"));
+		at(42, () -> screenshot("2_switching_b"));
+		at(60, () -> {
+			check(BendingMode.isActive(), "R should turn bending mode on");
+			screenshot("3_on");
+			// Two presses at once: the cooldown must swallow the second.
+			key(GLFW.GLFW_KEY_1);
+			key(GLFW.GLFW_KEY_1);
+		});
+		at(63, () -> screenshot("4_cast"));
+		at(66, () -> {
+			screenshot("5_cooldown");
+			// An empty slot.
+			key(GLFW.GLFW_KEY_9);
+			scroll(-1);
+		});
+		at(68, () -> {
+			check(BendingMode.selected() == 1, "in bending mode the wheel should select the next move");
+			scroll(1);
+		});
+		at(70, () -> {
+			check(hotbarSlot() == 3, "in bending mode the hotbar slot must not change");
+			onServer(() -> checkCow(1));
+		});
+
+		// Left click casts the selected move and must not punch or mine. Right click must not place the block.
+		at(80, () -> click(GLFW.GLFW_MOUSE_BUTTON_LEFT));
+		at(90, () -> {
+			click(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+			onServer(() -> checkCow(2));
+		});
+		at(95, () -> onServer(() -> check(player().getMainHandItem().getCount() == 64,
+				"in bending mode, right click must not use the held block")));
+
+		// Too little water.
+		at(100, () -> onServer(() -> BendingManager.set(player(), BendingManager.get(player()).withWater(4))));
+		at(125, () -> key(GLFW.GLFW_KEY_1));
+		at(128, () -> {
+			check(ElementalModClient.bending().water() < 10, "a move must not cast without enough water");
+			screenshot("6_too_low");
+		});
+
+		// The same HUD at another GUI scale.
+		at(135, () -> {
+			onServer(() -> BendingManager.set(player(), BendingManager.get(player()).withWater(60)));
+			setGuiScale(3);
+		});
+		at(165, () -> {
+			screenshot("7_scale_3");
+			setGuiScale(2);
+			key(GLFW.GLFW_KEY_R);
+		});
+
+		// Off again: everything is back.
+		at(185, () -> {
+			check(!BendingMode.isActive(), "R should turn bending mode off");
+			key(GLFW.GLFW_KEY_1);
+		});
+		at(188, () -> {
+			check(hotbarSlot() == 0, "after bending, key 1 should pick hotbar slot 1 again");
+			screenshot("8_off_again");
+		});
+		// Recharging without water nearby.
+		at(192, () -> {
+			onServer(() -> setWater(20));
+			key(GLFW.GLFW_KEY_R);
+		});
+		// The ball in the hand, while it forms.
+		for (int step = 0; step < 6; step++) {
+			String name = "30_form_" + step;
+			at(195 + 3 * step, () -> screenshot(name));
+		}
+		at(212, () -> screenshot("9_dry_b"));
+
+		// Recharging from a pond, in front of and then behind the player.
+		at(214, () -> onServer(() -> {
+			digPond();
+			setWater(20);
+		}));
+		at(224, () -> screenshot("10_stream_rising"));
+		at(236, () -> {
+			screenshot("10_stream");
+			onServer(() -> {
+				int water = BendingManager.get(player()).water();
+				check(water >= 26, "a pond nearby should refill about 6 water per second, got from 20 to " + water);
+				// The rest is at night, to see whether the water stays readable.
+				player().serverLevel().setDayTime(18000);
+				player().teleportTo(player().serverLevel(), 0.5, FLOOR_Y, 0.5, 170.0f, 5.0f);
+			});
+		});
+		at(246, () -> {
+			screenshot("11_stream_from_behind");
+			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(252, () -> {
+			screenshot("12_third_person");
+			onServer(() -> setWater(BendingData.MAX_WATER));
+		});
+		at(258, () -> screenshot("13_draining"));
+		at(275, () -> screenshot("14_done"));
+
+		// Undertow: vines drag a villager from the shore of a deep lake and hold it under.
+		at(280, () -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			onServer(this::digLake);
+		});
+		at(305, () -> key(GLFW.GLFW_KEY_2));
+		at(308, () -> onServer(() -> {
+			check(BendingManager.get(player()).water() == BendingData.MAX_WATER, "without a target, Undertow must cost nothing");
+			spawnVictim();
+		}));
+		at(320, () -> key(GLFW.GLFW_KEY_2));
+		at(325, () -> screenshot("20_vines_rise"));
+		at(328, () -> screenshot("21_grabbed"));
+		at(331, () -> screenshot("22_dragged"));
+		at(334, () -> screenshot("23_splash_a"));
+		at(337, () -> screenshot("23_splash_b"));
+		at(339, () -> screenshot("23_splash_c"));
+		at(342, () -> screenshot("23_splash_d"));
+		at(344, () -> onServer(() -> {
+			check(victim.getHealth() < victim.getMaxHealth(), "the vines should hurt the target");
+			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y - 4.6, LAKE_Z + 9.5, 180.0f, 0.0f);
+		}));
+		at(352, () -> screenshot("24_under"));
+		at(364, () -> screenshot("25_held"));
+		at(376, () -> {
+			screenshot("26_held_b");
+			onServer(() -> {
+				check(victim.isUnderWater(), "the target should be held under water, is at " + victim.position());
+				check(victim.getAirSupply() < victim.getMaxAirSupply() / 2, "the target should be losing air fast, has " + victim.getAirSupply());
+			});
+		});
+		at(415, () -> screenshot("27_letting_go"));
+		at(430, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(VineGrabEntity.class,
+				player().getBoundingBox().inflate(40)).isEmpty(), "the vines should be gone afterwards")));
+
+		// The same move on a target that is already swimming, once the cooldown is over.
+		at(434, () -> onServer(() -> player().teleportTo(player().serverLevel(), 2.5, LAKE_Y, LAKE_Z - 7.5, 12.0f, 8.0f)));
+		// Meanwhile, holding Water Shot grows it: first with plenty of water, then with too little.
+		at(438, () -> onServer(this::spawnDummy));
+		at(446, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true));
+		for (int step = 0; step < 5; step++) {
+			String name = "50_grow_" + step;
+			at(451 + 7 * step, () -> screenshot(name));
+		}
+		at(487, () -> {
+			screenshot("50_grow_full");
+			check(ElementalModClient.charge() == 1.0f, "holding should grow the shot fully, got " + ElementalModClient.charge());
+			int water = ElementalModClient.bending().water();
+			check(water >= 60 && water <= 74, "a full shot should cost 40 water minus the refill, left are " + water);
+			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), false);
+		});
+		for (int step = 0; step < 6; step++) {
+			String name = "51_fly_" + step;
+			at(488 + step, () -> screenshot(name));
+		}
+		at(502, () -> {
+			check(ElementalModClient.charge() < 0.0f, "nothing should be growing after the release");
+			onServer(() -> {
+				check(dummy.getHealth() == 88.0f, "a full shot should deal 12 damage, left are " + dummy.getHealth());
+				dummy.setHealth(100.0f);
+				setWater(14);
+			});
+		});
+		at(504, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true));
+		at(530, () -> {
+			float charge = ElementalModClient.charge();
+			check(charge > 0.05f && charge < 0.5f, "too little water should stop the growth early, got " + charge);
+			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), false);
+		});
+		at(543, () -> onServer(() -> {
+			check(dummy.getHealth() < 96.0f && dummy.getHealth() > 91.0f, "a half grown shot should deal 4 to 9 damage, left are " + dummy.getHealth());
+			dummy.discard();
+			setWater(BendingData.MAX_WATER);
+		}));
+
+		at(550, () -> onServer(() -> {
+			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y - 4.6, LAKE_Z + 9.5, 180.0f, 0.0f);
+			spawnVictim();
+			victim.moveTo(0.5, LAKE_Y - 4.0, LAKE_Z + 3.5, 0.0f, 0.0f);
+		}));
+		at(556, () -> key(GLFW.GLFW_KEY_2));
+		at(561, () -> screenshot("40_swimmer_a"));
+		at(565, () -> screenshot("41_swimmer_b"));
+		at(572, () -> screenshot("42_swimmer_c"));
+		at(590, () -> {
+			screenshot("43_swimmer_d");
+			onServer(() -> {
+				check(victim.getHealth() < victim.getMaxHealth(), "the vines should hurt a swimming target");
+				check(victim.getY() < LAKE_Y - 5.0, "the vines should hold a swimmer near the floor, it is at " + victim.position());
+			});
+		});
+		// Holding the left mouse button does the same, seen from the front.
+		at(594, () -> {
+			onServer(this::spawnDummy);
+			scroll(1);
+			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(602, () -> {
+			check(BendingMode.selected() == 0, "the wheel should go back to Water Shot");
+			hold(InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_LEFT), true);
+		});
+		at(622, () -> screenshot("52_third_half"));
+		at(643, () -> {
+			screenshot("52_third_full");
+			check(ElementalModClient.charge() == 1.0f, "holding left click should grow the shot fully, got " + ElementalModClient.charge());
+			hold(InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_LEFT), false);
+		});
+		for (int step = 0; step < 4; step++) {
+			String name = "53_third_fly_" + step;
+			at(645 + 2 * step, () -> screenshot(name));
+		}
+		at(668, () -> check(ElementalModClient.charge() < 0.0f, "letting go of left click should fire the shot"));
+		at(670, () -> onServer(() -> check(dummy.getHealth() == 88.0f, "the second full shot should hit too, left are " + dummy.getHealth())));
+
+		// Water Prison catches a villager on dry land, lifts it and lets it go again.
+		at(673, () -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				spawnDummy();
+				dummy.discard();
+				spawnVictim();
+				victim.moveTo(2.5, LAKE_Y, LAKE_Z - 3.5, 180.0f, 0.0f);
+			});
+		});
+		at(680, () -> key(GLFW.GLFW_KEY_3));
+		for (int step = 0; step < 6; step++) {
+			String name = "60_prison_" + step;
+			at(683 + 3 * step, () -> screenshot(name));
+		}
+		at(725, () -> {
+			screenshot("61_prison_held");
+			onServer(() -> {
+				check(victim.getHealth() < victim.getMaxHealth(), "the prison should hurt the target");
+				check(victim.getY() > LAKE_Y + 0.6, "the prison should lift the target, it is at " + victim.position());
+				check(victim.getAirSupply() < 150, "the prisoner should be losing air, has " + victim.getAirSupply());
+			});
+		});
+		for (int step = 0; step < 5; step++) {
+			String name = "62_prison_end_" + step;
+			at(770 + 3 * step, () -> screenshot(name));
+		}
+		at(790, () -> onServer(() -> check(victim.getY() < LAKE_Y + 0.1, "the prison should let go, target is at " + victim.position())));
+
+		// Water Surf: over the sand, across the lake, down the hill and over the grass.
+		at(796, () -> {
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				if (victim != null) {
+					victim.discard();
+				}
+				setWater(BendingData.MAX_WATER);
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 12.0f);
+			});
+		});
+		at(802, () -> key(GLFW.GLFW_KEY_4));
+		at(807, () -> screenshot("70_surf_form_a"));
+		at(810, () -> screenshot("70_surf_form_b"));
+		at(822, () -> {
+			screenshot("71_surf_idle");
+			check(client.player.getVehicle() instanceof WaterSurfEntity, "key 4 should start surfing");
+			check(client.player.getY() > LAKE_Y + 1.0, "the surfer should stand on a crest, is at " + client.player.position());
+			hold(client.options.keyJump, true);
+		});
+		at(842, () -> {
+			screenshot("72_surf_high");
+			check(client.player.getY() > LAKE_Y + 2.8, "holding jump should lift the surfer, is at " + client.player.position());
+			hold(client.options.keyJump, false);
+			hold(client.options.keyUp, true);
+		});
+		at(862, () -> screenshot("73_surf_land"));
+		at(872, () -> {
+			screenshot("74_surf_lake");
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		at(876, () -> {
+			screenshot("75_surf_first_person");
+			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(879, () -> {
+			screenshot("76_surf_front");
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		at(915, () -> {
+			check(client.player.getZ() > LAKE_Z + 12, "the surfer should have crossed the lake, is at " + client.player.position());
+			hold(client.options.keyUp, false);
+			hold(client.options.keyRight, true);
+		});
+		at(935, () -> screenshot("77_surf_side"));
+		at(942, () -> {
+			client.player.setYRot(client.player.getYRot() + 70.0f);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		at(946, () -> {
+			screenshot("78_surf_grass_first_person");
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		at(950, () -> {
+			screenshot("79_surf_curve");
+			hold(client.options.keyRight, false);
+			onServer(() -> {
+				int water = BendingManager.get(player()).water();
+				check(water < 85, "surfing over land should use up water, left are " + water);
+				check(player().getHealth() == player().getMaxHealth(), "surfing must not hurt the surfer, has " + player().getHealth());
+			});
+			key(GLFW.GLFW_KEY_4);
+		});
+		at(953, () -> screenshot("80_surf_end"));
+		at(966, () -> {
+			check(client.player.getVehicle() == null, "key 4 should end the ride");
+			onServer(() -> check(player().serverLevel().getEntitiesOfClass(WaterSurfEntity.class,
+					player().getBoundingBox().inflate(40)).isEmpty(), "the crest should be gone afterwards"));
+		});
+
+		// Octopus: raised at the shore, strikes a villager that comes close, and walks along.
+		at(972, () -> {
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 1.5, 180.0f, 35.0f);
+				player().serverLevel().getEntitiesOfClass(Mob.class, player().getBoundingBox().inflate(20)).forEach(Mob::discard);
+				setWater(BendingData.MAX_WATER);
+			});
+		});
+		at(980, () -> key(GLFW.GLFW_KEY_5));
+		for (int step = 0; step < 4; step++) {
+			String name = "90_octopus_form_" + step;
+			at(983 + 4 * step, () -> screenshot(name));
+		}
+		at(1012, () -> {
+			screenshot("91_octopus_idle");
+			onServer(() -> {
+				check(OctopusEntity.around(player()) != null, "key 5 should raise the arms");
+				spawnVictim();
+				victim.moveTo(8.0, LAKE_Y, LAKE_Z - 2.5, 90.0f, 0.0f);
+			});
+		});
+		at(1022, () -> onServer(() -> victim.moveTo(4.8, LAKE_Y, LAKE_Z - 2.5, 90.0f, 0.0f)));
+		for (int step = 0; step < 12; step++) {
+			String name = "92_octopus_lash_" + (char) ('a' + step);
+			at(1023 + step, () -> screenshot(name));
+		}
+		at(1036, () -> {
+			onServer(() -> {
+				check(victim.getHealth() < victim.getMaxHealth(), "the arms should strike whoever comes close");
+				check(victim.getX() > 5.1, "the strike should push the target away, it is at " + victim.position());
+				victim.discard();
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 1.5, 180.0f, 5.0f);
+			});
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		at(1044, () -> {
+			screenshot("93_octopus_first_person");
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			client.player.setXRot(35.0f);
+			hold(client.options.keyUp, true);
+		});
+		at(1056, () -> {
+			screenshot("94_octopus_walking");
+			hold(client.options.keyUp, false);
+			check(client.player.getHealth() == client.player.getMaxHealth(), "the arms must not hurt their owner");
+			key(GLFW.GLFW_KEY_5);
+		});
+		at(1059, () -> screenshot("95_octopus_end"));
+		at(1070, () -> onServer(() -> {
+			check(OctopusEntity.around(player()) == null, "key 5 should drop the arms");
+			check(BendingManager.get(player()).water() < 85, "the arms should use water, left are " + BendingManager.get(player()).water());
+		}));
+
+		// Tentacles: G brings them out, left click grabs, the target follows the view, right click throws.
+		at(1076, () -> {
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 4.5, 180.0f, 8.0f);
+				setWater(BendingData.MAX_WATER);
+			});
+		});
+		at(1084, () -> key(GLFW.GLFW_KEY_G));
+		at(1088, () -> screenshot("a0_tentacles_form_a"));
+		at(1092, () -> screenshot("a0_tentacles_form_b"));
+		at(1104, () -> {
+			screenshot("a1_tentacles_back");
+			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			onServer(() -> {
+				check(TentaclesEntity.of(player()) != null, "G should bring out the tentacles");
+				spawnVictim();
+				victim.moveTo(0.5, LAKE_Y, LAKE_Z - 9.3, 0.0f, 0.0f);
+			});
+		});
+		at(1107, () -> screenshot("a1_tentacles_front"));
+		at(1108, () -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		at(1112, () -> {
+			check(Math.abs(Mth.wrapDegrees(client.player.getYRot() - 180.0f)) < 1.0f, "nothing should have turned the view, it is at " + client.player.getYRot());
+			click(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		});
+		for (int step = 0; step < 4; step++) {
+			String name = "a2_tentacles_grab_" + step;
+			at(1114 + 2 * step, () -> screenshot(name));
+		}
+		at(1130, () -> {
+			check(BendingAnimations.isMoving(client.player), "the body should move with the tentacles");
+			screenshot("a3_tentacles_held");
+			onServer(() -> {
+				check(victim.getHealth() < victim.getMaxHealth(), "the grab should hurt a little");
+				check(victim.getY() > LAKE_Y + 0.4, "the tentacle should lift the target, it is at " + victim.position());
+			});
+			client.player.setYRot(client.player.getYRot() + 60.0f);
+		});
+		at(1144, () -> {
+			screenshot("a4_tentacles_carried");
+			onServer(() -> check(victim.getX() > 2.5, "the target should follow the view, it is at " + victim.position()));
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		at(1148, () -> {
+			screenshot("a5_tentacles_first_person");
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		at(1151, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		for (int step = 0; step < 3; step++) {
+			String name = "a6_tentacles_throw_" + step;
+			at(1153 + 2 * step, () -> screenshot(name));
+		}
+		at(1180, () -> {
+			onServer(() -> check(victim.distanceTo(player()) > 9.0f, "right click should throw the target, it is at " + victim.position()));
+			key(GLFW.GLFW_KEY_G);
+		});
+		at(1183, () -> screenshot("a7_tentacles_end"));
+		at(1192, () -> onServer(() -> check(TentaclesEntity.of(player()) == null, "G should take the tentacles back")));
+
+		// Skill tree: K opens it, a click learns what is within reach, and the skills work.
+		at(1200, () -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				check(START_TICK > 0 || BendingManager.get(player()).level() > 0, "using the moves should have earned a level");
+				BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(5) + 90, Set.of()));
+			});
+		});
+		at(1206, () -> key(GLFW.GLFW_KEY_K));
+		at(1210, () -> screenshot("b0_tree_opening"));
+		at(1222, () -> {
+			check(client.screen instanceof SkillTreeScreen, "K should open the skill tree");
+			check(ElementalModClient.bending().points() == 5, "level 5 should give 5 points, got " + ElementalModClient.bending().points());
+			clickSkill(Skill.PERFECT_RHYTHM);
+		});
+		at(1225, () -> {
+			check(ElementalModClient.bending().skills().isEmpty(), "a skill out of reach must not be learned");
+			screenshot("b1_tree_locked");
+			clickSkill(Skill.WATER_SENSE);
+		});
+		at(1232, () -> screenshot("b2_tree_pouring"));
+		at(1246, () -> clickSkill(Skill.LIGHT_TOUCH));
+		at(1252, () -> clickSkill(Skill.DEEP_BREATH));
+		at(1260, () -> screenshot("b3_tree_pouring"));
+		at(1280, () -> {
+			hover(Skill.GLIDE);
+			check(ElementalModClient.bending().skills().equals(Set.of(Skill.WATER_SENSE, Skill.LIGHT_TOUCH, Skill.DEEP_BREATH)),
+					"three clicks should learn three skills, got " + ElementalModClient.bending().skills());
+			check(ElementalModClient.bending().points() == 2, "2 points should be left, got " + ElementalModClient.bending().points());
+		});
+		at(1284, () -> {
+			screenshot("b4_tree_hover");
+			client.screen.onClose();
+			onServer(() -> setWater(200));
+		});
+		at(1290, () -> {
+			check(ElementalModClient.bending().water() == 125, "Deep Breath should raise the meter to 125, got " + ElementalModClient.bending().water());
+			key(GLFW.GLFW_KEY_1);
+		});
+		at(1292, () -> {
+			int water = ElementalModClient.bending().water();
+			check(water >= 117 && water <= 122, "with two skills a tapped Water Shot should cost 8, left are " + water);
+			onServer(() -> {
+				BendingData data = new BendingData(150, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()));
+				check(data.points() == 0, "the last level should pay for the whole tree, left are " + data.points());
+				BendingManager.set(player(), data);
+			});
+		});
+		at(1300, () -> key(GLFW.GLFW_KEY_K));
+		at(1326, () -> screenshot("b5_tree_full"));
+		at(1330, () -> {
+			client.screen.onClose();
+			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true);
+		});
+		at(1358, () -> {
+			check(ElementalModClient.charge() == 1.0f, "Swift Current should fill the shot within 28 ticks, got " + ElementalModClient.charge());
+			int water = ElementalModClient.bending().water();
+			check(water >= 126 && water <= 142, "a full shot should cost 24 with every skill, minus the refill, left are " + water);
+			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), false);
+		});
+
+		// Body movements side by side: a row of players on the sand, seen from the front at an angle.
+		at(1370, () -> {
+			client.options.hideGui = true;
+			client.options.fov().set(50);
+			onServer(() -> player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 1.0, 180.0f, 6.0f));
+		});
+		showMotions(1385, "c0", BendingMotion.CHARGE, BendingMotion.SHOT, BendingMotion.BIG_SHOT, BendingMotion.UNDERTOW, BendingMotion.PRISON);
+		showMotions(1425, "c1", BendingMotion.SURF, BendingMotion.OCTOPUS, BendingMotion.TENTACLES, BendingMotion.GRAB, BendingMotion.THROW);
+		at(1465, () -> {
+			check(!BendingAnimations.isMoving(client.player), "the body should be at rest again after bending");
+			finish();
+		});
+
+		if (START_TICK == REEL_TICK) {
+			recordMovements();
+		}
+
+		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+	}
+
+	/** The player's own body in every movement: from behind, from the front, walking, in first person and surfing. */
+	private void recordMovements() {
+		int start = REEL_TICK;
+		start += 4;
+		List<BendingMotion> motions = List.of(BendingMotion.SHOT, BendingMotion.BIG_SHOT, BendingMotion.UNDERTOW, BendingMotion.PRISON,
+				BendingMotion.OCTOPUS, BendingMotion.TENTACLES, BendingMotion.GRAB, BendingMotion.THROW);
+		for (BendingMotion motion : motions.subList(0, 4)) {
+			start = record(start, "back", CameraType.THIRD_PERSON_BACK, motion, false);
+		}
+		for (BendingMotion motion : motions) {
+			start = record(start, "front", CameraType.THIRD_PERSON_FRONT, motion, false);
+		}
+		for (BendingMotion motion : motions.subList(1, 3)) {
+			start = record(start, "walk", CameraType.THIRD_PERSON_BACK, motion, true);
+		}
+		for (BendingMotion motion : motions) {
+			start = record(start, "first", CameraType.FIRST_PERSON, motion, false);
+		}
+		recordTentacles(start);
+		recordSurfing(start + 90);
+	}
+
+	/** Three victims, carried and thrown, mostly through the player's own eyes. */
+	private void recordTentacles(int start) {
+		at(start, () -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			client.options.hideGui = false;
+			client.options.fov().set(90);
+			onServer(() -> {
+				setWater(BendingData.MAX_WATER);
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 4.5, 180.0f, 5.0f);
+				for (int i = -1; i <= 1; i++) {
+					spawnVictim();
+					victim.moveTo(0.5 + 2.2 * i, LAKE_Y, LAKE_Z - 9.5, 0.0f, 0.0f);
+				}
+			});
+		});
+		at(start + 5, () -> key(GLFW.GLFW_KEY_G));
+		for (int i = 0; i < 3; i++) {
+			float yaw = 180.0f + 24.0f * (i - 1);
+			at(start + 18 + 11 * i, () -> client.player.setYRot(yaw));
+			at(start + 21 + 11 * i, () -> click(GLFW.GLFW_MOUSE_BUTTON_LEFT));
+			String name = "reel_tentacles_grab_" + i;
+			at(start + 25 + 11 * i, () -> screenshot(name));
+		}
+		at(start + 52, () -> client.player.setYRot(180.0f));
+		at(start + 60, () -> screenshot("reel_tentacles_hold"));
+		at(start + 61, () -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		at(start + 64, () -> screenshot("reel_tentacles_hold_back"));
+		at(start + 65, () -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		at(start + 68, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		for (int step = 0; step < 3; step++) {
+			String name = "reel_tentacles_throw_" + step;
+			at(start + 70 + 2 * step, () -> screenshot(name));
+		}
+		at(start + 82, () -> key(GLFW.GLFW_KEY_G));
+	}
+	private int record(int start, String view, CameraType camera, BendingMotion motion, boolean walking) {
+		at(start, () -> {
+			client.options.setCameraType(camera);
+			client.options.hideGui = !camera.isFirstPerson();
+			client.options.fov().set(camera.isFirstPerson() ? 90 : 50);
+			hold(client.options.keyUp, walking);
+			onServer(() -> player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, walking ? LAKE_Z - 0.5 : LAKE_Z - 3.5, 180.0f, 12.0f));
+		});
+		at(start + 6, () -> BendingAnimations.play(client.player, motion));
+		for (int tick = 0; tick < 30; tick += 2) {
+			String name = "reel_%s_%s_%02d".formatted(view, motion.name().toLowerCase(java.util.Locale.ROOT), tick);
+			at(start + 7 + tick, () -> screenshot(name));
+		}
+		return start + 38;
+	}
+
+	/** Straight, sideways and through a curve, from the front and from behind. */
+	private void recordSurfing(int start) {
+		at(start, () -> {
+			client.options.hideGui = true;
+			client.options.fov().set(60);
+			onServer(() -> {
+				setWater(BendingData.MAX_WATER);
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 2.5, 0.0f, 0.0f);
+			});
+		});
+		at(start + 5, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 24, () -> hold(client.options.keyUp, true));
+		for (int step = 0; step < 6; step++) {
+			boolean front = step % 2 == 1;
+			String name = "reel_surf_" + step;
+			at(start + 6 + 3 * step, () -> client.options.setCameraType(front ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK));
+			at(start + 8 + 3 * step, () -> screenshot(name));
+		}
+		at(start + 34, () -> screenshot("reel_ride_ahead"));
+		at(start + 35, () -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		at(start + 37, () -> {
+			screenshot("reel_ride_ahead_front");
+			hold(client.options.keyUp, false);
+			hold(client.options.keyRight, true);
+			client.player.setXRot(-20.0f);
+		});
+		at(start + 46, () -> screenshot("reel_ride_right_front"));
+		at(start + 54, () -> {
+			screenshot("reel_ride_right_front_b");
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			client.player.setXRot(15.0f);
+		});
+		at(start + 56, () -> {
+			screenshot("reel_ride_right_back");
+			hold(client.options.keyRight, false);
+			hold(client.options.keyLeft, true);
+		});
+		at(start + 61, () -> screenshot("reel_ride_turning"));
+		at(start + 66, () -> {
+			screenshot("reel_ride_left_back");
+			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			client.player.setXRot(-20.0f);
+		});
+		at(start + 69, () -> {
+			screenshot("reel_ride_left_front");
+			hold(client.options.keyLeft, false);
+			hold(client.options.keyUp, true);
+		});
+		for (int step = 0; step < 10; step++) {
+			String name = "reel_curve_" + step;
+			at(start + 72 + 2 * step, () -> {
+				client.player.setYRot(client.player.getYRot() + 14.0f);
+				screenshot(name);
+			});
+		}
+		at(start + 95, () -> {
+			hold(client.options.keyUp, false);
+			finish();
+		});
+	}
+	private void showMotions(int start, String name, BendingMotion... motions) {
+		at(start, () -> {
+			for (int i = 0; i < motions.length; i++) {
+				RemotePlayer dancer = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "dancer" + i));
+				dancer.setId(-1000 - i);
+				dancer.moveTo(0.5 + 1.9 * (i - 2), LAKE_Y, LAKE_Z - 7.5, 40.0f, 0.0f);
+				dancer.setYBodyRot(40.0f);
+				dancer.yBodyRotO = 40.0f;
+				dancer.setYHeadRot(40.0f);
+				dancer.yHeadRotO = 40.0f;
+				dancer.setOnGround(true);
+				client.level.addEntity(dancer);
+			}
+		});
+		at(start + 4, () -> {
+			for (int i = 0; i < motions.length; i++) {
+				BendingAnimations.play((RemotePlayer) client.level.getEntity(-1000 - i), motions[i]);
+			}
+		});
+		for (int step = 0; step < 9; step++) {
+			int ticks = List.of(1, 3, 5, 7, 9, 11, 14, 18, 24).get(step);
+			String shot = "%s_motion_%02d".formatted(name, ticks);
+			at(start + 4 + ticks, () -> screenshot(shot));
+		}
+		at(start + 34, () -> {
+			for (int i = 0; i < motions.length; i++) {
+				client.level.removeEntity(-1000 - i, Entity.RemovalReason.DISCARDED);
+			}
+		});
+	}
+
+	private void at(int tick, Runnable step) {
+		script.put(tick, step);
+	}
+
+	private void tick(Minecraft minecraft) {
+		client = minecraft;
+		if (++totalTicks > TIMEOUT_TICKS) {
+			failures.add("timed out at world tick " + worldTicks);
+			finish();
+			return;
+		}
+		if (client.player == null || client.level == null) {
+			if (!creatingWorld && client.screen != null && client.getOverlay() == null) {
+				creatingWorld = true;
+				createWorld();
+			}
+			return;
+		}
+		if (client.mouseHandler.isMouseGrabbed()) {
+			// Otherwise the real mouse turns the view during the test.
+			client.mouseHandler.releaseMouse();
+		}
+		if (++worldTicks == 0 && skipping) {
+			worldTicks = START_TICK;
+		}
+		Runnable step = script.get(worldTicks);
+		if (step != null) {
+			step.run();
+		}
+	}
+
+	private void createWorld() {
+		client.options.pauseOnLostFocus = false;
+		client.options.onboardAccessibility = false;
+		client.options.renderDistance().set(5);
+		// Leaves the computer's power to whatever the user does meanwhile.
+		client.options.enableVsync().set(false);
+		client.options.framerateLimit().set(60);
+		// How the user plays.
+		client.options.bobView().set(false);
+		client.options.fov().set(90);
+		setGuiScale(2);
+		client.getTutorial().setStep(TutorialSteps.NONE);
+		String name = "smoke-" + System.currentTimeMillis();
+		GameRules rules = new GameRules();
+		rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+		rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+		rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+		LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.NORMAL, true,
+				rules, WorldDataConfiguration.DEFAULT);
+		client.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+				registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
+						.getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+				client.screen);
+	}
+
+	private void setUpScene() {
+		ServerPlayer player = player();
+		ServerLevel level = player.serverLevel();
+		level.setDayTime(6000);
+		player.teleportTo(level, 0.5, FLOOR_Y, 0.5, 0.0f, 5.0f);
+		player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+		player.getInventory().setItem(3, new ItemStack(Items.STONE, 64));
+
+		target = EntityType.COW.create(level);
+		target.setNoAi(true);
+		target.moveTo(0.5, FLOOR_Y, 6.0, 90.0f, 0.0f);
+		level.addFreshEntity(target);
+	}
+
+	private void setWater(int water) {
+		BendingManager.set(player(), BendingManager.get(player()).withWater(water));
+	}
+
+	private void digPond() {
+		for (BlockPos pos : BlockPos.betweenClosed(-4, (int) FLOOR_Y - 1, 3, -2, (int) FLOOR_Y - 1, 5)) {
+			player().serverLevel().setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+		}
+	}
+
+	/** A sand hill with a lake in it, eight blocks deep, with plants on the floor. */
+	private void digLake() {
+		ServerLevel level = player().serverLevel();
+		level.setDayTime(6000);
+		for (BlockPos pos : BlockPos.betweenClosed(-9, (int) FLOOR_Y, LAKE_Z - 10, 9, LAKE_Y - 1, LAKE_Z + 14)) {
+			boolean lake = Math.abs(pos.getX()) <= 7 && pos.getZ() >= LAKE_Z && pos.getZ() <= LAKE_Z + 12 && pos.getY() >= LAKE_Y - 8;
+			BlockState state = lake ? Blocks.WATER.defaultBlockState() : Blocks.SANDSTONE.defaultBlockState();
+			if (lake && pos.getY() == LAKE_Y - 8 && (pos.getX() * 7 + pos.getZ() * 3) % 5 == 0) {
+				state = Blocks.SEAGRASS.defaultBlockState();
+			}
+			level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+		}
+		player().teleportTo(level, 2.5, LAKE_Y, LAKE_Z - 7.5, 12.0f, 8.0f);
+		setWater(BendingData.MAX_WATER);
+	}
+
+	private void spawnVictim() {
+		ServerLevel level = player().serverLevel();
+		victim = EntityType.VILLAGER.create(level);
+		// It keeps its AI, because the game does not move mobs without one, but it cannot walk away.
+		victim.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		victim.moveTo(0.5, LAKE_Y, LAKE_Z - 1.5, 180.0f, 0.0f);
+		level.addFreshEntity(victim);
+	}
+
+	/** A tough cow on the shore, straight ahead of the player. */
+	private void spawnDummy() {
+		ServerLevel level = player().serverLevel();
+		player().teleportTo(level, 2.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 5.0f);
+		setWater(BendingData.MAX_WATER);
+		dummy = EntityType.COW.create(level);
+		dummy.setNoAi(true);
+		dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0);
+		dummy.setHealth(100.0f);
+		dummy.moveTo(2.5, LAKE_Y, LAKE_Z - 1.0, 90.0f, 0.0f);
+		level.addFreshEntity(dummy);
+	}
+
+	private void checkCow(int hits) {
+		float expected = target.getMaxHealth() - 4.0f * hits;
+		check(target.getHealth() == expected,
+				"after " + hits + " casts the cow should have " + expected + " health, has " + target.getHealth());
+		int water = BendingManager.get(player()).water();
+		int spent = BendingData.MAX_WATER - 10 * hits;
+		check(water >= spent && water <= spent + 4, "after " + hits + " casts water should be about " + spent + ", is " + water);
+	}
+
+	private void key(int code) {
+		KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(code));
+	}
+
+	private void click(int button) {
+		KeyMapping.click(InputConstants.Type.MOUSE.getOrCreate(button));
+	}
+
+	private void hold(KeyMapping key, boolean down) {
+		key.setDown(down);
+	}
+
+	private void hold(InputConstants.Key key, boolean down) {
+		KeyMapping.set(key, down);
+		if (down) {
+			KeyMapping.click(key);
+		}
+	}
+
+	/** Sends a wheel turn through the game's own handler, which is private. */
+	private void scroll(double amount) {
+		try {
+			Method onScroll = MouseHandler.class.getDeclaredMethod("onScroll", long.class, double.class, double.class);
+			onScroll.setAccessible(true);
+			onScroll.invoke(client.mouseHandler, client.getWindow().getWindow(), 0.0, amount);
+		} catch (ReflectiveOperationException e) {
+			failures.add("could not scroll: " + e);
+		}
+	}
+
+	/** Moves the mouse onto a skill, through the game's own handler. */
+	private void hover(Skill skill) {
+		Vec2 center = ((SkillTreeScreen) client.screen).center(skill);
+		double scale = client.getWindow().getGuiScale();
+		try {
+			Method onMove = MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
+			onMove.setAccessible(true);
+			onMove.invoke(client.mouseHandler, client.getWindow().getWindow(), center.x * scale, center.y * scale);
+		} catch (ReflectiveOperationException e) {
+			failures.add("could not move the mouse: " + e);
+		}
+	}
+
+	private void clickSkill(Skill skill) {
+		hover(skill);
+		Vec2 center = ((SkillTreeScreen) client.screen).center(skill);
+		client.screen.mouseClicked(center.x, center.y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+	}
+
+	private int hotbarSlot() {
+		return client.player.getInventory().selected;
+	}
+
+	private void setGuiScale(int scale) {
+		client.options.guiScale().set(scale);
+		client.resizeDisplay();
+	}
+
+	private void onServer(Runnable step) {
+		client.getSingleplayerServer().execute(step);
+	}
+
+	private ServerPlayer player() {
+		return client.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+	}
+
+	private void screenshot(String name) {
+		Screenshot.grab(client.gameDirectory, "smoke_" + name + ".png", client.getMainRenderTarget(), message -> {
+		});
+	}
+
+	private void check(boolean passed, String expectation) {
+		if (!passed) {
+			failures.add(expectation);
+		}
+	}
+
+	private void finish() {
+		if (failures.isEmpty()) {
+			LOGGER.info("SMOKE PASS");
+			client.stop();
+		} else {
+			failures.forEach(failure -> LOGGER.error("SMOKE FAIL: {}", failure));
+			Runtime.getRuntime().halt(1);
+		}
+	}
+}

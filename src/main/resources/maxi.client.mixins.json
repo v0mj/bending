@@ -1,7 +1,0 @@
-{
-	"required": true,
-	"package": "com.maxi.mixin.client",
-	"compatibilityLevel": "JAVA_21",
-	"client": ["InventoryMixin", "ParticleEngineMixin", "CameraMixin", "PlayerRendererMixin", "ItemInHandLayerMixin", "FirstPersonScytheMixin", "WeaponLayerMixin", "WeaponFirstPersonMixin", "RigHandsMixin", "RipLockMixin", "RipTurnMixin", "RipFovMixin", "CalamityCameraMixin", "CalamityFovMixin", "CalamityHudMixin", "MirrorTimerMixin", "MirrorParryFovMixin", "MirrorFlowRenderMixin", "MirrorFlowHandMixin", "MirrorBodyMixin", "MirrorArmorMixin", "WindBodyMixin", "WindArmorMixin", "MirrorHandMixin", "MirrorChromeEntityMixin", "ClientLevelTimeMixin", "LevelRendererTimeMixin", "ParticleTimeMixin", "TimeInputMixin", "TimeMinecraftMixin", "TimePlayerMixin", "DevRecordMixin"],
-	"injectors": { "defaultRequire": 1 }
-}

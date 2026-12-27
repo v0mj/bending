@@ -1,0 +1,266 @@
+package com.elementalmod.bending;
+
+import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.Abilities;
+import com.elementalmod.ability.Ability;
+import com.elementalmod.ability.ChargedAbility;
+import com.elementalmod.network.BendingSyncPayload;
+import com.elementalmod.registry.ModSounds;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** The server's authority over bending: stores the state, checks casts, refills water and syncs it. */
+public final class BendingManager {
+	private static final int REGEN_INTERVAL_TICKS = 10;
+	private static final int REGEN_DRY = 1;
+	private static final int REGEN_NEAR_WATER = 3;
+	private static final int REGEN_WET = 5;
+	private static final int REGEN_DRY_SKILLED = 2;
+	private static final int REGEN_NEAR_WATER_SKILLED = 5;
+	private static final int REGEN_WET_SKILLED = 8;
+	/** What Returning Tide gives back for each defeated target. */
+	private static final int TIDE_WATER = 20;
+	/** A key let go this quickly was only tapped, so the move does not grow yet. */
+	private static final int TAP_TICKS = 4;
+
+	/** The moves that players are holding right now. */
+	private static final Map<UUID, Charge> CHARGES = new HashMap<>();
+	/** Fractions of water that discounts leave over. They are paid as soon as they add up to a whole one. */
+	private static final Map<UUID, Float> OWED = new HashMap<>();
+
+	private static final AttachmentType<BendingData> BENDING = AttachmentRegistry.<BendingData>builder()
+			.initializer(() -> BendingData.DEFAULT)
+			.persistent(BendingData.CODEC)
+			.copyOnDeath()
+			.buildAndRegister(ElementalMod.id("bending"));
+
+	private BendingManager() {
+	}
+
+	public static void init() {
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.getPlayer()));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> sync(newPlayer));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			CHARGES.remove(handler.getPlayer().getUUID());
+			OWED.remove(handler.getPlayer().getUUID());
+		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> returnTide(source));
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			CHARGES.entrySet().removeIf(entry -> !grow(server, entry.getKey(), entry.getValue()));
+			if (server.getTickCount() % REGEN_INTERVAL_TICKS == 0) {
+				server.getPlayerList().getPlayers().forEach(BendingManager::regenerate);
+			}
+		});
+	}
+
+	public static BendingData get(ServerPlayer player) {
+		return player.getAttachedOrCreate(BENDING);
+	}
+
+	public static void set(ServerPlayer player, BendingData data) {
+		int levelBefore = get(player).level();
+		player.setAttached(BENDING, data);
+		sync(player);
+		if (data.level() > levelBefore) {
+			player.displayClientMessage(Component.translatable("message.elementalmod.level_up", data.level(),
+					Component.keybind("key.elementalmod.skill_tree")), true);
+			player.playNotifySound(ModSounds.LEVEL_UP, SoundSource.PLAYERS, 0.6f, 1.2f);
+		}
+	}
+
+	/**
+	 * Takes water for something a player does during a move, and counts it as practice. The amount is
+	 * without discounts. Returns false if there is not enough.
+	 */
+	public static boolean pay(ServerPlayer player, int water) {
+		return pay(player, water, 1.0f, water);
+	}
+
+	/** Takes water for keeping a move going. This is no practice, or waiting would earn levels. */
+	public static boolean payUpkeep(ServerPlayer player, int water, Skill halvedBy) {
+		return pay(player, water, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
+	}
+
+	private static boolean pay(ServerPlayer player, int water, float share, int practice) {
+		BendingData data = get(player);
+		float exact = water * share * data.costShare() + OWED.getOrDefault(player.getUUID(), 0.0f);
+		int whole = (int) (exact + 0.001f);
+		if (data.water() < whole) {
+			return false;
+		}
+		OWED.put(player.getUUID(), Math.max(0.0f, exact - whole));
+		set(player, data.withWater(data.water() - whole).withPractice(practice));
+		return true;
+	}
+
+	/** For moves that go on for a while: their cooldown starts when they end. */
+	public static void startCooldown(ServerPlayer player, Ability ability) {
+		set(player, get(player).withCooldown(ability, player.level().getGameTime()));
+	}
+
+	/** Spends points on a skill, if the player has enough and the way to it is open. */
+	public static void learn(ServerPlayer player, Skill skill) {
+		BendingData data = get(player);
+		if (data.canLearn(skill)) {
+			set(player, data.withSkill(skill));
+		}
+	}
+
+	/** Returning Tide: defeating someone with bent water gives some of it back. */
+	private static void returnTide(DamageSource source) {
+		if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() != null
+				&& BuiltInRegistries.ENTITY_TYPE.getKey(source.getDirectEntity().getType()).getNamespace().equals(ElementalMod.MOD_ID)
+				&& get(player).has(Skill.RETURNING_TIDE)) {
+			BendingData data = get(player);
+			set(player, data.withWater(data.water() + TIDE_WATER));
+		}
+	}
+
+	/** Casts the ability, or starts growing it, if the player is allowed to. Returns whether it did. */
+	public static boolean tryCast(ServerPlayer player, ResourceLocation abilityId) {
+		Ability ability = Abilities.get(abilityId);
+		if (ability == null || !player.isAlive() || player.isSpectator() || CHARGES.containsKey(player.getUUID())) {
+			return false;
+		}
+		if (ability.stop(player)) {
+			return true;
+		}
+
+		BendingData data = get(player);
+		long now = player.level().getGameTime();
+		int cost = data.costOf(ability);
+		if (data.water() < cost || data.cooldownRemaining(abilityId, now) > 0) {
+			return false;
+		}
+
+		if (ability instanceof ChargedAbility charged) {
+			CHARGES.put(player.getUUID(), new Charge(charged, data.chargeTicksOf(charged)));
+			BendingMotion.CHARGE.play(player);
+			set(player, data.withWater(data.water() - cost).withPractice(ability.waterCost()));
+			return true;
+		}
+		if (!ability.cast(player)) {
+			return false;
+		}
+		set(player, data.withWater(data.water() - cost).withPractice(ability.waterCost()).withCooldown(ability, now));
+		return true;
+	}
+
+	/** Lets go of the move the player is holding, if there is one. */
+	public static void release(ServerPlayer player) {
+		Charge charge = CHARGES.remove(player.getUUID());
+		if (charge == null) {
+			return;
+		}
+		if (!player.isAlive() || player.isSpectator()) {
+			BendingMotion.CHARGE_END.play(player);
+			sync(player);
+			return;
+		}
+		charge.ability.release(player, charge.level());
+		startCooldown(player, charge.ability);
+	}
+
+	/** How far the held move has grown, 0 to 1, or BendingSyncPayload.NO_CHARGE. */
+	public static float charge(ServerPlayer player) {
+		Charge charge = CHARGES.get(player.getUUID());
+		return charge == null ? BendingSyncPayload.NO_CHARGE : charge.level();
+	}
+
+	/** One tick of growth, paid with water. Returns false when the player can no longer hold the move. */
+	private static boolean grow(MinecraftServer server, UUID id, Charge charge) {
+		ServerPlayer player = server.getPlayerList().getPlayer(id);
+		if (player == null) {
+			return false;
+		}
+		if (!player.isAlive() || player.isSpectator()) {
+			BendingMotion.CHARGE_END.play(player);
+			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), BendingSyncPayload.NO_CHARGE));
+			return false;
+		}
+		ChargedAbility ability = charge.ability;
+		if (++charge.heldTicks <= TAP_TICKS || charge.grownTicks == charge.ticks) {
+			return true;
+		}
+		int due = (charge.grownTicks + 1) * (ability.maxWaterCost() - ability.waterCost()) / charge.ticks - charge.paid;
+		// Before paying, which also tells the client how far it has grown.
+		charge.grownTicks++;
+		if (!pay(player, due)) {
+			// Out of water. It goes on when some has come back.
+			charge.grownTicks--;
+			return true;
+		}
+		charge.paid += due;
+		if (charge.grownTicks == 1) {
+			play(player, ModSounds.WATER_GROW);
+		} else if (charge.grownTicks == charge.ticks) {
+			play(player, ModSounds.WATER_GROWN);
+		}
+		return true;
+	}
+
+	private static void play(ServerPlayer player, SoundEvent sound) {
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8f, 1.0f);
+	}
+
+	private static void regenerate(ServerPlayer player) {
+		BendingData data = get(player);
+		if (!player.isAlive() || data.water() >= data.maxWater()) {
+			return;
+		}
+		set(player, data.withWater(data.water() + regeneration(player, data)));
+	}
+
+	private static int regeneration(ServerPlayer player, BendingData data) {
+		boolean wellspring = data.has(Skill.WELLSPRING);
+		if (player.isInWaterRainOrBubble()) {
+			return wellspring ? REGEN_WET_SKILLED : REGEN_WET;
+		}
+		if (WaterSources.find(player, null) != null) {
+			return wellspring ? REGEN_NEAR_WATER_SKILLED : REGEN_NEAR_WATER;
+		}
+		return data.has(Skill.MORNING_DEW) ? REGEN_DRY_SKILLED : REGEN_DRY;
+	}
+
+	private static void sync(ServerPlayer player) {
+		if (player.connection != null && ServerPlayNetworking.canSend(player, BendingSyncPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge(player)));
+		}
+	}
+
+	private static final class Charge {
+		private final ChargedAbility ability;
+		/** Ticks of growth until it is full, for this player. */
+		private final int ticks;
+		private int heldTicks;
+		private int grownTicks;
+		/** Water spent on growing, on top of the cost of a tap and without discounts. */
+		private int paid;
+
+		private Charge(ChargedAbility ability, int ticks) {
+			this.ability = ability;
+			this.ticks = ticks;
+		}
+
+		private float level() {
+			return grownTicks / (float) ticks;
+		}
+	}
+}

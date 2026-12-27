@@ -1,0 +1,92 @@
+package com.elementalmod.registry;
+
+import com.elementalmod.ElementalMod;
+import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.TentaclesEntity;
+import com.elementalmod.entity.VineGrabEntity;
+import com.elementalmod.entity.WaterPrisonEntity;
+import com.elementalmod.entity.WaterShotEntity;
+import com.elementalmod.entity.WaterSurfEntity;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+
+public final class ModEntities {
+	public static final EntityType<WaterShotEntity> WATER_SHOT = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("water_shot"),
+			EntityType.Builder.<WaterShotEntity>of(WaterShotEntity::new, MobCategory.MISC)
+					.sized(0.5f, 0.5f)
+					.clientTrackingRange(6)
+					.updateInterval(2)
+					.noSave()
+					.build());
+
+	public static final EntityType<VineGrabEntity> VINE_GRAB = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("vine_grab"),
+			EntityType.Builder.<VineGrabEntity>of(VineGrabEntity::new, MobCategory.MISC)
+					.sized(1.0f, 1.0f)
+					.clientTrackingRange(6)
+					.updateInterval(20)
+					.fireImmune()
+					.noSummon()
+					.noSave()
+					.build());
+
+	public static final EntityType<WaterPrisonEntity> WATER_PRISON = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("water_prison"),
+			EntityType.Builder.<WaterPrisonEntity>of(WaterPrisonEntity::new, MobCategory.MISC)
+					.sized(1.0f, 1.0f)
+					.clientTrackingRange(6)
+					.updateInterval(20)
+					.fireImmune()
+					.noSummon()
+					.noSave()
+					.build());
+
+	public static final EntityType<WaterSurfEntity> WATER_SURF = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("water_surf"),
+			EntityType.Builder.<WaterSurfEntity>of(WaterSurfEntity::new, MobCategory.MISC)
+					.sized(0.7f, 1.9f)
+					.clientTrackingRange(8)
+					.updateInterval(1)
+					.fireImmune()
+					.noSummon()
+					.noSave()
+					.build());
+
+	public static final EntityType<OctopusEntity> OCTOPUS = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("octopus"),
+			EntityType.Builder.<OctopusEntity>of(OctopusEntity::new, MobCategory.MISC)
+					.sized(1.0f, 1.0f)
+					.clientTrackingRange(8)
+					.updateInterval(5)
+					.fireImmune()
+					.noSummon()
+					.noSave()
+					.build());
+
+	public static final EntityType<TentaclesEntity> TENTACLES = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("tentacles"),
+			EntityType.Builder.<TentaclesEntity>of(TentaclesEntity::new, MobCategory.MISC)
+					.sized(1.0f, 1.0f)
+					.clientTrackingRange(8)
+					.updateInterval(5)
+					.fireImmune()
+					.noSummon()
+					.noSave()
+					.build());
+
+	private ModEntities() {
+	}
+
+	public static void init() {
+		// Loads the class, which registers the entities above.
+	}
+}

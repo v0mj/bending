@@ -1,7 +1,0 @@
-{
-	"required": true,
-	"package": "com.maxi.mixin",
-	"compatibilityLevel": "JAVA_21",
-	"mixins": ["LivingEntityMixin", "MobMixin", "ServerLevelPerfMixin", "ServerLevelTimeMixin", "LevelTimeMixin", "EntityTimeMixin", "ServerCommonPacketListenerPerfMixin", "MirrorExplosionMixin", "MirrorFireballMixin", "MirrorProjectileMixin", "WindProjectileMixin", "BombDropMixin", "BombItemPickupMixin", "BombMobPickupMixin", "BombCarryDropMixin"],
-	"injectors": { "defaultRequire": 1 }
-}

@@ -1,0 +1,59 @@
+package com.elementalmod.ability;
+
+import com.elementalmod.entity.Holder;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Comparator;
+
+/** Finds out on the server whom a player is aiming a holding move at. */
+public final class Targeting {
+	/** How far beside the target the player may aim, in blocks. */
+	private static final double AIM_FORGIVENESS = 0.8;
+	private static final double HOLDER_SEARCH = 30.0;
+
+	private Targeting() {
+	}
+
+	/** The target closest to the middle of the view that may be held, or null. */
+	@Nullable
+	public static LivingEntity find(ServerPlayer player, double range) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getLookAngle();
+		return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range), target -> {
+			double along = target.getBoundingBox().getCenter().subtract(eye).dot(look);
+			return along > 0.0 && along < range
+					&& target.getBoundingBox().inflate(AIM_FORGIVENESS).clip(eye, eye.add(look.scale(range))).isPresent()
+					&& canHold(player, target) && player.hasLineOfSight(target);
+		}).stream().min(Comparator.comparingDouble(target -> {
+			Vec3 way = target.getBoundingBox().getCenter().subtract(eye);
+			return way.cross(look).length() + 0.05 * way.length();
+		})).orElse(null);
+	}
+
+	/** Tells the player why nothing happened. Returns false, for use in Ability.cast. */
+	public static boolean refuse(ServerPlayer player, String message) {
+		player.displayClientMessage(Component.translatable("message.elementalmod." + message), true);
+		return false;
+	}
+
+	private static boolean canHold(ServerPlayer player, LivingEntity target) {
+		return target != player && target.isAlive() && target.isAttackable() && !target.isInvulnerable()
+				&& !target.isSpectator() && !player.isAlliedTo(target)
+				&& !target.getType().is(ConventionalEntityTypeTags.BOSSES)
+				&& !(target instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other)))
+				&& !isHeld(target);
+	}
+
+	/** Whether a move of any player is holding the target right now. */
+	public static boolean isHeld(LivingEntity target) {
+		return !target.level().getEntitiesOfClass(Entity.class, target.getBoundingBox().inflate(HOLDER_SEARCH),
+				entity -> entity instanceof Holder holder && holder.isHolding(target)).isEmpty();
+	}
+}

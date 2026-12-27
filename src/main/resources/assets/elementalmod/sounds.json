@@ -1,0 +1,58 @@
+{
+  "water_shot": {
+    "subtitle": "subtitles.elementalmod.water_shot",
+    "sounds": [{ "name": "minecraft:entity.player.swim", "type": "event" }]
+  },
+  "water_hit": {
+    "subtitle": "subtitles.elementalmod.water_hit",
+    "sounds": [{ "name": "minecraft:entity.generic.splash", "type": "event" }]
+  },
+  "water_grow": {
+    "subtitle": "subtitles.elementalmod.water_grow",
+    "sounds": [{ "name": "minecraft:item.bucket.fill", "type": "event" }]
+  },
+  "water_grown": {
+    "subtitle": "subtitles.elementalmod.water_grown",
+    "sounds": [{ "name": "minecraft:block.pointed_dripstone.drip_water_into_cauldron", "type": "event", "volume": 1.0 }]
+  },
+  "vine_rise": {
+    "subtitle": "subtitles.elementalmod.vine_rise",
+    "sounds": [{ "name": "minecraft:entity.player.splash.high_speed", "type": "event" }]
+  },
+  "vine_grab": {
+    "subtitle": "subtitles.elementalmod.vine_grab",
+    "sounds": [{ "name": "minecraft:block.azalea_leaves.break", "type": "event" }]
+  },
+  "prison_rise": {
+    "subtitle": "subtitles.elementalmod.prison_rise",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_1", "type": "event" }]
+  },
+  "prison_close": {
+    "subtitle": "subtitles.elementalmod.prison_close",
+    "sounds": [{ "name": "minecraft:ambient.underwater.enter", "type": "event" }]
+  },
+  "surf_start": {
+    "subtitle": "subtitles.elementalmod.surf_start",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_2", "type": "event" }]
+  },
+  "surf_ride": {
+    "subtitle": "subtitles.elementalmod.surf_ride",
+    "sounds": [{ "name": "minecraft:block.water.ambient", "type": "event" }]
+  },
+  "octopus_rise": {
+    "subtitle": "subtitles.elementalmod.octopus_rise",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_3", "type": "event" }]
+  },
+  "octopus_lash": {
+    "subtitle": "subtitles.elementalmod.octopus_lash",
+    "sounds": [{ "name": "minecraft:entity.dolphin.jump", "type": "event" }]
+  },
+  "level_up": {
+    "subtitle": "subtitles.elementalmod.level_up",
+    "sounds": [{ "name": "minecraft:entity.player.levelup", "type": "event" }]
+  },
+  "skill_learn": {
+    "subtitle": "subtitles.elementalmod.skill_learn",
+    "sounds": [{ "name": "minecraft:block.bubble_column.upwards_inside", "type": "event" }]
+  }
+}

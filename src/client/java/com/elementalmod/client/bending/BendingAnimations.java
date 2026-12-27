@@ -1,0 +1,446 @@
+package com.elementalmod.client.bending;
+
+import com.elementalmod.bending.BendingMotion;
+import com.elementalmod.client.ElementalModClient;
+import com.elementalmod.client.render.BendableLimb;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Moves the bodies of benders. Lasting stances and short movements lie on top of each other as layers and
+ * blend into the game's own animation. The same poses drive both arms in first person. The movements
+ * themselves come from Blender, see BendingClip.
+ */
+public final class BendingAnimations {
+	/** How much a stance fades in or out per tick, and a movement that another one replaces. */
+	private static final float STANCE_FADE = 0.2f;
+	private static final float REPLACED_FADE = 0.3f;
+	/** How long the shot of another player takes to look fully grown. Only the player's own client knows. */
+	private static final float OTHERS_CHARGE_TICKS = 34.0f;
+	private static final float ELBOW = 4.0f;
+	private static final float KNEE = 6.0f;
+	/** In first person: how far arms are raised, and how far to the side they are left as they are. */
+	private static final float VIEW_LIFT = 0.42f;
+	private static final float VIEW_SIDE = 0.35f;
+	/** How far the hips of a sneaking player are from their usual place. */
+	private static final Vector3f SNEAKING_HIPS = new Vector3f(0.0f, 1.5f, 4.5f);
+	/** Pixels of the player model in a block. */
+	private static final float PIXELS = 16.0f / 0.9375f;
+
+	private static final Map<Player, Bender> BENDERS = new HashMap<>();
+
+	private BendingAnimations() {
+	}
+
+	public static void init() {
+		BendingClip.init();
+	}
+
+	public static void reset() {
+		BENDERS.clear();
+	}
+
+	public static void play(Player player, BendingMotion motion) {
+		Bender bender = BENDERS.computeIfAbsent(player, Bender::new);
+		bender.charging = motion == BendingMotion.CHARGE;
+		String clip = switch (motion) {
+			case CHARGE, CHARGE_END -> null;
+			case SHOT -> "shot";
+			case BIG_SHOT -> "big_shot";
+			case UNDERTOW -> "undertow";
+			case PRISON -> "prison";
+			case SURF -> "surf";
+			case OCTOPUS -> "octopus";
+			case TENTACLES -> "tentacles";
+			case GRAB -> "grab";
+			case THROW -> "throw";
+		};
+		if (clip != null) {
+			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f));
+		}
+	}
+
+	/** The arm on the target's side whips out together with the arm of water. */
+	static void lash(Entity owner, Vec3 toTarget) {
+		if (owner instanceof Player player) {
+			float direction = Mth.wrapDegrees((float) (Mth.atan2(-toTarget.x, toTarget.z) * Mth.RAD_TO_DEG) - player.getYRot());
+			BENDERS.computeIfAbsent(player, Bender::new)
+					.start(new Playing(BendingClip.get("lash"), true, direction < 0.0f, Math.abs(direction) * Mth.DEG_TO_RAD));
+		}
+	}
+
+	/** Whether a player's body is doing anything right now. */
+	public static boolean isMoving(Player player) {
+		Bender bender = BENDERS.get(player);
+		return bender != null && !bender.isIdle();
+	}
+
+	public static void tick(Minecraft client) {
+		if (client.level == null || client.isPaused()) {
+			return;
+		}
+		for (Player player : client.level.players()) {
+			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)) {
+				BENDERS.computeIfAbsent(player, Bender::new);
+			}
+		}
+		BENDERS.values().removeIf(bender -> !bender.tick());
+	}
+
+	/** 1 for someone whose legs are free: they stand still on the ground, or surf. 0 for someone who walks. */
+	private static float standing(Player player, float partialTick) {
+		if (WaterSurfEffect.isSurfing(player)) {
+			return 1.0f;
+		}
+		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
+			return 0.0f;
+		}
+		return 1.0f - BendingClip.smooth(player.walkAnimation.speed(partialTick) * 2.5f);
+	}
+
+	/** How much the chest follows. Someone who walks leans less. */
+	private static float chestShare(Player player, PlayerPose pose, float standing) {
+		return player.isVisuallySwimming() || player.isFallFlying() ? 0.0f : pose.weight[PlayerPose.BODY] * (0.6f + 0.4f * standing);
+	}
+
+	private static Vector3f hips(Player player, PlayerPose pose, float standing) {
+		return player.isCrouching() ? new Vector3f(SNEAKING_HIPS) : new Vector3f(pose.hips).mul(standing);
+	}
+
+	/**
+	 * Runs after the game has posed the model, and before the sleeves copy the arms. Returns whether it
+	 * changed anything.
+	 */
+	public static boolean pose(Entity entity, HumanoidModel<?> model, float age) {
+		// The arm in first person is posed with an age of zero.
+		float partialTick = age - entity.tickCount;
+		PlayerPose pose = age == 0.0f ? null : sample(entity, partialTick);
+		if (pose == null) {
+			return false;
+		}
+		Player player = (Player) entity;
+		float standing = standing(player, partialTick);
+		float chest = chestShare(player, pose, standing);
+		Vector3f hips = hips(player, pose, standing);
+		float lookYaw = model.head.yRot;
+		float lookPitch = model.head.xRot;
+
+		move(model.body, pose, PlayerPose.BODY, hips, chest, chest, null);
+		// The eyes stay on the target while the body turns.
+		Quaternionf look = pose.rotation[PlayerPose.HEAD].mul(new Quaternionf().rotationZYX(0.0f, lookYaw, lookPitch), new Quaternionf());
+		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(look));
+		move(model.head, pose, PlayerPose.HEAD, hips, chest, pose.weight[PlayerPose.HEAD], null);
+		model.hat.copyFrom(model.head);
+		for (int part = PlayerPose.RIGHT_ARM; part <= PlayerPose.LEFT_ARM; part++) {
+			ModelPart arm = part == PlayerPose.RIGHT_ARM ? model.rightArm : model.leftArm;
+			Quaternionf aim = new Quaternionf().rotationZYX(0.0f, lookYaw * pose.aim[part], lookPitch * pose.aim[part]);
+			move(arm, pose, part, hips, chest, pose.weight[part], aim);
+			BendableLimb.set(arm, pose.bend[part] * pose.weight[part], ELBOW);
+		}
+		for (int part = PlayerPose.RIGHT_LEG; part <= PlayerPose.LEFT_LEG; part++) {
+			ModelPart leg = part == PlayerPose.RIGHT_LEG ? model.rightLeg : model.leftLeg;
+			float share = pose.weight[part] * standing;
+			move(leg, pose, part, hips, share, share, null);
+			BendableLimb.set(leg, pose.bend[part] * share, KNEE);
+		}
+		return true;
+	}
+
+	private static void move(ModelPart part, PlayerPose pose, int index, Vector3f hips, float placeShare, float turnShare, @Nullable Quaternionf first) {
+		if (placeShare > 0.0f) {
+			Vector3f place = new Vector3f(part.x, part.y, part.z).lerp(pose.position[index].add(hips, new Vector3f()), placeShare);
+			part.setPos(place.x, place.y, place.z);
+		}
+		if (turnShare > 0.0f) {
+			Quaternionf target = first == null ? pose.rotation[index] : first.mul(pose.rotation[index], new Quaternionf());
+			setRotation(part, new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot).slerp(target, turnShare));
+		}
+	}
+
+	/**
+	 * By hand, because Quaternionf.getEulerAnglesZYX has a wrong sign in the JOML version of the game.
+	 * It twists everything that is turned far to the side.
+	 */
+	private static void setRotation(ModelPart part, Quaternionf turn) {
+		Quaternionf q = turn.normalize();
+		part.setRotation(
+				(float) Mth.atan2(q.y * q.z + q.w * q.x, 0.5f - q.x * q.x - q.y * q.y),
+				(float) Math.asin(Mth.clamp(-2.0f * (q.x * q.z - q.w * q.y), -1.0f, 1.0f)),
+				(float) Mth.atan2(q.x * q.y + q.w * q.z, 0.5f - q.y * q.y - q.z * q.z));
+	}
+
+	/** Where a point on the back is while the body bends: to the right, up and ahead of the feet, in blocks. */
+	static Vec3 onBack(Entity entity, float partialTick, double right, double up, double ahead) {
+		PlayerPose pose = sample(entity, partialTick);
+		if (pose == null) {
+			return new Vec3(right, up, ahead);
+		}
+		Player player = (Player) entity;
+		float standing = standing(player, partialTick);
+		float chest = chestShare(player, pose, standing);
+		Vector3f rest = new Vector3f((float) -right * PIXELS, 24.0f - (float) up * PIXELS, (float) -ahead * PIXELS);
+		Vector3f moved = pose.rotation[PlayerPose.BODY].transform(rest, new Vector3f()).add(pose.position[PlayerPose.BODY]);
+		if (!player.isCrouching()) {
+			moved.add(hips(player, pose, standing));
+		}
+		Vector3f place = rest.lerp(moved, chest);
+		return new Vec3(-place.x / PIXELS, (24.0f - place.y) / PIXELS, -place.z / PIXELS);
+	}
+
+	/** Draws both arms in first person. Returns false when the game should draw its own arm, which is at rest. */
+	public static boolean renderFirstPerson(LocalPlayer player, PoseStack pose, MultiBufferSource.BufferSource buffers, int light, float partialTick) {
+		PlayerPose sample = BendingMode.isActive() && !player.isInvisible() ? sample(player, partialTick) : null;
+		if (sample == null) {
+			return false;
+		}
+		pose.pushPose();
+		// Like the game does it: the arms lag a little behind the view.
+		float pitchLag = player.getViewXRot(partialTick) - Mth.lerp(partialTick, player.xBobO, player.xBob);
+		float yawLag = player.getViewYRot(partialTick) - Mth.lerp(partialTick, player.yBobO, player.yBob);
+		pose.mulPose(Axis.XP.rotationDegrees(pitchLag * 0.1f));
+		pose.mulPose(Axis.YP.rotationDegrees(yawLag * 0.1f));
+		// A surfer stands side-on, but looks ahead.
+		float turn = WaterSurfEffect.isSurfing(player)
+				? Mth.wrapDegrees(player.getViewYRot(partialTick) - WaterSurfEffect.bodyYaw(player, partialTick)) * Mth.DEG_TO_RAD : 0.0f;
+		drawArm(player, pose, buffers, light, sample, PlayerPose.RIGHT_ARM, turn);
+		drawArm(player, pose, buffers, light, sample, PlayerPose.LEFT_ARM, turn);
+		pose.popPose();
+		buffers.endBatch();
+		return true;
+	}
+
+	private static void drawArm(LocalPlayer player, PoseStack pose, MultiBufferSource buffers, int light, PlayerPose sample, int part, float turn) {
+		boolean isRight = part == PlayerPose.RIGHT_ARM;
+		float side = isRight ? 1.0f : -1.0f;
+		float weight = sample.weight[part];
+		boolean main = (player.getMainArm() == HumanoidArm.RIGHT) == isRight;
+		if (weight == 0.0f && !main) {
+			return;
+		}
+		Quaternionf toView = new Quaternionf().rotationY(-turn);
+		// How far the movement takes the shoulder along. The model is upside down in the space of the camera.
+		Vector3f shift = toView.transform(new Vector3f(sample.position[part]).add(sample.hips).sub(-5.0f * side, 2.0f, 0.0f)).mul(0.45f / 16.0f);
+		// Real shoulders would be so close to the eyes that the arms look like planks, so these are lower and further ahead.
+		Vector3f position = new Vector3f(
+				side * 0.4f + Mth.clamp(-shift.x, -0.12f, 0.12f), -0.48f + Mth.clamp(-shift.y, -0.12f, 0.0f), -0.54f + Mth.clamp(shift.z, -0.12f, 0.08f));
+		Quaternionf rotation = new Quaternionf().rotationZ(Mth.PI).mul(toView).mul(sample.rotation[part]);
+		float bend = sample.bend[part];
+		bringIntoView(rotation, bend, side);
+		float size = Mth.lerp(weight, 1.0f, 0.8f);
+		if (weight < 1.0f) {
+			// The other hand has no resting place in the view. It comes from below.
+			Matrix4f rest = main ? restingArm(side) : new Matrix4f().translate(side * 0.6f, -1.2f, -0.4f).rotate(rotation);
+			position = rest.getTranslation(new Vector3f()).lerp(position, weight);
+			rotation = rest.getNormalizedRotation(new Quaternionf()).slerp(rotation, weight);
+			bend *= weight;
+		}
+
+		PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(player);
+		PlayerModel<AbstractClientPlayer> model = renderer.getModel();
+		ModelPart arm = isRight ? model.rightArm : model.leftArm;
+		ModelPart sleeve = isRight ? model.rightSleeve : model.leftSleeve;
+		pose.pushPose();
+		pose.translate(position.x, position.y, position.z);
+		pose.mulPose(rotation);
+		pose.scale(size, 1.0f, size);
+		drawPart(arm, bend, pose, buffers, RenderType.entitySolid(player.getSkin().texture()), light);
+		if (player.isModelPartShown(isRight ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
+			drawPart(sleeve, bend, pose, buffers, RenderType.entityTranslucent(player.getSkin().texture()), light);
+		}
+		pose.popPose();
+	}
+
+	/** The view is narrower than the reach of the arms. Raises them a little and folds wide ones inward. */
+	private static void bringIntoView(Quaternionf rotation, float bend, float side) {
+		Vector3f hand = new Vector3f(0.0f, 6.0f, 0.0f).rotateX(bend).add(0.0f, ELBOW, 0.0f).rotate(rotation);
+		float out = (float) Mth.atan2(hand.x * side, -hand.z);
+		float tooFar = Math.max(0.0f, out - VIEW_SIDE);
+		// An arm that points backward stays out of the view.
+		float share = 1.0f - BendingClip.smooth((out - Mth.HALF_PI) / 0.6f);
+		rotation.rotateLocalY(side * tooFar * 0.6f * share).rotateLocalX(VIEW_LIFT);
+	}
+
+	private static void drawPart(ModelPart part, float bend, PoseStack pose, MultiBufferSource buffers, RenderType type, int light) {
+		PartPose before = part.storePose();
+		boolean visible = part.visible;
+		part.loadPose(PartPose.ZERO);
+		part.visible = true;
+		BendableLimb.set(part, bend, ELBOW);
+		part.render(pose, buffers.getBuffer(type), light, OverlayTexture.NO_OVERLAY);
+		part.visible = visible;
+		part.loadPose(before);
+	}
+
+	/** Where the game itself holds an empty hand, so that a movement starts from there and ends there. */
+	private static Matrix4f restingArm(float side) {
+		return new Matrix4f().translate(side * 0.64f, -0.6f, -0.72f).rotateY(side * 45.0f * Mth.DEG_TO_RAD)
+				.translate(-side, 3.6f, 3.5f).rotateZ(side * 120.0f * Mth.DEG_TO_RAD).rotateX(200.0f * Mth.DEG_TO_RAD)
+				.rotateY(side * -135.0f * Mth.DEG_TO_RAD).translate(side * 5.6f, 0.0f, 0.0f)
+				.translate(side * -5.0f / 16.0f, 2.0f / 16.0f, 0.0f).rotateZ(side * 0.1f);
+	}
+
+	@Nullable
+	private static PlayerPose sample(Entity entity, float partialTick) {
+		if (!(entity instanceof Player player) || player.isSleeping()
+				// The figure in the inventory screen keeps its normal pose.
+				|| Minecraft.getInstance().screen instanceof EffectRenderingInventoryScreen<?>) {
+			return null;
+		}
+		Bender bender = BENDERS.get(player);
+		return bender == null ? null : bender.sample(partialTick);
+	}
+
+	/** A movement that is going on. */
+	private static final class Playing {
+		private final BendingClip clip;
+		/** Belongs to the side of a target, not to the stronger hand. */
+		private final boolean sided;
+		private final boolean mirrored;
+		/** Radians from straight ahead, for a movement toward a target beside the player. */
+		private final float direction;
+		private int age;
+		private float left = 1.0f;
+		private float oldLeft = 1.0f;
+		private boolean replaced;
+
+		private Playing(BendingClip clip, boolean sided, boolean mirrored, float direction) {
+			this.clip = clip;
+			this.sided = sided;
+			this.mirrored = mirrored;
+			this.direction = direction;
+		}
+
+		private boolean tick() {
+			age++;
+			oldLeft = left;
+			if (replaced) {
+				left = Math.max(0.0f, left - REPLACED_FADE);
+			}
+			return age < clip.length() && oldLeft > 0.0f;
+		}
+
+		private void addTo(PlayerPose sample, float partialTick) {
+			float ticks = age + partialTick;
+			PlayerPose pose = clip.pose(ticks);
+			if (direction != 0.0f) {
+				pose.rotation[PlayerPose.RIGHT_ARM].premul(new Quaternionf().rotationY(direction));
+			}
+			sample.add(mirrored ? pose.mirrored() : pose, clip.weight(ticks) * Mth.lerp(partialTick, oldLeft, left));
+		}
+	}
+
+	private static final class Bender {
+		private static final int CHARGE = 0;
+		private static final int OCTOPUS = 1;
+		private static final int TENTACLES = 2;
+		private static final int HOLDING = 3;
+		private static final int SURFING = 4;
+		private static final int STANCES = 5;
+
+		private final Player player;
+		private final List<Playing> playing = new ArrayList<>();
+		private final float[] stance = new float[STANCES];
+		private final float[] oldStance = new float[STANCES];
+		private boolean charging;
+		private float chargedTicks;
+
+		private Bender(Player player) {
+			this.player = player;
+		}
+
+		private void start(Playing next) {
+			playing.forEach(before -> before.replaced = true);
+			playing.add(next);
+		}
+
+		private boolean isIdle() {
+			float total = 0.0f;
+			for (int i = 0; i < STANCES; i++) {
+				total += stance[i] + oldStance[i];
+			}
+			return playing.isEmpty() && !charging && total == 0.0f;
+		}
+
+		/** Returns false when there is nothing left to show. */
+		private boolean tick() {
+			playing.removeIf(one -> !one.tick());
+			chargedTicks = charging ? chargedTicks + 1 : 0;
+			fade(CHARGE, charging, 0.3f);
+			fade(OCTOPUS, OctopusEffect.isAround(player), STANCE_FADE);
+			fade(TENTACLES, TentaclesEffect.isOn(player), STANCE_FADE);
+			fade(HOLDING, TentaclesEffect.isHolding(player), STANCE_FADE);
+			// At once, or the surfer would sit at first.
+			fade(SURFING, WaterSurfEffect.isSurfing(player), 1.0f);
+			if (!isIdle() && !player.isPassenger()) {
+				// The game lets the body lag behind the view, but a move must point at its target.
+				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
+			}
+			return !player.isRemoved() && !isIdle();
+		}
+
+		private void fade(int which, boolean on, float step) {
+			oldStance[which] = stance[which];
+			stance[which] = Mth.clamp(stance[which] + (on ? step : -step), 0.0f, 1.0f);
+			if (step == 1.0f) {
+				oldStance[which] = stance[which];
+			}
+		}
+
+		private void addStance(PlayerPose sample, int which, String clip, float ticks, float partialTick) {
+			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
+			if (share > 0.0f) {
+				sample.add(BendingClip.get(clip).pose(ticks), share);
+			}
+		}
+
+		private PlayerPose sample(float partialTick) {
+			float ticks = player.tickCount + partialTick;
+			PlayerPose sample = new PlayerPose();
+			addStance(sample, SURFING, "surf_stance", ticks, partialTick);
+			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);
+			addStance(sample, TENTACLES, "tentacles_stance", ticks, partialTick);
+			addStance(sample, HOLDING, "holding_stance", ticks, partialTick);
+			float held = BendingClip.smooth(Mth.lerp(partialTick, oldStance[CHARGE], stance[CHARGE]));
+			if (held > 0.0f) {
+				float grown = player == Minecraft.getInstance().player ? Math.max(0.0f, ElementalModClient.charge())
+						: Math.min(1.0f, (chargedTicks + partialTick) / OTHERS_CHARGE_TICKS);
+				PlayerPose charge = BendingClip.get("charge_small").pose(ticks);
+				charge.add(BendingClip.get("charge_big").pose(ticks), grown);
+				sample.add(charge, held);
+			}
+			playing.stream().filter(one -> !one.sided).forEach(one -> one.addTo(sample, partialTick));
+			// Every surfer is turned to the same side, left-handed or not.
+			boolean mirrored = player.getMainArm() == HumanoidArm.LEFT && !WaterSurfEffect.isSurfing(player);
+			PlayerPose handed = mirrored ? sample.mirrored() : sample;
+			playing.stream().filter(one -> one.sided).forEach(one -> one.addTo(handed, partialTick));
+			return handed;
+		}
+	}
+}

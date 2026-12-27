@@ -2,106 +2,82 @@ plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
-version = project.mod_version
-group = project.maven_group
-base { archivesName = project.archives_base_name }
+base {
+	archivesName = "elementalmod-fabric-${project.minecraft_version}"
+}
 
 repositories {
-	maven { name = 'ParchmentMC'; url = 'https://maven.parchmentmc.org' }
-	maven { name = 'GeckoLib'; url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
-	maven { name = 'wispforest'; url = 'https://maven.wispforest.io/releases/' }
-	maven { name = 'redlance'; url = 'https://repo.redlance.org/public' }
-	maven { name = 'BlameJared (Veil)'; url = 'https://maven.blamejared.com' }
-	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'GeckoLib'
+				url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+			}
+		}
+		filter { includeGroup 'software.bernie.geckolib' }
+	}
 }
 
 loom {
 	splitEnvironmentSourceSets()
-	accessWidenerPath = file("src/main/resources/maxi.accesswidener")
+	accessWidenerPath = file('src/client/resources/elementalmod.accesswidener')
+}
+
+// In-game smoke test. Runs with "gradlew runSmoke" and is never part of the mod jar.
+sourceSets {
+	smoke {
+		compileClasspath += main.output + client.output + main.compileClasspath + client.compileClasspath
+		runtimeClasspath += main.output + client.output + main.runtimeClasspath + client.runtimeClasspath
+	}
+}
+
+loom {
 	mods {
-		"maxi" {
+		"elementalmod" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
+		"elementalmod_smoke" {
+			sourceSet sourceSets.smoke
+		}
 	}
-	runs {
-		client {
-			runDir "run"
-			programArgs "--width", "1600", "--height", "900"
-			// gradlew runClient -Pworld=<save folder> opens that world straight away
-			if (project.hasProperty('world')) programArgs "--quickPlaySingleplayer", project.property('world').toString()
-			// two-client tests on the dev server (gradlew runServer): -Puser=<name> -Pjoin=localhost
-			if (project.hasProperty('user')) programArgs "--username", project.property('user').toString()
-			if (project.hasProperty('join')) programArgs "--quickPlayMultiplayer", project.property('join').toString()
-		}
-		// the second client of a two-client test, in its own folder: gradlew runClient2 -Puser2=<name>
-		client2 {
-			client()
-			runDir "run2"
-			programArgs "--width", "1280", "--height", "720", "--quickPlayMultiplayer", "localhost"
-			if (project.hasProperty('user2')) programArgs "--username", project.property('user2').toString()
-		}
-		// a third client that only watches (two-client tests: does a bystander see it too?): gradlew runClient3
-		client3 {
-			client()
-			runDir "run3"
-			programArgs "--width", "1280", "--height", "720", "--quickPlayMultiplayer", "localhost", "--username", "Watcher"
-		}
-		server { runDir "run-server" }
-	}
-}
 
-// data generation (gradlew runDatagen): item models etc. are written to src/main/generated
-fabricApi {
-	configureDataGeneration { client = true }
-	// Fabric GameTests: gradlew runGameTest = a headless dedicated server that runs every @GameTest of the `gametest` source set
-	// (src/gametest, its own test mod "maxi-test" with a `fabric-gametest` entrypoint) and exits non-zero if one fails.
-	// The test server runs in run-gametest/ (not run/, so the game's worlds and configs are never touched). Minecraft's EULA must be
-	// agreed to once there: set eula=true in run-gametest/eula.txt yourself (the first run writes the file with eula=false).
-	configureTests {
-		createSourceSet = true
-		modId = "maxi-test"
-		enableGameTests = true
-		enableClientGameTests = false
-	}
-}
-loom {
 	runs {
-		gameTest { runDir "run-gametest" }
+		smoke {
+			client()
+			configName = 'Smoke Test'
+			source sourceSets.smoke
+			runDir 'run/smoke'
+			programArgs '--width', '1280', '--height', '720'
+		}
 	}
 }
-
-// Loom hangs runGameTest onto `check` (and so `build`): it starts a server, so keep it a deliberate step instead.
-tasks.named('check') { t -> t.setDependsOn(t.dependsOn.findAll { it != 'runGameTest' }) }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.layered {
-		officialMojangMappings()
-		parchment("org.parchmentmc.data:parchment-${project.minecraft_version}:${project.parchment_version}@zip")
-	}
+	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	// GeckoLib (animated Blockbench models) and owo-lib (UI layouts), bundled in our jar so players need only maxi
-	modImplementation include("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
-	modImplementation include("io.wispforest:owo-lib:${project.owo_version}")
-	// Player Animation Library (PAL): Blockbench keyframe animations on the player model (casting poses)
-	// Veil: bloom/post-processing, point lights, Quasar particles (Light path visuals)
-	modImplementation(include("foundry.veil:veil-fabric-${project.minecraft_version}:${project.veil_version}")) { exclude group: "maven.modrinth" }
+	modImplementation "software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}"
 }
 
 processResources {
 	def version = project.version
 	inputs.property "version", version
-	filesMatching("fabric.mod.json") { expand "version": version }
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
-	it.options.encoding = "UTF-8"
+	it.options.encoding = 'UTF-8'
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	// Minecraft 1.21.1 targets Java 21, so build and run on it even if JAVA_HOME is newer.
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
 }

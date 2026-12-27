@@ -1,3 +1,0 @@
-{ "type": "minecraft:crafting_shapeless", "category": "misc",
-  "ingredients": [ {"item":"minecraft:book"}, {"item":"minecraft:amethyst_shard"}, {"item":"minecraft:lapis_lazuli"}, {"item":"minecraft:gold_ingot"} ],
-  "result": { "id": "maxi:grimoire", "count": 1 } }
