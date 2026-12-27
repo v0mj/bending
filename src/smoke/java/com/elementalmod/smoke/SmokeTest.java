@@ -75,6 +75,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -695,7 +696,8 @@ public class SmokeTest implements ClientModInitializer {
 		testDeadAir(start + 260);
 		testWindTree(start + 380);
 		testWindSkills(start + 470);
-		testWhirlball(start + 600);
+		testHops(start + 596);
+		testWhirlball(start + 900);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -1106,6 +1108,59 @@ public class SmokeTest implements ClientModInitializer {
 		mob.moveTo(x, LAKE_Y, LAKE_Z - 1.5, 180.0f, 0.0f);
 		player().serverLevel().addFreshEntity(mob);
 		return mob;
+	}
+
+	/** Short presses of jump on a ride over hills, where the ball hardly ever sits still. Every one has to be a hop. */
+	private void testHops(int start) {
+		int x = 120;
+		int presses = 7;
+		int[] ground = new int[1];
+		double[] highest = new double[presses];
+		at(start, () -> onServer(() -> {
+			ServerLevel level = player().serverLevel();
+			ground[0] = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, 40);
+			BlockPos.betweenClosed(x - 3, ground[0], 40, x + 3, ground[0] + 3, 290).forEach(pos -> {
+				if (pos.getY() < ground[0] + hill(pos.getZ())) {
+					level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+			});
+			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of(Skill.FIRST_BREEZE, Skill.TAILWIND, Skill.HIGH_HOP)));
+			player().teleportTo(level, x + 0.5, ground[0], 40.5, 0.0f, 8.0f);
+		}));
+		at(start + 12, () -> key(GLFW.GLFW_KEY_1));
+		at(start + 18, () -> hold(client.options.keyUp, true));
+		for (int i = 0; i < presses; i++) {
+			int press = i;
+			int from = start + 36 + press * 35;
+			at(from, () -> hold(client.options.keyJump, true));
+			for (int tick = 1; tick <= 16; tick++) {
+				int now = tick;
+				at(from + tick, () -> {
+					if (now == 2) {
+						hold(client.options.keyJump, false);
+					} else if (now == 10 && press == 1) {
+						screenshot("x0_hop_hills");
+					}
+					highest[press] = Math.max(highest[press],
+							client.player.getY() - ground[0] - hill(client.player.getBlockZ()) - WhirlballEntity.HEIGHT);
+				});
+			}
+		}
+		at(start + 36 + presses * 35, () -> {
+			hold(client.options.keyUp, false);
+			ElementalMod.LOGGER.info("(smoke) hops over hills went this high: {}", Arrays.stream(highest).mapToObj("%.1f"::formatted).toList());
+			check(Arrays.stream(highest).allMatch(height -> height > 2.5), "every press should be a hop, also over hills, heights are " + Arrays.toString(highest));
+			onServer(() -> check(player().getHealth() == player().getMaxHealth(), "hops must not hurt, health is " + player().getHealth()));
+		});
+		at(start + 38 + presses * 35, () -> key(GLFW.GLFW_KEY_1));
+		// Getting off at the edge of a hill is a fall like any other.
+		at(start + 56 + presses * 35, () -> onServer(() -> player().setHealth(player().getMaxHealth())));
+	}
+
+	/** Height of the hills at a place: up four blocks and down again, two blocks of way for each. */
+	private static int hill(int z) {
+		int along = Math.floorMod(z, 16);
+		return Math.min(along, 16 - along) / 2;
 	}
 
 	/** The ride on a ball of air: up onto it, over the lake with a hop, and off again. */

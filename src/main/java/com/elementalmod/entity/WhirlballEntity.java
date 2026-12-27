@@ -35,6 +35,8 @@ public class WhirlballEntity extends RideEntity {
 	private static final double TAILWIND_SPEED = 0.8;
 	private static final double HIGH_HOP = 0.9;
 	private static final double SKY_STEP = 0.72;
+	/** A press of jump this long before it lands still counts, and so does one this long after it left the ground. */
+	private static final int HOP_PATIENCE_TICKS = 6;
 	private static final int FEATHER_FALL_TICKS = 100;
 	private static final double FEATHER_FALL_HEIGHT = 4.0;
 	/** What is left after a tick of any speed above its own, so that whoever comes in fast stays fast for a while. */
@@ -52,6 +54,10 @@ public class WhirlballEntity extends RideEntity {
 	private static final EntityDataAccessor<Boolean> STEPS_ON_AIR = SynchedEntityData.defineId(WhirlballEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private boolean wasRising;
+	/** On the way up from a hop. Until it is over, rising ground does not catch the ball. */
+	private boolean hopping;
+	private int ticksSincePress = HOP_PATIENCE_TICKS + 1;
+	private int ticksSinceGround;
 	/** Whether it has already hopped off the air since it last touched ground. */
 	private boolean stepped;
 
@@ -81,24 +87,37 @@ public class WhirlballEntity extends RideEntity {
 		}
 		boolean pressed = isRising() && !wasRising;
 		wasRising = isRising();
+		ticksSincePress = pressed ? 0 : ticksSincePress + 1;
 		double upward = getDeltaMovement().y;
+		hopping &= upward > 0.0;
 		double above = getY() - HEIGHT - Math.max(heightOf(surfaceBelow(position())),
 				heightOf(surfaceBelow(position().add(flat.scale(LOOK_AHEAD_TICKS)).add(0.0, 1.0, 0.0))));
-		if (isRising() && above < SPRING_REACH && Math.abs(upward) < 0.3) {
-			upward = entityData.get(HIGHER) ? HIGH_HOP : HOP;
+		// Over hills it hardly ever sits still on the ground, so being close to it is enough.
+		if (!hopping && above < SPRING_REACH) {
+			ticksSinceGround = 0;
 			stepped = false;
-		} else if (above > SPRING_REACH && pressed && !stepped && entityData.get(STEPS_ON_AIR)) {
+		} else {
+			ticksSinceGround++;
+		}
+		if (!hopping && ticksSinceGround <= HOP_PATIENCE_TICKS && (isRising() || ticksSincePress <= HOP_PATIENCE_TICKS)) {
+			upward = entityData.get(HIGHER) ? HIGH_HOP : HOP;
+			hopping = true;
+			// Under a ceiling the hop ends at once, and it has to come down before the next one.
+			ticksSinceGround = HOP_PATIENCE_TICKS + 1;
+			ticksSincePress = HOP_PATIENCE_TICKS + 1;
+		} else if (pressed && !stepped && entityData.get(STEPS_ON_AIR)) {
 			upward = SKY_STEP;
+			hopping = true;
 			stepped = true;
+			ticksSincePress = HOP_PATIENCE_TICKS + 1;
 			level().addParticle(ParticleTypes.GUST, getX(), getY() - HEIGHT, getZ(), 0.0, 0.0, 0.0);
 			level().playLocalSound(this, ModSounds.WHIRLBALL_START, SoundSource.PLAYERS, 0.7f, 1.4f);
-		} else if (above > SPRING_REACH) {
+		} else if (hopping || above > SPRING_REACH) {
 			upward = Math.max(upward - GRAVITY, -MAX_FALL_SPEED);
 			if (isRising() && upward < -FLOAT_SPEED) {
 				upward = Mth.lerp(0.35, upward, -FLOAT_SPEED);
 			}
 		} else {
-			stepped = false;
 			double sway = 0.05 * Math.sin(tickCount * 0.17);
 			upward = Mth.clamp((upward + (sway - above) * 0.17) * 0.76, -MAX_FALL_SPEED, MAX_CLIMB_SPEED);
 		}

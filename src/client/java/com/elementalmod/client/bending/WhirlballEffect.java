@@ -56,7 +56,12 @@ public final class WhirlballEffect {
 			return;
 		}
 		if (client.player.getVehicle() instanceof WhirlballEntity ball) {
-			ball.steer(client.player.input.forwardImpulse, client.player.input.leftImpulse, client.player.input.jumping);
+			// A quick tap can be over before the tick looks at the key. Presses from before the ride do not count.
+			boolean tapped = false;
+			while (client.options.keyJump.consumeClick()) {
+				tapped = RIDES.containsKey(ball);
+			}
+			ball.steer(client.player.input.forwardImpulse, client.player.input.leftImpulse, client.player.input.jumping || tapped);
 		}
 		for (Entity entity : client.level.entitiesForRendering()) {
 			if (entity instanceof WhirlballEntity ball) {
