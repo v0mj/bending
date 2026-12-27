@@ -10,7 +10,8 @@ public enum BendingMotion {
 	/** Goes on until CHARGE_END or one of the shots. */
 	CHARGE, CHARGE_END,
 	SHOT, BIG_SHOT, UNDERTOW, PRISON, SURF, OCTOPUS, TENTACLES, GRAB, THROW,
-	HOMEWIND, KITE, KITE_YANK, SLIPSTREAM, WHIRLBALL;
+	HOMEWIND, KITE, KITE_YANK, SLIPSTREAM, WHIRLBALL,
+	STORM_EYE, STORM_EYE_THROW, BALLOON, BALLOON_PRICK;
 
 	/** Shows the movement to the player and to everyone who can see them. */
 	public void play(ServerPlayer player) {

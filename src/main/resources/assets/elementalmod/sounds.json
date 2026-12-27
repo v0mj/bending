@@ -99,6 +99,46 @@
     "subtitle": "subtitles.elementalmod.whirlball_end",
     "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event" }]
   },
+  "storm_eye_start": {
+    "subtitle": "subtitles.elementalmod.storm_eye_start",
+    "sounds": [{ "name": "minecraft:entity.breeze.whirl", "type": "event" }]
+  },
+  "storm_eye_blow": {
+    "subtitle": "subtitles.elementalmod.storm_eye_blow",
+    "sounds": [{ "name": "minecraft:entity.breeze.idle_air", "type": "event" }]
+  },
+  "storm_eye_catch": {
+    "subtitle": "subtitles.elementalmod.storm_eye_catch",
+    "sounds": [{ "name": "minecraft:entity.breeze.deflect", "type": "event" }]
+  },
+  "storm_eye_throw": {
+    "subtitle": "subtitles.elementalmod.storm_eye_throw",
+    "sounds": [{ "name": "minecraft:entity.breeze.shoot", "type": "event" }]
+  },
+  "storm_eye_end": {
+    "subtitle": "subtitles.elementalmod.storm_eye_end",
+    "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event" }]
+  },
+  "balloon_pump": {
+    "subtitle": "subtitles.elementalmod.balloon_pump",
+    "sounds": [{ "name": "minecraft:entity.breeze.inhale", "type": "event" }]
+  },
+  "balloon_prick": {
+    "subtitle": "subtitles.elementalmod.balloon_prick",
+    "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event" }]
+  },
+  "balloon_fly": {
+    "subtitle": "subtitles.elementalmod.balloon_fly",
+    "sounds": [{ "name": "minecraft:entity.breeze.slide", "type": "event" }]
+  },
+  "balloon_bump": {
+    "subtitle": "subtitles.elementalmod.balloon_bump",
+    "sounds": [{ "name": "minecraft:entity.slime.squish", "type": "event" }]
+  },
+  "balloon_land": {
+    "subtitle": "subtitles.elementalmod.balloon_land",
+    "sounds": [{ "name": "minecraft:entity.player.big_fall", "type": "event" }]
+  },
   "level_up": {
     "subtitle": "subtitles.elementalmod.level_up",
     "sounds": [{ "name": "minecraft:entity.player.levelup", "type": "event" }]

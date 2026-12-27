@@ -33,6 +33,9 @@ public class WaterShotEntity extends ThrowableProjectile {
 	private static final double KNOCKBACK_FULL = 1.0;
 	private static final int LIFETIME_TICKS = 60;
 
+	/** Time in which wind carries it around somebody does not count. */
+	private int flownTicks;
+
 	public WaterShotEntity(EntityType<? extends WaterShotEntity> type, Level level) {
 		super(type, level);
 	}
@@ -49,7 +52,7 @@ public class WaterShotEntity extends ThrowableProjectile {
 
 	@Override
 	public void tick() {
-		if (!level().isClientSide && charge() > 0.0f) {
+		if (!level().isClientSide && charge() > 0.0f && !isPassenger()) {
 			hitBeside();
 			if (isRemoved()) {
 				return;
@@ -58,7 +61,7 @@ public class WaterShotEntity extends ThrowableProjectile {
 		super.tick();
 		if (level().isClientSide) {
 			level().addParticle(ParticleTypes.SPLASH, getX(), getY(0.5), getZ(), 0.0, 0.0, 0.0);
-		} else if (tickCount > LIFETIME_TICKS) {
+		} else if (!isPassenger() && ++flownTicks > LIFETIME_TICKS) {
 			discard();
 		}
 	}

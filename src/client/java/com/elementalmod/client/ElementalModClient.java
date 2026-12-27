@@ -2,6 +2,7 @@ package com.elementalmod.client;
 
 import com.elementalmod.ElementalMod;
 import com.elementalmod.bending.BendingData;
+import com.elementalmod.client.bending.BalloonEffect;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.bending.HomewindEffect;
@@ -9,6 +10,7 @@ import com.elementalmod.client.bending.KiteEffect;
 import com.elementalmod.client.bending.OctopusEffect;
 import com.elementalmod.client.bending.RechargeEffect;
 import com.elementalmod.client.bending.SlipstreamEffect;
+import com.elementalmod.client.bending.StormEyeEffect;
 import com.elementalmod.client.bending.TentaclesEffect;
 import com.elementalmod.client.bending.UndertowEffect;
 import com.elementalmod.client.bending.WaterPrisonEffect;
@@ -18,9 +20,11 @@ import com.elementalmod.client.render.VineGrabRenderer;
 import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WaterShotRenderer;
 import com.elementalmod.client.render.WindFlecks;
+import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
@@ -73,6 +77,8 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.KITE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SLIPSTREAM, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WHIRLBALL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.STORM_EYE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.BALLOON, NoopRenderer::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(BendingSyncPayload.TYPE,
 				(payload, context) -> {
@@ -102,6 +108,8 @@ public class ElementalModClient implements ClientModInitializer {
 			KiteEffect.reset();
 			SlipstreamEffect.reset();
 			WhirlballEffect.reset();
+			StormEyeEffect.reset();
+			BalloonEffect.reset();
 			WindFlecks.reset();
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
@@ -118,6 +126,8 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(KiteEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SlipstreamEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WhirlballEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(StormEyeEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(BalloonEffect::tick);
 		// After the effects, whose arms of water the body follows.
 		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);
@@ -142,6 +152,10 @@ public class ElementalModClient implements ClientModInitializer {
 				KiteEffect.onRemoved(kite);
 			} else if (entity instanceof WhirlballEntity ball) {
 				WhirlballEffect.onRemoved(ball);
+			} else if (entity instanceof StormEyeEntity eye) {
+				StormEyeEffect.onRemoved(eye);
+			} else if (entity instanceof BalloonEntity balloon) {
+				BalloonEffect.onRemoved(balloon);
 			}
 		});
 		// After water blocks, so the stream shows in front of the lake it comes from.
@@ -155,6 +169,8 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(KiteEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HomewindEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhirlballEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(BalloonEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(StormEyeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindFlecks::render);
 	}
 }

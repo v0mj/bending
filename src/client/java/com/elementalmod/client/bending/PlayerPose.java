@@ -53,6 +53,15 @@ final class PlayerPose {
 		}
 	}
 
+	/** Leaves the rest of the body to the poses below it, for someone who sits. */
+	PlayerPose onlyArms() {
+		weight[BODY] = 0.0f;
+		weight[HEAD] = 0.0f;
+		weight[RIGHT_LEG] = 0.0f;
+		weight[LEFT_LEG] = 0.0f;
+		return this;
+	}
+
 	/** The same pose with left and right swapped. */
 	PlayerPose mirrored() {
 		PlayerPose result = new PlayerPose();

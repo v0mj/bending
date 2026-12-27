@@ -1,11 +1,13 @@
 package com.elementalmod.registry;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.SlipstreamEntity;
+import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
@@ -90,6 +92,8 @@ public final class ModEntities {
 	public static final EntityType<HomewindEntity> HOMEWIND = registerWind("homewind", HomewindEntity::new);
 	public static final EntityType<KiteEntity> KITE = registerWind("kite", KiteEntity::new);
 	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerWind("slipstream", SlipstreamEntity::new);
+	public static final EntityType<StormEyeEntity> STORM_EYE = registerWind("storm_eye", StormEyeEntity::new);
+	public static final EntityType<BalloonEntity> BALLOON = registerWind("balloon", BalloonEntity::new);
 
 	private ModEntities() {
 	}

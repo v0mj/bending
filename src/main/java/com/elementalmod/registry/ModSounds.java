@@ -33,6 +33,16 @@ public final class ModSounds {
 	public static final SoundEvent WHIRLBALL_START = register("whirlball_start");
 	public static final SoundEvent WHIRLBALL_RIDE = register("whirlball_ride");
 	public static final SoundEvent WHIRLBALL_END = register("whirlball_end");
+	public static final SoundEvent STORM_EYE_START = register("storm_eye_start");
+	public static final SoundEvent STORM_EYE_BLOW = register("storm_eye_blow");
+	public static final SoundEvent STORM_EYE_CATCH = register("storm_eye_catch");
+	public static final SoundEvent STORM_EYE_THROW = register("storm_eye_throw");
+	public static final SoundEvent STORM_EYE_END = register("storm_eye_end");
+	public static final SoundEvent BALLOON_PUMP = register("balloon_pump");
+	public static final SoundEvent BALLOON_PRICK = register("balloon_prick");
+	public static final SoundEvent BALLOON_FLY = register("balloon_fly");
+	public static final SoundEvent BALLOON_BUMP = register("balloon_bump");
+	public static final SoundEvent BALLOON_LAND = register("balloon_land");
 	public static final SoundEvent LEVEL_UP = register("level_up");
 	public static final SoundEvent SKILL_LEARN = register("skill_learn");
 

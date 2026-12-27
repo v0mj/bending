@@ -1,6 +1,7 @@
 package com.elementalmod.smoke;
 
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
@@ -9,9 +10,12 @@ import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.hud.SkillTreeScreen;
+import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
+import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
 import com.elementalmod.entity.WhirlballEntity;
 import com.mojang.authlib.GameProfile;
@@ -37,6 +41,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -49,6 +56,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,7 +72,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 3600;
+	private static final int TIMEOUT_TICKS = 4000;
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
@@ -651,7 +659,133 @@ public class SmokeTest implements ClientModInitializer {
 			screenshot("w0_wind_on");
 		});
 
-		testWhirlball(start + 20);
+		testStormEye(start + 20);
+		testBalloon(start + 110);
+		testWhirlball(start + 260);
+	}
+
+	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
+	private void testStormEye(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().serverLevel().setDayTime(6000);
+				spawnDummy();
+				player().setHealth(player().getMaxHealth());
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+			});
+		});
+		at(start + 6, () -> key(GLFW.GLFW_KEY_2));
+		for (int tick = 2; tick <= 11; tick += 3) {
+			String name = "wa_form_%02d".formatted(tick);
+			at(start + 7 + tick, () -> screenshot(name));
+		}
+		shootAround(start + 20, 1);
+		at(start + 30, () -> screenshot("wa_caught_30"));
+		at(start + 36, () -> screenshot("wa_caught_36"));
+		at(start + 40, () -> {
+			screenshot("wa_caught_40");
+			onServer(() -> {
+				StormEyeEntity eye = StormEyeEntity.around(player());
+				check(eye != null && eye.getPassengers().size() == 5, "the wind should carry all five, but it has " + (eye == null ? "ended" : eye.getPassengers()));
+				check(player().getHealth() == player().getMaxHealth(), "nothing may reach the player, health is " + player().getHealth());
+			});
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 43, () -> screenshot("wb_first_43"));
+		at(start + 46, () -> {
+			screenshot("wb_first_46");
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 49, () -> {
+			screenshot("wb_front");
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 50, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		for (int tick = 53; tick <= 68; tick += 3) {
+			String name = "wb_throw_%02d".formatted(tick);
+			at(start + tick, () -> screenshot(name));
+		}
+		at(start + 80, () -> onServer(() -> {
+			check(StormEyeEntity.around(player()) == null, "the right button should have ended the wind");
+			check(dummy.getHealth() <= dummy.getMaxHealth() - 8.0f, "what was caught should hit the cow, its health is " + dummy.getHealth());
+			check(player().getHealth() == player().getMaxHealth(), "the throw must not hurt the player, health is " + player().getHealth());
+			dummy.discard();
+		}));
+	}
+
+	/** Two arrows, two water shots and a fireball from all sides. */
+	private void shootAround(int start, int pause) {
+		at(start, () -> onServer(() -> shoot(new Arrow(player().level(), 0.0, 0.0, 0.0, new ItemStack(Items.ARROW), null), 60.0, 1.8f)));
+		at(start + 2 * pause, () -> onServer(() -> shoot(new WaterShotEntity(player().level(), dummy, 0.0f), -50.0, 1.4f)));
+		at(start + 4 * pause, () -> onServer(() -> shoot(new WaterShotEntity(player().level(), dummy, 0.7f), 10.0, 1.4f)));
+		at(start + 6 * pause, () -> onServer(() -> shoot(new Arrow(player().level(), 0.0, 0.0, 0.0, new ItemStack(Items.ARROW), null), 170.0, 1.8f)));
+		at(start + 8 * pause, () -> onServer(() -> shoot(new SmallFireball(player().level(), dummy, new Vec3(0.0, 0.0, -1.0)), 95.0, 1.0f)));
+	}
+
+	/** Lets something fly at the player from 6 blocks away. The angle is seen from straight ahead, in degrees. */
+	private void shoot(Projectile projectile, double angle, float speed) {
+		Vec3 out = Vec3.directionFromRotation(0.0f, (float) angle);
+		projectile.setOwner(dummy);
+		projectile.setPos(player().position().add(out.scale(6.0)).add(0.0, 1.2, 0.0));
+		projectile.shoot(-out.x, 0.0, -out.z, speed, 0.0f);
+		player().level().addFreshEntity(projectile);
+	}
+
+	private void testBalloon(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 0.0f);
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+				spawnVictim();
+			});
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_3));
+		at(start + 9, () -> onServer(() -> {
+			// Other bodies swell as well. Their balloons belong to the villager, so the key leaves them alone.
+			for (Mob other : List.of(spawn(EntityType.HUSK, -2.5), spawn(EntityType.COW, 4.0), spawn(EntityType.SHEEP, -5.5), spawn(EntityType.CHICKEN, 6.5))) {
+				player().level().addFreshEntity(new BalloonEntity(player().level(), victim, other));
+			}
+		}));
+		// So the player does not stand before them.
+		at(start + 10, () -> client.player.setYRot(12.0f));
+		for (int tick = 11; tick <= 33; tick += 2) {
+			String name = "wc_pump_%02d".formatted(tick);
+			at(start + tick, () -> screenshot(name));
+		}
+		at(start + 46, () -> {
+			screenshot("wd_float_a");
+			client.options.fov().set(30);
+		});
+		at(start + 49, () -> {
+			screenshot("wd_float_close");
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 52, () -> screenshot("wd_first"));
+		at(start + 54, () -> {
+			onServer(() -> check(victim.getY() > LAKE_Y + 1.6, "the villager should float, it is at " + victim.position()));
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 56, () -> key(GLFW.GLFW_KEY_3));
+		for (int tick = 58; tick <= 100; tick += 3) {
+			String name = "we_fly_%03d".formatted(tick);
+			at(start + tick, () -> screenshot(name));
+		}
+		at(start + 140, () -> onServer(() -> {
+			check(!Targeting.isHeld(victim), "the balloon should be over");
+			check(victim.getHealth() <= victim.getMaxHealth() - 7.0f, "the landing should hurt the villager, health is " + victim.getHealth());
+			player().serverLevel().getEntitiesOfClass(Mob.class, player().getBoundingBox().inflate(40)).forEach(Entity::discard);
+		}));
+	}
+
+	/** Someone who stands beside the villager and stays there. */
+	private Mob spawn(EntityType<? extends Mob> type, double x) {
+		Mob mob = type.create(player().serverLevel());
+		mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		mob.moveTo(x, LAKE_Y, LAKE_Z - 1.5, 180.0f, 0.0f);
+		player().serverLevel().addFreshEntity(mob);
+		return mob;
 	}
 
 	/** The ride on a ball of air: up onto it, over the lake with a hop, and off again. */
@@ -760,11 +894,59 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 181, () -> {
 			film.cut();
-			film.save();
 			onServer(() -> check(player().getHealth() == player().getMaxHealth(), "the ball should soften the fall, health is " + player().getHealth()));
 			hold(client.options.keyUp, false);
 		});
-		at(start + 187, this::finish);
+		at(start + 187, () -> key(GLFW.GLFW_KEY_1));
+		filmStormEye(film, start + 192);
+		filmBalloon(film, start + 340);
+		at(start + 486, this::finish);
+	}
+
+	private void filmStormEye(Film film, int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				spawnDummy();
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+				player().teleportTo(player().serverLevel(), 2.5, LAKE_Y, LAKE_Z - 8.5, -20.0f, 18.0f);
+			});
+		});
+		at(start + 25, () -> film.roll("storm_eye"));
+		at(start + 29, () -> key(GLFW.GLFW_KEY_2));
+		shootAround(start + 42, 4);
+		at(start + 52, () -> film.look(35.0f, 22.0f));
+		at(start + 84, () -> {
+			view(CameraType.FIRST_PERSON);
+			film.look(0.0f, 4.0f);
+		});
+		at(start + 100, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 104, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		at(start + 138, () -> {
+			film.cut();
+			onServer(() -> dummy.discard());
+		});
+	}
+
+	private void filmBalloon(Film film, int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 7.0, 0.0f, 2.0f);
+				spawnVictim();
+			});
+		});
+		at(start + 25, () -> film.roll("balloon"));
+		at(start + 29, () -> key(GLFW.GLFW_KEY_3));
+		at(start + 31, () -> film.look(24.0f, 8.0f));
+		at(start + 60, () -> film.look(24.0f, -2.0f));
+		at(start + 84, () -> film.look(14.0f, 6.0f));
+		at(start + 82, () -> key(GLFW.GLFW_KEY_3));
+		at(start + 140, () -> {
+			film.cut();
+			film.save();
+		});
 	}
 
 	/** First person as the user plays it, the rest without the HUD. */

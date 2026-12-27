@@ -7,6 +7,8 @@ import com.elementalmod.ability.water.UndertowAbility;
 import com.elementalmod.ability.water.WaterPrisonAbility;
 import com.elementalmod.ability.water.WaterShotAbility;
 import com.elementalmod.ability.water.WaterSurfAbility;
+import com.elementalmod.ability.wind.BalloonAbility;
+import com.elementalmod.ability.wind.StormEyeAbility;
 import com.elementalmod.ability.wind.WhirlballAbility;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +32,8 @@ public final class Abilities {
 
 	// Homewind, Kite and Slipstream are taken out for now. Registering them here brings them back.
 	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));
+	public static final Ability STORM_EYE = register(new StormEyeAbility(ElementalMod.id("storm_eye")));
+	public static final Ability BALLOON = register(new BalloonAbility(ElementalMod.id("balloon")));
 
 	private Abilities() {
 	}

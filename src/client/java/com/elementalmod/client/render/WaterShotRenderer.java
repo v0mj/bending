@@ -42,6 +42,10 @@ public class WaterShotRenderer extends EntityRenderer<WaterShotEntity> {
 			water.blob(center.add(offset), radius * puff * (0.75f + 0.4f * WaterBlobs.random(i, 6)), shot.getId() + i);
 		}
 
+		if (shot.isPassenger()) {
+			// Wind carries it around somebody. StormEyeEffect draws the tail, which is bent then.
+			return;
+		}
 		Vec3 back = shot.getDeltaMovement().scale(-1.0);
 		int tail = 26 + Math.round(34 * charge);
 		float width = Mth.lerp(charge, 1.0f, 2.6f);
@@ -59,7 +63,7 @@ public class WaterShotRenderer extends EntityRenderer<WaterShotEntity> {
 	/** The shot flies from the eyes, but it starts where the ball in the hand was, ahead and to the side. */
 	private static Vec3 fromHand(WaterShotEntity shot, float flown) {
 		float left = 1.0f - flown / HAND_TICKS;
-		if (left <= 0.0f || !(shot.getOwner() instanceof LivingEntity owner)) {
+		if (left <= 0.0f || shot.isPassenger() || !(shot.getOwner() instanceof LivingEntity owner)) {
 			return Vec3.ZERO;
 		}
 		Vec3 way = shot.getDeltaMovement();

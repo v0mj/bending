@@ -440,6 +440,32 @@ def whirlball_icon():
         paint_tone(image, (np.abs(x - 8) < half) & (np.floor(y) == row), np.full((16, 16), float(tone)), 255)
     return image
 
+def storm_eye_icon():
+    """An arrow and a drop that chase each other around a calm middle."""
+    x, y = grid(16, 16)
+    dx, dy = x - 8, y - 8
+    r = np.hypot(dx, dy)
+    turn = np.mod(np.arctan2(dy, dx) / (TAU / 2) + 0.12, 1.0)
+    image = blank(16, 16)
+    # Two tails that grow toward their heads.
+    tail = (np.abs(r - 5.6) < 0.35 + 1.15 * turn) & (turn < 0.86)
+    paint_tone(image, tail, np.where(turn > 0.55, 6.0, np.where(turn > 0.25, 5.0, 3.4)), 255)
+    paint_tone(image, r <= 1.9, np.full((16, 16), 5.0), 255)
+    paint_tone(image, r <= 0.9, np.full((16, 16), 6.0), 255)
+    return image
+
+
+def balloon_icon():
+    """A round balloon with a face, a knot and a wavy string."""
+    x, y = grid(16, 16)
+    r = np.hypot(x - 8, (y - 6.2) * 0.96)
+    image = blank(16, 16)
+    light = np.hypot(x - 6.3, y - 4.4)
+    paint_tone(image, r < 5.3, np.where(light < 1.9, 6.0, np.where(light < 5.2, 5.0, 4.0)), 255)
+    for px, py, tone in ((6, 6, 0), (9, 6, 0), (7, 8, 0), (8, 8, 0), (7, 12, 5), (8, 12, 5), (8, 13, 4), (7, 14, 4)):
+        image[py, px] = (*RAMP[tone].astype(int), 255)
+    return image
+
 
 def pixel_icon(rows):
     """Turns a map of ramp tones into a sprite."""
@@ -781,6 +807,8 @@ def wind_sprites():
         "ability/kite": [kite_icon()],
         "ability/slipstream": [slipstream_icon()],
         "ability/whirlball": [whirlball_icon()],
+        "ability/storm_eye": [storm_eye_icon()],
+        "ability/balloon": [balloon_icon()],
     }
     RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
     return sprites
@@ -829,7 +857,7 @@ def preview(sprites, out, scale=5, element=""):
         water[:9] = 0
         canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
         put(f"hud/{element}orb_glass", 6, 5)
-        icons = ["homewind", "kite", "slipstream", "whirlball"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles"]
+        icons = ["whirlball", "storm_eye", "balloon", "homewind", "kite", "slipstream"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)

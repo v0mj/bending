@@ -136,9 +136,11 @@ public final class BendingMode {
 			}
 		}
 		while (client.options.keyUse.consumeClick()) {
-			// Otherwise reserved for defensive moves. Until then it does nothing.
 			if (TentaclesEffect.isOn(client.player)) {
 				ClientPlayNetworking.send(new TentaclesPayload(true));
+			} else if (element == Element.WIND) {
+				// Water has no defensive move yet.
+				press(client, Abilities.of(Element.WIND).indexOf(Abilities.STORM_EYE), client.options.keyUse);
 			}
 		}
 		if (heldKey != null && !heldKey.isDown()) {

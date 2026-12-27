@@ -86,9 +86,13 @@ public final class BendingAnimations {
 			case KITE_YANK -> "kite_yank";
 			case SLIPSTREAM -> "slipstream";
 			case WHIRLBALL -> "whirlball";
+			case STORM_EYE -> "storm_eye";
+			case STORM_EYE_THROW -> "storm_eye_throw";
+			case BALLOON -> "balloon";
+			case BALLOON_PRICK -> "balloon_prick";
 		};
 		if (clip != null) {
-			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f));
+			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL));
 		}
 	}
 
@@ -97,7 +101,7 @@ public final class BendingAnimations {
 		if (owner instanceof Player player) {
 			float direction = Mth.wrapDegrees((float) (Mth.atan2(-toTarget.x, toTarget.z) * Mth.RAD_TO_DEG) - player.getYRot());
 			BENDERS.computeIfAbsent(player, Bender::new)
-					.start(new Playing(BendingClip.get("lash"), true, direction < 0.0f, Math.abs(direction) * Mth.DEG_TO_RAD));
+					.start(new Playing(BendingClip.get("lash"), true, direction < 0.0f, Math.abs(direction) * Mth.DEG_TO_RAD, false));
 		}
 	}
 
@@ -113,7 +117,8 @@ public final class BendingAnimations {
 		}
 		for (Player player : client.level.players()) {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
-					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)) {
+					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
+					|| StormEyeEffect.isAround(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -331,16 +336,19 @@ public final class BendingAnimations {
 		private final boolean mirrored;
 		/** Radians from straight ahead, for a movement toward a target beside the player. */
 		private final float direction;
+		/** The player sits on a ball of air and goes on sitting. */
+		private final boolean onlyArms;
 		private int age;
 		private float left = 1.0f;
 		private float oldLeft = 1.0f;
 		private boolean replaced;
 
-		private Playing(BendingClip clip, boolean sided, boolean mirrored, float direction) {
+		private Playing(BendingClip clip, boolean sided, boolean mirrored, float direction, boolean onlyArms) {
 			this.clip = clip;
 			this.sided = sided;
 			this.mirrored = mirrored;
 			this.direction = direction;
+			this.onlyArms = onlyArms;
 		}
 
 		private boolean tick() {
@@ -354,7 +362,7 @@ public final class BendingAnimations {
 
 		private void addTo(PlayerPose sample, float partialTick) {
 			float ticks = age + partialTick;
-			PlayerPose pose = clip.pose(ticks);
+			PlayerPose pose = onlyArms ? clip.pose(ticks).onlyArms() : clip.pose(ticks);
 			if (direction != 0.0f) {
 				pose.rotation[PlayerPose.RIGHT_ARM].premul(new Quaternionf().rotationY(direction));
 			}
@@ -371,7 +379,8 @@ public final class BendingAnimations {
 		private static final int KITING = 5;
 		private static final int STREAMING = 6;
 		private static final int BALLING = 7;
-		private static final int STANCES = 8;
+		private static final int WHIRLING = 8;
+		private static final int STANCES = 9;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -410,6 +419,7 @@ public final class BendingAnimations {
 			fade(BALLING, WhirlballEffect.isRiding(player), 1.0f);
 			fade(KITING, KiteEffect.isFlying(player), STANCE_FADE);
 			fade(STREAMING, SlipstreamEffect.isRiding(player), STANCE_FADE);
+			fade(WHIRLING, StormEyeEffect.isAround(player), STANCE_FADE);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
@@ -428,7 +438,8 @@ public final class BendingAnimations {
 		private void addStance(PlayerPose sample, int which, String clip, float ticks, float partialTick) {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
-				sample.add(BendingClip.get(clip).pose(ticks), share);
+				PlayerPose pose = BendingClip.get(clip).pose(ticks);
+				sample.add(which == WHIRLING && stance[BALLING] > 0.0f ? pose.onlyArms() : pose, share);
 			}
 		}
 
@@ -437,6 +448,7 @@ public final class BendingAnimations {
 			PlayerPose sample = new PlayerPose();
 			addStance(sample, SURFING, "surf_stance", ticks, partialTick);
 			addStance(sample, BALLING, "whirlball_stance", ticks, partialTick);
+			addStance(sample, WHIRLING, "storm_eye_stance", ticks, partialTick);
 			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);
 			addStance(sample, TENTACLES, "tentacles_stance", ticks, partialTick);
 			addStance(sample, HOLDING, "holding_stance", ticks, partialTick);
