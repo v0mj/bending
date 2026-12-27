@@ -9,10 +9,7 @@ import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.hud.SkillTreeScreen;
-import com.elementalmod.entity.HomewindEntity;
-import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
-import com.elementalmod.entity.SlipstreamEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterSurfEntity;
@@ -39,7 +36,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -432,7 +428,7 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(953, () -> screenshot("80_surf_end"));
 		at(966, () -> {
-			check(client.player.getVehicle() == null, "key 4 should end the ride");
+			check(client.player.getVehicle() == null, "key 1 should end the ride");
 			onServer(() -> check(player().serverLevel().getEntitiesOfClass(WaterSurfEntity.class,
 					player().getBoundingBox().inflate(40)).isEmpty(), "the crest should be gone afterwards"));
 		});
@@ -643,7 +639,9 @@ public class SmokeTest implements ClientModInitializer {
 			client.options.fov().set(90);
 			onServer(() -> {
 				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-				spawnDummy();
+				if (dummy != null) {
+					dummy.discard();
+				}
 			});
 		});
 		at(start + 6, () -> key(GLFW.GLFW_KEY_V));
@@ -651,116 +649,9 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 14, () -> {
 			check(BendingMode.element() == Element.WIND, "V should switch to wind");
 			screenshot("w0_wind_on");
-			key(GLFW.GLFW_KEY_1);
 		});
 
-		// Homewind: strikes once on its way out and once on its way back, and brings an item along.
-		for (int tick = 1; tick <= 28; tick += 3) {
-			String name = "w1_tap_%02d".formatted(tick);
-			at(start + 15 + tick, () -> screenshot(name));
-		}
-		at(start + 55, () -> onServer(() -> {
-			check(dummy.getHealth() == 94.0f, "a tapped Homewind should hit twice for 3, left are " + dummy.getHealth());
-			check(player().serverLevel().getEntitiesOfClass(HomewindEntity.class, player().getBoundingBox().inflate(40)).isEmpty(), "Homewind should be caught again");
-			BendingData data = BendingManager.get(player());
-			check(data.water() == 100, "wind must not cost water, left are " + data.water());
-			dummy.setHealth(100.0f);
-			ItemEntity item = new ItemEntity(player().serverLevel(), 2.5, LAKE_Y, LAKE_Z - 3.0, new ItemStack(Items.DIAMOND));
-			player().serverLevel().addFreshEntity(item);
-		}));
-		at(start + 58, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true));
-		at(start + 68, () -> screenshot("w2_grow_a"));
-		at(start + 88, () -> {
-			screenshot("w2_grow_b");
-			check(ElementalModClient.charge() == 1.0f, "holding should grow Homewind fully, got " + ElementalModClient.charge());
-			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-		});
-		at(start + 91, () -> {
-			screenshot("w2_grow_back");
-			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), false);
-		});
-		for (int tick = 1; tick <= 37; tick += 3) {
-			String name = "w2_full_%02d".formatted(tick);
-			at(start + 92 + tick, () -> screenshot(name));
-		}
-		at(start + 145, () -> onServer(() -> {
-			check(dummy.getHealth() == 86.0f, "a full Homewind should hit twice for 7, left are " + dummy.getHealth());
-			check(player().getInventory().countItem(Items.DIAMOND) == 1, "Homewind should bring the item along");
-			dummy.discard();
-			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, -8.0f);
-			spawnVictim();
-		}));
-
-		// Kite: flown for a while, then yanked down.
-		at(start + 152, () -> key(GLFW.GLFW_KEY_2));
-		for (int tick = 2; tick <= 20; tick += 3) {
-			String name = "w3_kite_%02d".formatted(tick);
-			at(start + 152 + tick, () -> screenshot(name));
-		}
-		at(start + 174, () -> client.options.setCameraType(CameraType.FIRST_PERSON));
-		at(start + 178, () -> {
-			client.player.setXRot(-25.0f);
-			screenshot("w3_kite_first");
-		});
-		at(start + 182, () -> {
-			client.player.setYRot(-35.0f);
-			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-		});
-		at(start + 190, () -> {
-			screenshot("w3_kite_front");
-			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-			client.player.setXRot(0.0f);
-			onServer(() -> check(victim.getY() > LAKE_Y + 3.5, "the kite should fly high, is at " + victim.position()));
-		});
-		at(start + 200, () -> {
-			screenshot("w3_kite_turned");
-			onServer(() -> check(victim.getX() > 2.0, "the kite should follow the view, is at " + victim.position()));
-			key(GLFW.GLFW_KEY_2);
-		});
-		for (int tick = 1; tick <= 19; tick += 2) {
-			String name = "w3_yank_%02d".formatted(tick);
-			at(start + 201 + tick, () -> screenshot(name));
-		}
-		at(start + 225, () -> onServer(() -> {
-			check(victim.getHealth() == victim.getMaxHealth() - 9.0f, "lift and slam should deal 9, left are " + victim.getHealth());
-			check(KiteEntity.of(player()) == null, "the kite should be gone after the slam");
-			victim.discard();
-			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, -12.0f);
-		}));
-
-		// Slipstream: a ride, first seen from behind and then through the own eyes.
-		at(start + 232, () -> key(GLFW.GLFW_KEY_3));
-		for (int tick = 1; tick <= 25; tick += 3) {
-			String name = "w4_ride_%02d".formatted(tick);
-			at(start + 233 + tick, () -> screenshot(name));
-		}
-		at(start + 254, () -> client.options.setCameraType(CameraType.FIRST_PERSON));
-		at(start + 262, () -> onServer(() -> check(player().getZ() > LAKE_Z + 10.0, "the stream should carry the player along, is at " + player().position())));
-		at(start + 390, () -> {
-			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-			onServer(() -> {
-				check(player().getHealth() == player().getMaxHealth(), "the ride should end softly, health is " + player().getHealth());
-				// The same from outside at sunset: who sneaks is not carried.
-				player().serverLevel().setDayTime(12600);
-				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-				player().teleportTo(player().serverLevel(), 5.5, LAKE_Y, LAKE_Z - 2.5, 100.0f, 2.0f);
-			});
-			hold(client.options.keyShift, true);
-		});
-		at(start + 396, () -> onServer(() -> check(streams().isEmpty(), "the stream should fade")));
-		at(start + 398, () -> key(GLFW.GLFW_KEY_3));
-		at(start + 402, () -> {
-			client.player.setYRot(60.0f);
-			client.player.setXRot(20.0f);
-		});
-		at(start + 404, () -> screenshot("w5_stream_sunset_a"));
-		at(start + 416, () -> {
-			screenshot("w5_stream_sunset_b");
-			hold(client.options.keyShift, false);
-			onServer(() -> check(player().distanceToSqr(5.5, LAKE_Y, LAKE_Z - 2.5) < 1.0, "a sneaking player should stay"));
-		});
-		testWhirlball(start + 420);
+		testWhirlball(start + 20);
 	}
 
 	/** The ride on a ball of air: up onto it, over the lake with a hop, and off again. */
@@ -768,13 +659,12 @@ public class SmokeTest implements ClientModInitializer {
 		at(start, () -> {
 			client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 			onServer(() -> {
-				streams().forEach(Entity::discard);
 				player().serverLevel().setDayTime(6000);
 				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
 				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 10.0f);
 			});
 		});
-		at(start + 6, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 6, () -> key(GLFW.GLFW_KEY_1));
 		for (int tick = 1; tick <= 19; tick += 3) {
 			String name = "w7_mount_%02d".formatted(tick);
 			at(start + 7 + tick, () -> screenshot(name));
@@ -782,7 +672,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 30, () -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		at(start + 33, () -> {
 			screenshot("w7_sit_back");
-			check(client.player.getVehicle() instanceof WhirlballEntity, "key 4 should raise the ball");
+			check(client.player.getVehicle() instanceof WhirlballEntity, "key 1 should raise the ball");
 			check(Math.abs(client.player.getY() - LAKE_Y - WhirlballEntity.HEIGHT) < 0.3, "the ball should hover, the rider is at " + client.player.position());
 			hold(client.options.keyUp, true);
 		});
@@ -827,11 +717,11 @@ public class SmokeTest implements ClientModInitializer {
 				check(air < 85, "the ball should use up air, left are " + air);
 				check(player().getHealth() == player().getMaxHealth(), "the ride must not hurt, health is " + player().getHealth());
 			});
-			key(GLFW.GLFW_KEY_4);
+			key(GLFW.GLFW_KEY_1);
 		});
 		at(start + 125, () -> screenshot("w9_end"));
 		at(start + 134, () -> {
-			check(client.player.getVehicle() == null, "key 4 should end the ride");
+			check(client.player.getVehicle() == null, "key 1 should end the ride");
 			onServer(() -> check(player().serverLevel().getEntitiesOfClass(WhirlballEntity.class, player().getBoundingBox().inflate(40)).isEmpty(), "the ball should be gone afterwards"));
 			finish();
 		});
@@ -839,113 +729,42 @@ public class SmokeTest implements ClientModInitializer {
 
 	private void filmWind(Film film) {
 		int start = FILM_TICK;
-		at(start, () -> {
-			view(CameraType.FIRST_PERSON);
-			onServer(() -> {
-				film.slowDown();
-				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 4.0f);
-				for (int i = -1; i <= 1; i++) {
-					spawnVictim();
-					victim.moveTo(0.5 + 1.3 * i, LAKE_Y, LAKE_Z - 2.5 + Math.abs(i), 180.0f, 0.0f);
-				}
-			});
-		});
+		at(start, () -> onServer(film::slowDown));
 		at(start + 4, () -> key(GLFW.GLFW_KEY_V));
 
-		// Homewind: tapped through the own eyes, then grown and thrown from behind.
-		at(start + 10, () -> film.roll("homewind"));
-		at(start + 16, () -> key(GLFW.GLFW_KEY_1));
-		at(start + 54, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true));
-		at(start + 72, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
-			film.look(-14.0f, 16.0f);
-		});
-		at(start + 86, () -> film.look(0.0f, 10.0f));
-		at(start + 98, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), false));
-		at(start + 106, () -> film.look(24.0f, 18.0f));
-		at(start + 150, film::cut);
-
-		// Kite: lifted, flown from side to side and slammed down.
-		at(start + 151, () -> onServer(() -> {
-			player().serverLevel().getEntitiesOfClass(Villager.class, player().getBoundingBox().inflate(60)).forEach(Entity::discard);
-			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 6.0f);
-			spawnVictim();
-			victim.moveTo(0.5, LAKE_Y, LAKE_Z - 2.5, 180.0f, 0.0f);
-		}));
-		at(start + 160, () -> film.roll("kite"));
-		at(start + 166, () -> key(GLFW.GLFW_KEY_2));
-		at(start + 172, () -> film.look(0.0f, -16.0f));
-		at(start + 190, () -> film.look(-32.0f, -16.0f));
-		at(start + 212, () -> film.look(28.0f, -14.0f));
-		at(start + 230, () -> film.look(28.0f, 8.0f));
-		at(start + 236, () -> key(GLFW.GLFW_KEY_2));
-		at(start + 268, film::cut);
-
-		// Slipstream: a ride, from behind and through the own eyes.
-		at(start + 269, () -> onServer(() -> {
-			victim.discard();
-			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, -10.0f);
-		}));
-		at(start + 278, () -> film.roll("slipstream"));
-		at(start + 284, () -> key(GLFW.GLFW_KEY_3));
-		at(start + 300, () -> view(CameraType.FIRST_PERSON));
-		at(start + 326, () -> film.look(0.0f, 20.0f));
-		at(start + 340, film::cut);
-
-		// Once more from outside, at sunset.
-		at(start + 341, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
-			hold(client.options.keyShift, true);
-			onServer(() -> {
-				streams().forEach(Entity::discard);
-				player().serverLevel().setDayTime(12500);
-				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
-				player().teleportTo(player().serverLevel(), 5.5, LAKE_Y, LAKE_Z - 2.5, 100.0f, 0.0f);
-			});
-		});
-		at(start + 372, () -> film.roll("sunset"));
-		at(start + 376, () -> key(GLFW.GLFW_KEY_3));
-		at(start + 380, () -> film.look(62.0f, 14.0f));
-		at(start + 430, film::cut);
-
 		// Whirlball: up onto it, over the lake with a long hop, and through a curve.
-		at(start + 431, () -> {
+		at(start + 6, () -> {
 			view(CameraType.THIRD_PERSON_FRONT);
-			hold(client.options.keyShift, false);
 			onServer(() -> {
-				streams().forEach(Entity::discard);
 				player().serverLevel().setDayTime(6000);
 				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
 				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 12.0f);
 			});
 		});
-		at(start + 460, () -> film.roll("whirlball"));
-		at(start + 464, () -> key(GLFW.GLFW_KEY_4));
-		at(start + 492, () -> {
+		at(start + 35, () -> film.roll("whirlball"));
+		at(start + 39, () -> key(GLFW.GLFW_KEY_1));
+		at(start + 67, () -> {
 			view(CameraType.THIRD_PERSON_BACK);
 			film.look(-12.0f, 16.0f);
 			hold(client.options.keyUp, true);
 		});
-		at(start + 510, () -> hold(client.options.keyJump, true));
-		at(start + 526, () -> {
+		at(start + 85, () -> hold(client.options.keyJump, true));
+		at(start + 101, () -> {
 			hold(client.options.keyJump, false);
 			film.look(24.0f, 18.0f);
 		});
-		at(start + 552, () -> film.look(110.0f, 14.0f));
-		at(start + 566, () -> {
+		at(start + 127, () -> film.look(110.0f, 14.0f));
+		at(start + 141, () -> {
 			view(CameraType.THIRD_PERSON_FRONT);
 			film.look(70.0f, 14.0f);
 		});
-		at(start + 606, () -> {
+		at(start + 181, () -> {
 			film.cut();
 			film.save();
 			onServer(() -> check(player().getHealth() == player().getMaxHealth(), "the ball should soften the fall, health is " + player().getHealth()));
 			hold(client.options.keyUp, false);
 		});
-		at(start + 612, this::finish);
+		at(start + 187, this::finish);
 	}
 
 	/** First person as the user plays it, the rest without the HUD. */
@@ -953,10 +772,6 @@ public class SmokeTest implements ClientModInitializer {
 		client.options.setCameraType(camera);
 		client.options.hideGui = !camera.isFirstPerson();
 		client.options.fov().set(camera.isFirstPerson() ? 90 : 75);
-	}
-
-	private List<SlipstreamEntity> streams() {
-		return player().serverLevel().getEntitiesOfClass(SlipstreamEntity.class, player().getBoundingBox().inflate(80));
 	}
 
 	/** The player's own body in every movement: from behind, from the front, walking, in first person and surfing. */
