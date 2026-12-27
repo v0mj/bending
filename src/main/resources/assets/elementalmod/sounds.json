@@ -154,5 +154,9 @@
   "skill_learn": {
     "subtitle": "subtitles.elementalmod.skill_learn",
     "sounds": [{ "name": "minecraft:block.bubble_column.upwards_inside", "type": "event" }]
+  },
+  "skill_learn_wind": {
+    "subtitle": "subtitles.elementalmod.skill_learn_wind",
+    "sounds": [{ "name": "minecraft:entity.breeze.slide", "type": "event" }]
   }
 }

@@ -32,7 +32,7 @@ public final class BendingMode {
 			"key.elementalmod.toggle_bending", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "category.elementalmod"));
 	private static final KeyMapping TENTACLES = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.tentacles", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.elementalmod"));
-	private static final KeyMapping SWITCH_ELEMENT = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+	public static final KeyMapping SWITCH_ELEMENT = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.switch_element", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "category.elementalmod"));
 	public static final KeyMapping SKILL_TREE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.skill_tree", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "category.elementalmod"));
@@ -95,7 +95,7 @@ public final class BendingMode {
 		}
 		if (SKILL_TREE.consumeClick()) {
 			release();
-			client.setScreen(new SkillTreeScreen());
+			client.setScreen(new SkillTreeScreen(element));
 			return;
 		}
 		while (TOGGLE.consumeClick()) {

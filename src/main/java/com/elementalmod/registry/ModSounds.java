@@ -47,6 +47,7 @@ public final class ModSounds {
 	public static final SoundEvent DEAD_AIR_END = register("dead_air_end");
 	public static final SoundEvent LEVEL_UP = register("level_up");
 	public static final SoundEvent SKILL_LEARN = register("skill_learn");
+	public static final SoundEvent SKILL_LEARN_WIND = register("skill_learn_wind");
 
 	private ModSounds() {
 	}

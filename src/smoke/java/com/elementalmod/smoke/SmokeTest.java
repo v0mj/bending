@@ -688,7 +688,8 @@ public class SmokeTest implements ClientModInitializer {
 		testStormEye(start + 20);
 		testBalloon(start + 110);
 		testDeadAir(start + 260);
-		testWhirlball(start + 380);
+		testWindTree(start + 380);
+		testWhirlball(start + 470);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -804,6 +805,42 @@ public class SmokeTest implements ClientModInitializer {
 			check(victim.getHealth() <= victim.getMaxHealth() - 7.0f, "the landing should hurt the villager, health is " + victim.getHealth());
 			player().serverLevel().getEntitiesOfClass(Mob.class, player().getBoundingBox().inflate(40)).forEach(Entity::discard);
 		}));
+	}
+
+	/** The skill tree of wind: opens for the element in the slots, learns, and V shows the one of water. */
+	private void testWindTree(int start) {
+		at(start, () -> onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(5) + 90, Set.of()))));
+		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 8, () -> screenshot("t0_opening"));
+		at(start + 22, () -> {
+			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.WIND, "K should open the tree of wind");
+			screenshot("t1_locked");
+			clickSkill(Skill.WATER_SENSE);
+		});
+		at(start + 29, () -> screenshot("t2_learning"));
+		at(start + 38, () -> clickSkill(Skill.LIGHT_TOUCH));
+		at(start + 41, () -> clickSkill(Skill.QUICK_HANDS));
+		at(start + 49, () -> screenshot("t3_learning"));
+		at(start + 58, () -> hover(Skill.SWIFT_CURRENT));
+		at(start + 61, () -> {
+			screenshot("t4_hover");
+			check(ElementalModClient.bending().skills().equals(Set.of(Skill.WATER_SENSE, Skill.LIGHT_TOUCH, Skill.QUICK_HANDS)),
+					"clicks should learn in the tree of wind too, got " + ElementalModClient.bending().skills());
+			client.screen.onClose();
+			onServer(() -> BendingManager.set(player(),
+					new BendingData(100, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()))));
+		});
+		at(start + 64, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 78, () -> {
+			screenshot("t5_full");
+			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
+		});
+		at(start + 87, () -> {
+			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.WATER, "V should show the tree of water");
+			screenshot("t6_water");
+			client.screen.onClose();
+			onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of())));
+		});
 	}
 
 	/** Silence on the ground and around a head. With ALSOFT_DRIVERS=null it also checks how loud sounds really are. */

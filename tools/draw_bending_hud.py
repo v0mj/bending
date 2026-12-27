@@ -780,6 +780,176 @@ def puff(size):
     return image
 
 
+# The skill tree of wind: whirls of cloud at dusk instead of bubbles.
+CLOUD_TONES = np.array([(188, 216, 224), (200, 233, 226), (218, 242, 236), (237, 248, 246), (255, 255, 255)], dtype=float)
+
+
+def turning(size, t, arms=3):
+    """Radius, angle and where a pixel is in one of the arms that turn around the middle, 0 to 1."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    return r, angle, np.mod(arms * angle - 0.16 * arms * r - TAU * t, TAU) / TAU
+
+
+def paint_cloud(image, mask, tone, alpha=255):
+    index = np.clip(np.floor(tone), 0, len(CLOUD_TONES) - 1).astype(int)
+    image[mask, :3] = CLOUD_TONES[index][mask]
+    image[mask, 3] = alpha
+
+
+def wind_node(size, is_open):
+    """Calm air: three thin arcs around a dark middle. They are brighter once the way there is open."""
+    r, _, phase = turning(size, 0.0)
+    radius = size / 2 - 0.6
+    image = blank(size, size)
+    paint(image, r <= radius - 1.2, OUTLINE, 175)
+    paint(image, r <= radius - 3.2, WIND_HOLLOW[0], 215)
+    arc = (r <= radius - 0.4) & (r > radius - 0.9 - 2.0 * phase) & (phase > 0.24)
+    if is_open:
+        paint_cloud(image, arc, 0.4 + 3.4 * phase, 255)
+    else:
+        paint(image, arc, WIND_RAMP[1], 235)
+    return image
+
+
+def wind_node_full_frame(t, size):
+    """A wreath of small clouds that turns around a skill. The middle stays dark for the icon."""
+    x, y = grid(size, size)
+    r, _, phase = turning(size, t)
+    image = blank(size, size)
+    inside = np.zeros((size, size), dtype=bool)
+    tone = np.zeros((size, size))
+    # Three times the same four balls, so that a third of a turn closes the loop. They leave room for the icon.
+    for i in range(12):
+        radius = size * (0.128, 0.1, 0.115, 0.09)[i % 4]
+        angle = TAU * (i / 12 + t / 3)
+        cx, cy = [size / 2 + (size / 2 - radius - 1.1) * part for part in (np.cos(angle), np.sin(angle))]
+        d = np.hypot(x - cx, y - cy)
+        ball = d <= radius
+        light = 2.9 - 1.5 * ((x - cx) + (y - cy)) / radius
+        tone = np.where(ball & ~inside, light, np.where(ball, np.maximum(tone, light), tone))
+        inside |= ball
+    paint(image, r <= size * 0.42, WIND_HOLLOW[0], 255)
+    paint(image, (r <= size * 0.42) & (phase > 0.6), WIND_HOLLOW[1], 255)
+    grown = inside.copy()
+    for axis in (0, 1):
+        for step in (-1, 1):
+            grown |= np.roll(inside, step, axis=axis)
+    paint(image, grown & (r > size * 0.36), OUTLINE, 150)
+    paint_cloud(image, inside, tone, 255)
+    return image
+
+
+def wind_skill_ring_frame(t, size):
+    """Three wisps that chase each other around a skill that can be learned."""
+    r, _, phase = turning(size, t)
+    base = size / 2 - 3.8
+    image = blank(size, size)
+    band = (r >= base) & (r <= base + 0.5 + 2.8 * phase ** 1.4) & (phase > 0.3)
+    paint_tone(image, band, 3.9 + 2.9 * phase, 255)
+    return image
+
+
+def lumpy(size, lumps):
+    """A small cloud of a few overlapping balls, white so that the screen can give it any tone."""
+    x, y = grid(size, size)
+    image = blank(size, size)
+    inside = np.zeros((size, size), dtype=bool)
+    lit = np.zeros((size, size), dtype=bool)
+    for cx, cy, radius in lumps:
+        d = np.hypot(x - cx * size, y - cy * size)
+        inside |= d <= radius * size
+        lit |= np.hypot(x - cx * size + 0.12 * size, y - cy * size + 0.14 * size) <= radius * size * 0.86
+    paint(image, inside, (214, 224, 236))
+    paint(image, inside & lit, (255, 255, 255))
+    return image
+
+
+def cloud_bank(image, tops, shades, wrap):
+    """Paints everything below the tops of some balls, given as x, y and radius. The tops catch the light."""
+    height, width = image.shape[:2]
+    x, y = grid(width, height)
+    surface = np.full((height, width), float(height))
+    lean = np.zeros((height, width))
+    for cx, cy, radius in tops:
+        dx = x - cx
+        if wrap:
+            dx = np.mod(dx + width / 2, width) - width / 2
+        top = np.where(np.abs(dx) < radius, cy - np.sqrt(np.maximum(radius ** 2 - dx ** 2, 0)), height)
+        lean = np.where(top < surface, dx / radius, lean)
+        surface = np.minimum(surface, top)
+    # The side away from the light darkens sooner.
+    depth = y - surface + 2.6 * np.maximum(lean, 0) ** 2
+    inside = y >= surface
+    for limit, tone in zip((999, 13, 6.5, 2.2), shades):
+        lit = inside & (depth < limit)
+        if limit < 5:
+            lit &= lean < 0.45
+        paint(image, lit, tone, 255)
+
+
+def cloud(width, height, seed):
+    """A flat cloud with a level bottom."""
+    random = np.random.default_rng(seed)
+    image = blank(width, height)
+    tops = []
+    for i in range(6):
+        share = (i + 0.5) / 6
+        radius = height * (0.2 + 0.36 * np.sin(np.pi * share) * random.uniform(0.7, 1.1))
+        tops.append((width * (0.12 + 0.76 * share), height * 0.8 - radius * 0.55, radius))
+    cloud_bank(image, tops, (WIND_RAMP[2], WIND_RAMP[2], WIND_RAMP[3], WIND_RAMP[4]), False)
+    # Round ends and a level bottom.
+    x, y = grid(width, height)
+    keep = np.zeros((height, width), dtype=bool)
+    for cx, cy, radius in tops:
+        keep |= np.hypot(x - cx, y - cy) <= radius
+    image[~keep | (y > height * 0.86)] = 0
+    return image
+
+
+def cloud_sea(width=256, height=56, seed=11):
+    """The top of a sea of clouds, three banks behind each other. Its left and right ends fit together."""
+    random = np.random.default_rng(seed)
+    image = blank(width, height)
+    banks = (((108, 104, 150), (128, 124, 168), (150, 146, 186), (196, 176, 190)),
+             ((92, 88, 136), (132, 130, 174), (172, 172, 204), (240, 204, 170)),
+             ((78, 74, 122), (122, 120, 166), (186, 188, 214), (255, 226, 184)))
+    for row, shades in enumerate(banks):
+        tops, at = [], random.uniform(0, 12)
+        end = at + width - 9
+        while at < end:
+            radius = random.uniform(8, 19)
+            tops.append((at, 17 + 13 * row + radius * random.uniform(0.35, 0.75), radius))
+            at += radius * random.uniform(0.75, 1.15)
+        cloud_bank(image, tops, shades, True)
+    return image
+
+
+def wind_skill_sprites():
+    """The skill tree in the style of wind. Runs with the colors of wind already set."""
+    sprites = {f"skill/wind_{name}": [pixel_icon(rows)] for name, rows in SKILLS.items()}
+    sprites["skill/wind_perfect_rhythm"] = [push_and_pull()]
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/wind_node{suffix}"] = [wind_node(size, False)]
+        sprites[f"skill/wind_node_open{suffix}"] = [wind_node(size, True)]
+        sprites[f"skill/wind_node_full{suffix}"] = [wind_node_full_frame(i / 24, size) for i in range(24)]
+        sprites[f"skill/wind_ring{suffix}"] = [wind_skill_ring_frame(i / 16, size + 8) for i in range(16)]
+    puffs = {
+        3: ((0.5, 0.5, 0.5),),
+        5: ((0.42, 0.56, 0.4), (0.66, 0.42, 0.34)),
+        7: ((0.4, 0.55, 0.4), (0.64, 0.4, 0.34), (0.66, 0.62, 0.32)),
+        9: ((0.36, 0.56, 0.35), (0.56, 0.36, 0.34), (0.7, 0.58, 0.29), (0.5, 0.68, 0.31)),
+        13: ((0.26, 0.56, 0.24), (0.46, 0.32, 0.29), (0.74, 0.46, 0.25), (0.62, 0.7, 0.26), (0.36, 0.74, 0.22)),
+    }
+    for size, lumps in puffs.items():
+        sprites[f"skill/wind_puff_{size}"] = [lumpy(size, lumps)]
+    for i, (width, height) in enumerate(((84, 30), (60, 22), (110, 32))):
+        sprites[f"skill/wind_cloud_{i}"] = [cloud(width, height, 20 + i)]
+    sprites["skill/wind_sea"] = [cloud_sea()]
+    return sprites
+
+
 def skill_sprites():
     sprites = {f"skill/{name}": [pixel_icon(rows)] for name, rows in SKILLS.items()}
     sprites["skill/perfect_rhythm"] = [push_and_pull()]
@@ -813,6 +983,7 @@ def wind_sprites():
         "ability/balloon": [balloon_icon()],
         "ability/dead_air": [pixel_icon(DEAD_AIR)],
     }
+    sprites.update(wind_skill_sprites())
     RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
     return sprites
 

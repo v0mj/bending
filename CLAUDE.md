@@ -56,7 +56,8 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 
 ## Skill tree as built
 
-- `K` opens it (`SkillTreeScreen`). It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
+- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is bubbles under water with streams that rise, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch. A new element needs a class and sprites like these, not a recolored copy. The skills and points themselves are the same in all of them.
+- It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
 - `Skill` lists the 13 skills in three branches: Flow (cheaper), Spring (more water), Rhythm (shorter waits). Their numbers are in `BendingData`.
 - Practice is the cost of the moves used, before discounts and also when they were free. Each level gives one point, and the last level, 25, pays for the whole tree. Upkeep gives no practice, or standing still would earn levels.
 - Take water during a move with `BendingManager.pay` or `payUpkeep`, never by hand, so discounts apply. Use `data.costOf`, `cooldownOf` and `maxWater` instead of the raw numbers.
