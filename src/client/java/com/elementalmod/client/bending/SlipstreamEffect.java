@@ -2,7 +2,7 @@ package com.elementalmod.client.bending;
 
 import com.elementalmod.client.render.WaterBlobs;
 import com.elementalmod.client.render.WindFlecks;
-import com.elementalmod.client.render.WindStrands;
+import com.elementalmod.client.render.WindPuffs;
 import com.elementalmod.entity.SlipstreamEntity;
 import com.elementalmod.registry.ModSounds;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -17,11 +17,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Draws the river of air: strands that wind around it, streaks that race through it, and an open mouth. */
+/** Draws the river of air: rings of puffs that travel along it, trails that wind around it, and an open mouth. */
 public final class SlipstreamEffect {
-	private static final int STRANDS = 9;
-	private static final int STREAKS = 5;
-	private static final float DASHES_PER_BLOCK = 0.95f;
+	private static final int STRANDS = 4;
+	private static final float PUFFS_PER_BLOCK = 2.4f;
+	/** Blocks between the rings that travel along the stream. */
+	private static final float RING_DISTANCE = 3.6f;
+	private static final int RING_PUFFS = 20;
 	private static final float RADIUS = 1.3f;
 	private static final int RIDE_SOUND_TICKS = 14;
 
@@ -77,7 +79,8 @@ public final class SlipstreamEffect {
 			float share = WindFlecks.chance() * stream.head(stream.tickCount);
 			if (share > stream.tail(stream.tickCount)) {
 				Vec3 out = new Vec3(WindFlecks.spread(2.4), WindFlecks.spread(2.4), WindFlecks.spread(2.4));
-				WindFlecks.lift(client.level, stream.at(share).add(out), stream.along(share).scale(0.6).subtract(out.scale(0.04)));
+				Vec3 drift = stream.along(share).scale(0.6).subtract(out.scale(0.04));
+				WindFlecks.puff(stream.at(share).subtract(out.scale(0.7)), drift.scale(0.8), 0.09f);
 			}
 		}
 	}
@@ -90,31 +93,36 @@ public final class SlipstreamEffect {
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 		for (SlipstreamEntity stream : STREAMS) {
 			if (!stream.isRemoved()) {
-				draw(WindStrands.at(buffers, stream.at(0.5)), stream, stream.tickCount + partialTick);
+				draw(WindPuffs.at(buffers, stream.at(0.5)), stream, stream.tickCount + partialTick);
 			}
 		}
-		buffers.endBatch(WindStrands.RENDER_TYPE);
+		buffers.endBatch(WindPuffs.RENDER_TYPE);
 	}
 
-	private static void draw(WindStrands wind, SlipstreamEntity stream, float age) {
+	private static void draw(WindPuffs wind, SlipstreamEntity stream, float age) {
 		float length = (float) stream.length();
 		float head = stream.head(age);
 		float tail = stream.tail(age);
-		int dashes = Math.max(4, Math.round(length * DASHES_PER_BLOCK));
-		// As fast as whoever rides in it.
-		float flow = age * (float) SlipstreamEntity.SPEED * dashes / length;
 		int seed = stream.getId() * 307;
+		// As fast as whoever rides in it.
+		float moved = age * (float) SlipstreamEntity.SPEED;
+		int rings = Math.max(2, Math.round(length / RING_DISTANCE));
+		float flow = moved * rings / length;
+		int passed = Mth.floor(flow);
+		for (int slot = 0; slot < rings; slot++) {
+			float share = (slot + flow - passed) / rings;
+			if (share < tail || share > head) {
+				continue;
+			}
+			float wide = radius(share, length);
+			float fade = Math.min(1.0f, length * Math.min(share - tail, head - share));
+			wind.alpha(fade).strand(round -> around(stream, share, round * Mth.TWO_PI + age * 0.2f, wide), 0.0f, 1.0f, RING_PUFFS, 0.17f, 0.0f, seed + 700 * (slot - passed));
+		}
+		int puffs = Math.max(6, Math.round(length * PUFFS_PER_BLOCK));
 		for (int strand = 0; strand < STRANDS; strand++) {
 			int number = strand;
-			float turns = 0.34f + 0.12f * (strand % 3);
-			wind.alpha(strand % 3 == 0 ? 1.0f : 0.72f).strand(share -> around(stream, share, number * Mth.TWO_PI / STRANDS + share * length * turns - age * 0.05f,
-							radius(share, length) * (0.92f + 0.16f * WaterBlobs.random(seed + number, 8)) + 0.07f * Mth.sin(share * length * 0.9f - age * 0.3f + number)),
-					tail, head, dashes, strand % 3 == 0 ? 0.2f : 0.13f, flow * (1.0f + 0.12f * (strand % 3)), seed + 1000 * strand);
-		}
-		for (int streak = 0; streak < STREAKS; streak++) {
-			int number = streak;
-			wind.alpha(0.6f).strand(share -> around(stream, share, number * 2.4f + share * 1.5f, 0.35f + 0.1f * number),
-					tail, head, Math.max(3, dashes / 2), 0.07f, flow * 0.8f, seed + 20000 + 700 * streak);
+			wind.alpha(1.0f).strand(share -> around(stream, share, number * Mth.TWO_PI / STRANDS + share * length * 0.42f - age * 0.05f, radius(share, length) * 0.96f),
+					tail, head, puffs, strand % 2 == 0 ? 0.17f : 0.12f, moved * puffs / length, seed + 20000 + 1000 * strand);
 		}
 	}
 

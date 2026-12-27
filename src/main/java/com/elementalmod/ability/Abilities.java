@@ -10,6 +10,7 @@ import com.elementalmod.ability.water.WaterSurfAbility;
 import com.elementalmod.ability.wind.HomewindAbility;
 import com.elementalmod.ability.wind.KiteAbility;
 import com.elementalmod.ability.wind.SlipstreamAbility;
+import com.elementalmod.ability.wind.WhirlballAbility;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,6 +34,7 @@ public final class Abilities {
 	public static final Ability HOMEWIND = register(new HomewindAbility(ElementalMod.id("homewind")));
 	public static final Ability KITE = register(new KiteAbility(ElementalMod.id("kite")));
 	public static final Ability SLIPSTREAM = register(new SlipstreamAbility(ElementalMod.id("slipstream")));
+	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));
 
 	private Abilities() {
 	}

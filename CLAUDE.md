@@ -31,7 +31,9 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 - `homewind`: a wheel of wind that flies out, turns and comes home. It hits once on each way, pulls enemies back with it and brings items along. Held for 1.2 seconds it is larger, flies 18 instead of 10 blocks and deals 7 instead of 3 per hit.
 - `kite`: lifts a target into the sky on a string and flies it where the player looks, 4.2 seconds, 2.5 for players. The same key yanks the string and slams it down. The blow waits 5 ticks after the landing, because clients see the target that much later.
 - `slipstream`: a river of air up to 28 blocks long that stays for 8 seconds and carries everyone in it, friend or enemy, items and arrows. Who sneaks is left alone. Players are moved by their own client.
-- **Look:** `WindStrands` draws flat, pixel-cut dashes that chase each other along lines of flow. Air has no color of its own, so they wear the color of the sky, golden at sunset. `WindFlecks` picks up bits in the color of the ground and draws the rings of an impact. Never recolored water puffs.
+- `whirlball`: a ball of whirling air to sit on, the user's idea after the show. It rides the same over land and water, 0.66 blocks a tick, hops with jump, floats down while jump is held and rolls up walls it is steered against. It costs 6 air every half second, a little more than the open sky gives back. Sneak or the same key ends it.
+- `RideEntity` is what `WaterSurfEntity` and `WhirlballEntity` share: the rider's client moves it, the server takes the price.
+- **Look:** the user's reference is the BendersMC airbending video ("new airspout", the air scooter, the airburst). All wind is a crowd of soft, see-through pixel puffs, each in its own pale tone of mint, ice or cream (`WindPuffs`, texture from `tools/draw_wind_puff.py`). Packed close they are a cloud, like the Whirlball; apart they are rings and trails of small balls of air that race outward and shrink. The game's own `small_gust` sparks and, on a hard blow, the wind charge's `gust` go with them. Not white snowflake puffs, which that video shows as the old look, and no sword arcs. `WindFlecks` throws loose puffs, picks up bits in the color of the ground and draws the rings of an impact.
 - Wind is drawn after all entities, like the effects of water that surround somebody.
 
 ## Body movement as built
@@ -40,7 +42,7 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 - Look at them: `blender --background --factory-startup --python tools\player_anim.py -- --sheets build\sheets [clip]`. It also prints feet that slide and hands that cannot reach.
 - Into the game: the same command with `--export src\client\resources\assets\elementalmod\player_animations`. Never edit the exported files. `--blend art\player\bending.blend` saves a scene per clip to play in Blender; it is an output too.
 - `BendingMotion` (server) says which movement starts, to everyone who sees the player. `BendingAnimations` (client) plays it, `BendingClip` loads it. No animation library is needed.
-- Lasting stances (charging, octopus, tentacles, holding, surfing) and short movements are layers that blend into the game's own animation. Legs only join in when the player stands still or surfs.
+- Lasting stances (charging, octopus, tentacles, holding, surfing) and short movements are layers that blend into the game's own animation. Legs only join in when the player stands still or is carried by a move.
 - `BendableLimb` and `ModelPartMixin` give every model part a joint. Sleeves and armor follow because `ModelPart.copyFrom` copies the bend.
 - The same clips move both arms in first person, but only in bending mode.
 - Good stills prove little. Look at them in the real game, tick by tick: the smoke test with `ELEMENTAL_SMOKE_FROM=2000` records every movement from behind, in front, walking, in first person and on the wave.

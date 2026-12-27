@@ -85,6 +85,7 @@ public final class BendingAnimations {
 			case KITE -> "kite";
 			case KITE_YANK -> "kite_yank";
 			case SLIPSTREAM -> "slipstream";
+			case WHIRLBALL -> "whirlball";
 		};
 		if (clip != null) {
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f));
@@ -112,16 +113,16 @@ public final class BendingAnimations {
 		}
 		for (Player player : client.level.players()) {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
-					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player)) {
+					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
 		BENDERS.values().removeIf(bender -> !bender.tick());
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf or fly in a stream. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly in a stream or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
-		if (WaterSurfEffect.isSurfing(player) || SlipstreamEffect.isRiding(player)) {
+		if (WaterSurfEffect.isSurfing(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -369,7 +370,8 @@ public final class BendingAnimations {
 		private static final int SURFING = 4;
 		private static final int KITING = 5;
 		private static final int STREAMING = 6;
-		private static final int STANCES = 7;
+		private static final int BALLING = 7;
+		private static final int STANCES = 8;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -403,11 +405,12 @@ public final class BendingAnimations {
 			fade(OCTOPUS, OctopusEffect.isAround(player), STANCE_FADE);
 			fade(TENTACLES, TentaclesEffect.isOn(player), STANCE_FADE);
 			fade(HOLDING, TentaclesEffect.isHolding(player), STANCE_FADE);
-			// At once, or the surfer would sit at first.
+			// At once, or the rider would sit like in a boat at first.
 			fade(SURFING, WaterSurfEffect.isSurfing(player), 1.0f);
+			fade(BALLING, WhirlballEffect.isRiding(player), 1.0f);
 			fade(KITING, KiteEffect.isFlying(player), STANCE_FADE);
 			fade(STREAMING, SlipstreamEffect.isRiding(player), STANCE_FADE);
-			if (!isIdle() && !player.isPassenger()) {
+			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
 			}
@@ -433,6 +436,7 @@ public final class BendingAnimations {
 			float ticks = player.tickCount + partialTick;
 			PlayerPose sample = new PlayerPose();
 			addStance(sample, SURFING, "surf_stance", ticks, partialTick);
+			addStance(sample, BALLING, "whirlball_stance", ticks, partialTick);
 			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);
 			addStance(sample, TENTACLES, "tentacles_stance", ticks, partialTick);
 			addStance(sample, HOLDING, "holding_stance", ticks, partialTick);

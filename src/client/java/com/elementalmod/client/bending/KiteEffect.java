@@ -1,7 +1,7 @@
 package com.elementalmod.client.bending;
 
 import com.elementalmod.client.render.WindFlecks;
-import com.elementalmod.client.render.WindStrands;
+import com.elementalmod.client.render.WindPuffs;
 import com.elementalmod.entity.KiteEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Camera;
@@ -23,7 +23,7 @@ import java.util.Set;
  */
 public final class KiteEffect {
 	private static final float FORM_TICKS = 9.0f;
-	private static final int ROWS = 15;
+	private static final int ROWS = 9;
 	private static final int BOWS = 5;
 
 	/** The kites that are in the world, and the players who fly them. */
@@ -56,7 +56,7 @@ public final class KiteEffect {
 				}
 				Vec3 fall = kite.isYanked() ? new Vec3(0.0, -0.5, 0.0) : new Vec3(0.0, kite.tickCount < 12 ? 0.35 : 0.04, 0.0);
 				for (int i = 0; i < (kite.tickCount < 12 ? 4 : 1); i++) {
-					WindFlecks.lift(client.level, kite.position().add(WindFlecks.spread(1.8), WindFlecks.spread(0.8), WindFlecks.spread(1.8)), fall);
+					WindFlecks.puff(kite.position().add(WindFlecks.spread(1.8), WindFlecks.spread(0.8), WindFlecks.spread(1.8)), fall, 0.1f);
 				}
 			}
 		}
@@ -88,11 +88,11 @@ public final class KiteEffect {
 			LivingEntity owner = kite.owner();
 			if (target != null && owner != null) {
 				Vec3 body = target.getPosition(partialTick).add(0.0, target.getBbHeight() * 0.55, 0.0);
-				draw(WindStrands.at(buffers, body), kite, body, hand(owner, context.camera(), partialTick),
+				draw(WindPuffs.at(buffers, body), kite, body, hand(owner, context.camera(), partialTick),
 						0.85f + 0.65f * Math.max(target.getBbHeight(), 1.3f * target.getBbWidth()), kite.tickCount + partialTick);
 			}
 		}
-		buffers.endBatch(WindStrands.RENDER_TYPE);
+		buffers.endBatch(WindPuffs.RENDER_TYPE);
 	}
 
 	/** The hand that holds the string is up in the air, see the clip kite_stance. */
@@ -106,7 +106,7 @@ public final class KiteEffect {
 		return owner.getPosition(partialTick).add(ahead.scale(0.33)).add(new Vec3(-ahead.z, 0.0, ahead.x).scale(0.5 * side)).add(0.0, 1.76, 0.0);
 	}
 
-	private static void draw(WindStrands wind, KiteEntity kite, Vec3 body, Vec3 hand, float size, float age) {
+	private static void draw(WindPuffs wind, KiteEntity kite, Vec3 body, Vec3 hand, float size, float age) {
 		float time = age / 20.0f;
 		int seed = kite.getId() * 211;
 		float formed = BendingClip.smooth(age / FORM_TICKS);
@@ -120,60 +120,61 @@ public final class KiteEffect {
 		Vec3 y = up.scale(Mth.cos(rock)).subtract(side.scale(Mth.sin(rock))).scale(size * formed);
 		Vec3 center = body.add(flat.scale(0.45));
 
-		// The sail: rows of dashes that stream outward from the middle.
+		// The sail: rows of puffs that stream outward from the middle.
 		for (int row = 0; row < ROWS; row++) {
 			float height = Mth.lerp((row + 0.5f) / ROWS, -1.45f, 1.0f);
 			float half = height > 0.25f ? 0.98f * (1.0f - height) / 0.75f : 0.98f * (height + 1.45f) / 1.7f;
 			for (int way = -1; way <= 1; way += 2) {
 				int direction = way;
 				// Two tones in turn, like a kite sewn from four pieces.
-				(height > 0.25f == direction > 0 ? wind.pale() : wind.deep()).alpha(0.85f).strand(share -> center.add(x.scale(direction * half * share))
+				(height > 0.25f == direction > 0 ? wind.pale() : wind.deep()).alpha(0.7f).strand(share -> center.add(x.scale(direction * half * share))
 								.add(y.scale(height + 0.05f * Mth.sin(share * 4.0f - age * 0.5f + height * 3.0f))).add(flat.scale(0.22 * share * share)),
-						0.0f, 1.0f, 3, 0.18f * size * formed, time * 5.0f, seed + row * 70 + (way + 1) * 2000);
+						0.0f, 1.0f, 3, 0.17f * size * formed, time * 3.0f, seed + row * 70 + (way + 1) * 2000);
 			}
 		}
 		// The frame around it and the cross inside.
 		wind.pale();
 		Vec3[] corners = {y.scale(1.0), x.scale(0.98).add(y.scale(0.25)).add(flat.scale(0.22)), y.scale(-1.45), x.scale(-0.98).add(y.scale(0.25)).add(flat.scale(0.22))};
 		for (int i = 0; i < 4; i++) {
-			line(wind, center.add(corners[i]), center.add(corners[(i + 1) % 4]), 8, 0.22f * formed, time * 7.0f, seed + 5000 + i * 300);
+			line(wind, center.add(corners[i]), center.add(corners[(i + 1) % 4]), 9, 0.14f * size * formed, time * 5.0f, seed + 5000 + i * 300);
 		}
-		line(wind, center.add(corners[2]), center.add(corners[0]), 8, 0.13f * formed, time * 6.0f, seed + 6500);
+		line(wind, center.add(corners[2]), center.add(corners[0]), 10, 0.08f * size * formed, time * 6.0f, seed + 6500);
 		wind.mixed();
 
 		drawTail(wind, center.add(corners[2]), x, flat, size * formed, age, kite.isYanked(), seed + 7000);
 		drawString(wind, hand, center, time, formed, seed + 8000);
 	}
 
-	private static void line(WindStrands wind, Vec3 from, Vec3 to, int dashes, float width, float flow, int seed) {
-		wind.alpha(1.0f).strand(share -> from.lerp(to, share), 0.0f, 1.0f, dashes, width, flow, seed);
+	private static void line(WindPuffs wind, Vec3 from, Vec3 to, int puffs, float width, float flow, int seed) {
+		wind.alpha(1.0f).strand(share -> from.lerp(to, share), 0.0f, 1.0f, puffs, width, flow, seed);
 	}
 
 	/** Hangs down, waves, and flies up while the kite is yanked down. */
-	private static void drawTail(WindStrands wind, Vec3 start, Vec3 x, Vec3 flat, float size, float age, boolean yanked, int seed) {
+	private static void drawTail(WindPuffs wind, Vec3 start, Vec3 x, Vec3 flat, float size, float age, boolean yanked, int seed) {
 		Vec3 side = x.normalize();
-		WindStrands.Path path = share -> start.add(0.0, (yanked ? 2.6 : -1.7) * share * size, 0.0).add(flat.scale(0.9 * share * share * size))
+		WindPuffs.Path path = share -> start.add(0.0, (yanked ? 2.6 : -1.7) * share * size, 0.0).add(flat.scale(0.9 * share * share * size))
 				.add(side.scale(0.34 * size * share * Mth.sin(share * 7.5f - age * 0.32f)));
-		wind.alpha(1.0f).strand(path, 0.0f, 1.0f, 12, 0.08f * size, age * 0.4f, seed);
+		wind.alpha(1.0f).strand(path, 0.0f, 1.0f, 16, 0.085f * size, age * 0.3f, seed);
 		for (int bow = 1; bow <= BOWS; bow++) {
 			Vec3 knot = path.at(bow / (float) BOWS);
 			float flutter = 0.09f * Mth.sin(age * 0.7f + bow);
 			for (int way = -1; way <= 1; way += 2) {
-				wind.dash(knot, knot.add(side.scale(way * 0.24 * size)).add(0.0, 0.1 * size + way * flutter, 0.0), 0.19f * size, seed + 100 + bow * 2 + way);
+				Vec3 end = knot.add(side.scale(way * 0.24 * size)).add(0.0, 0.1 * size + way * flutter, 0.0);
+				wind.puff(end, 0.13f * size, seed + 100 + bow * 2 + way);
 			}
 		}
 	}
 
-	private static void drawString(WindStrands wind, Vec3 hand, Vec3 kite, float time, float formed, int seed) {
+	private static void drawString(WindPuffs wind, Vec3 hand, Vec3 kite, float time, float formed, int seed) {
 		double length = hand.distanceTo(kite);
-		int dashes = Mth.clamp((int) (length * 2.6), 8, 60);
+		int puffs = Mth.clamp((int) (length * 3.2), 8, 70);
 		for (int twist = 0; twist < 2; twist++) {
 			float phase = twist * Mth.PI;
 			wind.alpha(1.0f - 0.35f * twist).strand(share -> {
 				float middle = Mth.sin(share * Mth.PI);
 				float angle = phase + share * (float) length * 1.6f - time * 6.0f;
 				return hand.lerp(kite, share).add(0.06 * middle * Mth.cos(angle), 0.06 * middle * Mth.sin(angle) - 0.05 * length * middle, 0.06 * middle * Mth.sin(angle));
-			}, 0.0f, formed, dashes, 0.06f, time * 16.0f, seed + 700 * twist);
+			}, 0.0f, formed, puffs, 0.055f, time * 14.0f, seed + 700 * twist);
 		}
 	}
 }

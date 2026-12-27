@@ -427,6 +427,20 @@ def slipstream_icon():
         paint_tone(image, inside, np.full((16, 16), float(tone)), 255)
     return image
 
+def whirlball_icon():
+    """A ball of whirling air, hovering above its own draft."""
+    x, y = grid(16, 16)
+    r = np.hypot(x - 8, y - 6.9)
+    angle = np.arctan2(y - 6.9, x - 8)
+    image = blank(16, 16)
+    # Two arms that wind outward, bright on darker air.
+    arm = np.sin(2 * angle - r * 1.25 + 0.6)
+    paint_tone(image, r < 5.4, np.where(arm > 0.1, 6.0, 3.0), 255)
+    for half, row, tone in ((4.6, 13, 5), (2.4, 14, 4)):
+        paint_tone(image, (np.abs(x - 8) < half) & (np.floor(y) == row), np.full((16, 16), float(tone)), 255)
+    return image
+
+
 def pixel_icon(rows):
     """Turns a map of ramp tones into a sprite."""
     lines = rows.split()
@@ -766,6 +780,7 @@ def wind_sprites():
         "ability/homewind": [homewind_icon()],
         "ability/kite": [kite_icon()],
         "ability/slipstream": [slipstream_icon()],
+        "ability/whirlball": [whirlball_icon()],
     }
     RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
     return sprites
@@ -814,7 +829,7 @@ def preview(sprites, out, scale=5, element=""):
         water[:9] = 0
         canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
         put(f"hud/{element}orb_glass", 6, 5)
-        icons = ["homewind", "kite", "slipstream"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles"]
+        icons = ["homewind", "kite", "slipstream", "whirlball"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)

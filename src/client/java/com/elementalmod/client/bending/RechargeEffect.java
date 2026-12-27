@@ -6,7 +6,7 @@ import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.render.WaterBlobs;
 import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WindFlecks;
-import com.elementalmod.client.render.WindStrands;
+import com.elementalmod.client.render.WindPuffs;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
@@ -149,8 +149,8 @@ public final class RechargeEffect {
 			ball = hand.position;
 			float size = hand.scale * Mth.lerp(grown, 0.17f, 0.62f) * formed;
 			Vec3 toCamera = client.gameRenderer.getMainCamera().getPosition().subtract(ball);
-			HomewindEffect.drawWheel(WindStrands.at(buffers, ball), ball, toCamera, size, time, 77);
-			buffers.endBatch(WindStrands.RENDER_TYPE);
+			HomewindEffect.drawWheel(WindPuffs.at(buffers, ball), ball, toCamera, size, time, 77);
+			buffers.endBatch(WindPuffs.RENDER_TYPE);
 			return;
 		}
 		WaterBlobs water = WaterBlobs.at(buffers, hand.position);

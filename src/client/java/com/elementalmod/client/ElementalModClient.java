@@ -13,6 +13,7 @@ import com.elementalmod.client.bending.TentaclesEffect;
 import com.elementalmod.client.bending.UndertowEffect;
 import com.elementalmod.client.bending.WaterPrisonEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
+import com.elementalmod.client.bending.WhirlballEffect;
 import com.elementalmod.client.render.VineGrabRenderer;
 import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WaterShotRenderer;
@@ -25,6 +26,7 @@ import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
+import com.elementalmod.entity.WhirlballEntity;
 import com.elementalmod.network.BendingMotionPayload;
 import com.elementalmod.network.BendingSyncPayload;
 import com.elementalmod.registry.ModEntities;
@@ -70,6 +72,7 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.HOMEWIND, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.KITE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SLIPSTREAM, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WHIRLBALL, NoopRenderer::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(BendingSyncPayload.TYPE,
 				(payload, context) -> {
@@ -98,6 +101,7 @@ public class ElementalModClient implements ClientModInitializer {
 			HomewindEffect.reset();
 			KiteEffect.reset();
 			SlipstreamEffect.reset();
+			WhirlballEffect.reset();
 			WindFlecks.reset();
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
@@ -113,6 +117,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(HomewindEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(KiteEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SlipstreamEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WhirlballEffect::tick);
 		// After the effects, whose arms of water the body follows.
 		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);
@@ -135,6 +140,8 @@ public class ElementalModClient implements ClientModInitializer {
 				HomewindEffect.onRemoved(wheel);
 			} else if (entity instanceof KiteEntity kite) {
 				KiteEffect.onRemoved(kite);
+			} else if (entity instanceof WhirlballEntity ball) {
+				WhirlballEffect.onRemoved(ball);
 			}
 		});
 		// After water blocks, so the stream shows in front of the lake it comes from.
@@ -147,6 +154,7 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(SlipstreamEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(KiteEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HomewindEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhirlballEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindFlecks::render);
 	}
 }

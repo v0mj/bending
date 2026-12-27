@@ -87,6 +87,18 @@
     "subtitle": "subtitles.elementalmod.slipstream_ride",
     "sounds": [{ "name": "minecraft:entity.breeze.idle_air", "type": "event" }]
   },
+  "whirlball_start": {
+    "subtitle": "subtitles.elementalmod.whirlball_start",
+    "sounds": [{ "name": "minecraft:entity.breeze.jump", "type": "event" }]
+  },
+  "whirlball_ride": {
+    "subtitle": "subtitles.elementalmod.whirlball_ride",
+    "sounds": [{ "name": "minecraft:entity.breeze.whirl", "type": "event" }]
+  },
+  "whirlball_end": {
+    "subtitle": "subtitles.elementalmod.whirlball_end",
+    "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event" }]
+  },
   "level_up": {
     "subtitle": "subtitles.elementalmod.level_up",
     "sounds": [{ "name": "minecraft:entity.player.levelup", "type": "event" }]

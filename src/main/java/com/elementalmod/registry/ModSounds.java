@@ -30,6 +30,9 @@ public final class ModSounds {
 	public static final SoundEvent KITE_LAND = register("kite_land");
 	public static final SoundEvent SLIPSTREAM_OPEN = register("slipstream_open");
 	public static final SoundEvent SLIPSTREAM_RIDE = register("slipstream_ride");
+	public static final SoundEvent WHIRLBALL_START = register("whirlball_start");
+	public static final SoundEvent WHIRLBALL_RIDE = register("whirlball_ride");
+	public static final SoundEvent WHIRLBALL_END = register("whirlball_end");
 	public static final SoundEvent LEVEL_UP = register("level_up");
 	public static final SoundEvent SKILL_LEARN = register("skill_learn");
 

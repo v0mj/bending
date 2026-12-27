@@ -34,6 +34,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `surf_stance` | 40 | Riding a wave. The body is already turned 55 degrees to the left of the ride by the game, so the ride goes to the right and ahead of the body. Bent knees, feet wide along the ride (to the right and left), arms balancing. Aim 0 |
 | `kite_stance` | 48 | Flying somebody like a kite: one foot ahead, leaning back, right hand high beside the head on the string, left hand reeling at the chest. Aim 0.4 |
 | `stream_stance` | 36 | Carried by a river of air: chest far ahead, arms and legs trailing behind. Aim 0 |
+| `whirlball_stance` | 40 | Cross-legged on top of a ball of air, both hands low beside it to keep it whirling. The game leans the whole body. Aim 0 |
 
 ## Moves
 
@@ -53,3 +54,4 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `kite` | 18 | 0-3 scoops low, by tick 7 the right hand is up on the string. Ends in `kite_stance`. Aim 0.4 |
 | `kite_yank` | 24 | Starts in `kite_stance`. By tick 3.5 the whole weight has dropped onto the string, held until 12. Aim 0.2 |
 | `slipstream` | 9 | Both arms draw the air from the left hip out to where it goes by tick 3, then the ride begins in `stream_stance`. Aim 0.8 |
+| `whirlball` | 18 | 0-3 gathers the air low between the hands, 3-7.5 hops up with the legs tucked in, by 11.5 lands cross-legged and sinks in. Ends in `whirlball_stance`. Aim 0 |

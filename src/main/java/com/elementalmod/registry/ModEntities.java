@@ -4,12 +4,14 @@ import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.SlipstreamEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
+import com.elementalmod.entity.WhirlballEntity;
 import com.elementalmod.entity.WindEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -54,14 +56,12 @@ public final class ModEntities {
 	public static final EntityType<WaterSurfEntity> WATER_SURF = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("water_surf"),
-			EntityType.Builder.<WaterSurfEntity>of(WaterSurfEntity::new, MobCategory.MISC)
-					.sized(0.7f, 1.9f)
-					.clientTrackingRange(8)
-					.updateInterval(1)
-					.fireImmune()
-					.noSummon()
-					.noSave()
-					.build());
+			ride(WaterSurfEntity::new));
+
+	public static final EntityType<WhirlballEntity> WHIRLBALL = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("whirlball"),
+			ride(WhirlballEntity::new));
 
 	public static final EntityType<OctopusEntity> OCTOPUS = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
@@ -92,6 +92,18 @@ public final class ModEntities {
 	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerWind("slipstream", SlipstreamEntity::new);
 
 	private ModEntities() {
+	}
+
+	/** As large as the player on it. */
+	private static <T extends RideEntity> EntityType<T> ride(EntityType.EntityFactory<T> factory) {
+		return EntityType.Builder.of(factory, MobCategory.MISC)
+				.sized(0.7f, 1.9f)
+				.clientTrackingRange(8)
+				.updateInterval(1)
+				.fireImmune()
+				.noSummon()
+				.noSave()
+				.build();
 	}
 
 	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory) {

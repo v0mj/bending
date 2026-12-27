@@ -101,7 +101,12 @@ public final class BendingManager {
 
 	/** Takes water for keeping a move going. This is no practice, or waiting would earn levels. */
 	public static boolean payUpkeep(ServerPlayer player, int water, Skill halvedBy) {
-		return pay(player, Element.WATER, water, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
+		return payUpkeep(player, Element.WATER, water, halvedBy);
+	}
+
+	/** The same for a move of any element. */
+	public static boolean payUpkeep(ServerPlayer player, Element element, int amount, Skill halvedBy) {
+		return pay(player, element, amount, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
 	}
 
 	private static boolean pay(ServerPlayer player, Element element, int amount, float share, int practice) {
