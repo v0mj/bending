@@ -48,8 +48,9 @@ public final class BendingMode {
 	private static int heldSlot;
 	/** The held move could not start yet, because of its cooldown or too little water. */
 	private static boolean waiting;
-	/** Whether the attack button is really down. The game itself is told that it is not. */
+	/** Whether the mouse buttons are really down. The game itself is told that they are not. */
 	private static boolean attackDown;
+	private static boolean useDown;
 
 	private BendingMode() {
 	}
@@ -85,6 +86,7 @@ public final class BendingMode {
 		Arrays.fill(selected, 0);
 		heldKey = null;
 		attackDown = false;
+		useDown = false;
 	}
 
 	/** Runs before the game handles its own keys, so presses used here are gone by then. */
@@ -151,16 +153,21 @@ public final class BendingMode {
 
 		// Holding a button must not mine, attack or use an item either.
 		attackDown = client.options.keyAttack.isDown();
+		useDown = client.options.keyUse.isDown();
 		client.options.keyAttack.setDown(false);
 		client.options.keyUse.setDown(false);
 	}
 
-	/** Runs after the game has handled its keys. Remembers the attack button for the next tick. */
+	/** Runs after the game has handled its keys. Remembers the buttons for the next tick, so they can hold a move. */
 	public static void endTick(Minecraft client) {
 		if (attackDown && client.screen == null) {
 			client.options.keyAttack.setDown(true);
 		}
+		if (useDown && client.screen == null) {
+			client.options.keyUse.setDown(true);
+		}
 		attackDown = false;
+		useDown = false;
 	}
 
 	/** Picks another move with the wheel. Returns whether bending used the scroll. */

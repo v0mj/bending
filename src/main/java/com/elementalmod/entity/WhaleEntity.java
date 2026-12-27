@@ -1,6 +1,8 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Targeting;
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.nbt.CompoundTag;
@@ -10,6 +12,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,26 +26,35 @@ import org.joml.Vector3f;
 /**
  * A whale of water that leaps out of the ground, over the player and onto a place. Its way is a curve that
  * only depends on the time, so the server and every client move it by themselves. Its body follows the head
- * along the same curve. The caster can climb on its back while it flies.
+ * along the same curve. While the key is held it grows below the ground. The caster can climb on its back
+ * while it flies.
  */
 public class WhaleEntity extends Entity {
-	/** When the head breaks out of the ground, and how long it then flies. */
+	/** When the head breaks out of the ground after a tap, and how soon after a key that was held longer. */
 	public static final int EMERGE_TICKS = 14;
-	public static final int FLIGHT_TICKS = 34;
-	public static final int LAND_TICKS = EMERGE_TICKS + FLIGHT_TICKS;
-	public static final double LENGTH = 9.0;
+	private static final int LAUNCH_TICKS = 4;
+	/** How long it then flies. A grown one flies further. */
+	private static final int FLIGHT_TICKS = 34;
+	private static final int FLIGHT_TICKS_FULL = 42;
+	private static final double LENGTH = 9.0;
+	/** How many times as large it is when it is fully grown. */
+	private static final float SCALE_FULL = 1.7f;
 	/** Who rides sits this far behind the head, this far outside of the middle of the body, and sinks in this much. */
 	private static final double SEAT_BEHIND = 3.2;
 	private static final double SEAT_HEIGHT = 1.55;
 	private static final double SEAT_DEPTH = 0.4;
 
 	private static final double RADIUS = 6.0;
+	private static final double RADIUS_FULL = 9.5;
 	private static final float DAMAGE = 16.0f;
+	private static final float DAMAGE_FULL = 24.0f;
 	private static final float DAMAGE_PLAYER = 9.0f;
+	private static final float DAMAGE_FULL_PLAYER = 13.0f;
 	/** What is left of the damage at the edge. */
 	private static final float EDGE_SHARE = 0.5f;
-	/** From here on it is too late to climb on. */
-	private static final int LAST_BOARDING = LAND_TICKS - 8;
+	/** So long before the landing it is too late to climb on. */
+	private static final int LAST_BOARDING = 8;
+	private static final int STILL_HELD = -1;
 
 	private static final EntityDataAccessor<Vector3f> START =
 			SynchedEntityData.defineId(WhaleEntity.class, EntityDataSerializers.VECTOR3);
@@ -50,6 +62,14 @@ public class WhaleEntity extends Entity {
 			SynchedEntityData.defineId(WhaleEntity.class, EntityDataSerializers.VECTOR3);
 	private static final EntityDataAccessor<Float> PEAK =
 			SynchedEntityData.defineId(WhaleEntity.class, EntityDataSerializers.FLOAT);
+	/** From 0 for a tap to 1 for a whale that was held until it was fully grown. */
+	private static final EntityDataAccessor<Float> SIZE =
+			SynchedEntityData.defineId(WhaleEntity.class, EntityDataSerializers.FLOAT);
+	/** The tick at which it breaks out, or STILL_HELD. */
+	private static final EntityDataAccessor<Integer> EMERGE =
+			SynchedEntityData.defineId(WhaleEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> OWNER =
+			SynchedEntityData.defineId(WhaleEntity.class, EntityDataSerializers.INT);
 
 	@Nullable
 	private ServerPlayer owner;
@@ -58,6 +78,8 @@ public class WhaleEntity extends Entity {
 	private LivingEntity target;
 	/** The last place on its back that had room for the rider. */
 	private Vec3 lastRoom = Vec3.ZERO;
+	private float shownSize;
+	private float oldSize;
 
 	public WhaleEntity(EntityType<? extends WhaleEntity> type, Level level) {
 		super(type, level);
@@ -65,26 +87,72 @@ public class WhaleEntity extends Entity {
 		setNoGravity(true);
 	}
 
-	public WhaleEntity(Level level, ServerPlayer owner, @Nullable LivingEntity target, Vec3 start, Vec3 end, double peak) {
-		this(ModEntities.WHALE, level);
+	public WhaleEntity(ServerPlayer owner, Vec3 start) {
+		this(ModEntities.WHALE, owner.level());
 		this.owner = owner;
-		this.target = target;
+		entityData.set(OWNER, owner.getId());
 		entityData.set(START, start.toVector3f());
+		entityData.set(END, start.toVector3f());
+		setPos(start);
+	}
+
+	public void grow(float size) {
+		entityData.set(SIZE, size);
+	}
+
+	/** The key was let go. It breaks out soon and leaps to a place, or onto whoever it is meant for. */
+	public void launch(@Nullable LivingEntity target, Vec3 end, double peak) {
+		this.target = target;
 		entityData.set(END, end.toVector3f());
 		entityData.set(PEAK, (float) peak);
-		setPos(start);
+		entityData.set(EMERGE, Math.max(EMERGE_TICKS, tickCount + LAUNCH_TICKS));
+	}
+
+	public boolean isHeld() {
+		return entityData.get(EMERGE) == STILL_HELD;
+	}
+
+	public boolean isOwnedBy(Entity entity) {
+		return entityData.get(OWNER) == entity.getId();
+	}
+
+	/** When the head breaks out. While the key is held, that is always still ahead. */
+	public int emergeTick() {
+		return isHeld() ? tickCount + EMERGE_TICKS : entityData.get(EMERGE);
+	}
+
+	public int landTick() {
+		return emergeTick() + flightTicks();
+	}
+
+	private int flightTicks() {
+		return Mth.lerpInt(entityData.get(SIZE), FLIGHT_TICKS, FLIGHT_TICKS_FULL);
+	}
+
+	/** How many times as large it is as one that was only tapped. */
+	public float scale() {
+		return Mth.lerp(entityData.get(SIZE), 1.0f, SCALE_FULL);
+	}
+
+	/** The same, but smooth while it grows. */
+	public float scale(float partialTick) {
+		return Mth.lerp(Mth.lerp(partialTick, oldSize, shownSize), 1.0f, SCALE_FULL);
+	}
+
+	public double length() {
+		return LENGTH * scale();
 	}
 
 	/** The whale a player has called and that has not landed yet, or null. */
 	@Nullable
 	public static WhaleEntity of(ServerPlayer player) {
-		return player.level().getEntitiesOfClass(WhaleEntity.class, player.getBoundingBox().inflate(48.0),
-				whale -> whale.owner == player && whale.tickCount < LAND_TICKS).stream().findFirst().orElse(null);
+		return player.level().getEntitiesOfClass(WhaleEntity.class, player.getBoundingBox().inflate(80.0),
+				whale -> whale.owner == player && whale.tickCount < whale.landTick()).stream().findFirst().orElse(null);
 	}
 
 	/** Lets the player climb on, if it has broken out and there is still time. */
 	public void board(ServerPlayer player) {
-		if (tickCount >= EMERGE_TICKS && tickCount <= LAST_BOARDING && !isVehicle()) {
+		if (tickCount >= emergeTick() && tickCount <= landTick() - LAST_BOARDING && !isVehicle()) {
 			lastRoom = player.position();
 			player.startRiding(this, true);
 		}
@@ -100,49 +168,57 @@ public class WhaleEntity extends Entity {
 
 	/** Where the middle of the body is at a time, so many blocks behind the head. Before and after the leap it is below the ground. */
 	public Vec3 spine(double behind, double tick) {
-		double share = (tick - behind / speed() - EMERGE_TICKS) / FLIGHT_TICKS;
+		double share = (tick - behind / speed() - emergeTick()) / flightTicks();
 		return start().lerp(end(), share).add(0.0, 4.0 * entityData.get(PEAK) * share * (1.0 - share), 0.0);
 	}
 
 	/** On its back, which tilts with the body. */
 	private Vec3 seat() {
-		Vec3 ahead = spine(SEAT_BEHIND - 0.2, tickCount).subtract(spine(SEAT_BEHIND + 0.2, tickCount)).normalize();
+		double behind = SEAT_BEHIND * scale();
+		Vec3 ahead = spine(behind - 0.2, tickCount).subtract(spine(behind + 0.2, tickCount)).normalize();
 		Vec3 level = end().subtract(start()).multiply(1.0, 0.0, 1.0).normalize();
 		Vec3 up = new Vec3(-level.z, 0.0, level.x).cross(ahead);
-		return spine(SEAT_BEHIND, tickCount).add(up.scale(SEAT_HEIGHT)).subtract(0.0, SEAT_DEPTH, 0.0);
+		return spine(behind, tickCount).add(up.scale(SEAT_HEIGHT * scale())).subtract(0.0, SEAT_DEPTH, 0.0);
 	}
 
 	/** Blocks per tick, on average over the leap. */
 	private double speed() {
 		double wide = start().distanceTo(end());
 		double high = 2.0 * entityData.get(PEAK);
-		return Math.max(0.35, Math.sqrt(wide * wide + high * high) * 1.05 / FLIGHT_TICKS);
+		return Math.max(0.35, Math.sqrt(wide * wide + high * high) * 1.05 / flightTicks());
 	}
 
 	/** When the tail has gone into the ground too. */
 	public int endTicks() {
-		return LAND_TICKS + (int) Math.ceil(LENGTH / speed()) + 4;
+		return landTick() + (int) Math.ceil(length() / speed()) + 4;
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide && tickCount <= EMERGE_TICKS && target != null && target.isAlive() && target.onGround()) {
+		oldSize = shownSize;
+		shownSize = entityData.get(SIZE);
+		if (!level().isClientSide && isHeld() && (owner == null || !BendingManager.isHolding(owner, Abilities.WHALE))) {
+			// The player died or left before letting go.
+			discard();
+			return;
+		}
+		if (!level().isClientSide && tickCount <= emergeTick() && target != null && target.isAlive() && target.onGround()) {
 			entityData.set(END, target.position().toVector3f());
 		}
-		setPos(seat());
+		setPos(tickCount < emergeTick() ? start() : seat());
 		if (level().isClientSide) {
 			return;
 		}
-		if (tickCount == EMERGE_TICKS) {
-			play(ModSounds.WHALE_RISE, start(), 1.5f, 0.7f);
-			play(ModSounds.WHALE_SONG, start(), 2.0f, 1.0f);
-		} else if (tickCount == LAND_TICKS) {
+		if (tickCount == emergeTick()) {
+			play(ModSounds.WHALE_RISE, start(), 1.5f, 0.7f / Mth.sqrt(scale()));
+			play(ModSounds.WHALE_SONG, start(), 2.0f, 1.0f / Mth.sqrt(scale()));
+		} else if (tickCount == landTick()) {
 			land();
 		}
 		if (getFirstPassenger() instanceof ServerPlayer rider) {
 			AABB room = rider.getDimensions(rider.getPose()).makeBoundingBox(position()).deflate(0.05);
-			if (tickCount > LAND_TICKS + 1 || !level().noCollision(rider, room)) {
+			if (tickCount > landTick() + 1 || !level().noCollision(rider, room)) {
 				ejectPassengers();
 			} else {
 				lastRoom = position();
@@ -159,12 +235,16 @@ public class WhaleEntity extends Entity {
 		if (owner == null) {
 			return;
 		}
-		for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, new AABB(place, place).inflate(RADIUS),
-				other -> other.position().distanceTo(place) < RADIUS && Targeting.canHurt(owner, other))) {
+		float size = entityData.get(SIZE);
+		double radius = Mth.lerp(size, RADIUS, RADIUS_FULL);
+		float damage = Mth.lerp(size, DAMAGE, DAMAGE_FULL);
+		float damagePlayer = Mth.lerp(size, DAMAGE_PLAYER, DAMAGE_FULL_PLAYER);
+		for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, new AABB(place, place).inflate(radius),
+				other -> other.position().distanceTo(place) < radius && Targeting.canHurt(owner, other))) {
 			Vec3 out = other.position().subtract(place).multiply(1.0, 0.0, 1.0);
-			float share = 1.0f - (1.0f - EDGE_SHARE) * (float) (out.length() / RADIUS);
+			float share = 1.0f - (1.0f - EDGE_SHARE) * (float) (out.length() / radius);
 			other.clearFire();
-			other.hurt(damageSources().thrown(this, owner), share * (other instanceof Player ? DAMAGE_PLAYER : DAMAGE));
+			other.hurt(damageSources().thrown(this, owner), share * (other instanceof Player ? damagePlayer : damage));
 			if (!Targeting.isHeld(other)) {
 				Vec3 away = out.length() < 0.05 ? Vec3.ZERO : out.normalize().scale(0.55);
 				other.setDeltaMovement(away.x, 0.65, away.z);
@@ -205,7 +285,7 @@ public class WhaleEntity extends Entity {
 
 	@Override
 	public AABB getBoundingBoxForCulling() {
-		return getBoundingBox().inflate(LENGTH);
+		return getBoundingBox().inflate(LENGTH * SCALE_FULL);
 	}
 
 	@Override
@@ -218,6 +298,9 @@ public class WhaleEntity extends Entity {
 		builder.define(START, new Vector3f());
 		builder.define(END, new Vector3f());
 		builder.define(PEAK, 1.0f);
+		builder.define(SIZE, 0.0f);
+		builder.define(EMERGE, STILL_HELD);
+		builder.define(OWNER, -1);
 	}
 
 	@Override

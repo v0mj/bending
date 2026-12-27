@@ -28,11 +28,28 @@ public abstract class ChargedAbility extends Ability {
 		return chargeTicks;
 	}
 
+	/** Whether it grows as a ball in the hand. Other moves already show in the world while they grow. */
+	public boolean growsInHand() {
+		return true;
+	}
+
+	/** Runs on the server when the key goes down. Returns false if nothing can happen, which then costs nothing. */
+	public boolean begin(ServerPlayer player) {
+		return true;
+	}
+
+	/** Runs on the server every tick until the key is let go, also when it is fully grown. */
+	public void whileHeld(ServerPlayer player, float charge) {
+	}
+
 	/** Runs on the server only. The charge goes from 0 for a tap to 1 for fully grown. */
 	public abstract void release(ServerPlayer player, float charge);
 
 	@Override
 	public final boolean cast(ServerPlayer player) {
+		if (!begin(player)) {
+			return false;
+		}
 		release(player, 0.0f);
 		return true;
 	}

@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 /**
  * Moves the bodies of benders. Lasting stances and short movements lie on top of each other as layers and
@@ -100,8 +101,19 @@ public final class BendingAnimations {
 			case DEAD_AIR_PLANT -> "dead_air_plant";
 		};
 		if (clip != null) {
-			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL));
+			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL,
+					pauses(player, motion)));
 		}
+	}
+
+	/** At which ticks a movement stands still, because the move it belongs to grows or takes longer. */
+	private static IntPredicate pauses(Player player, BendingMotion motion) {
+		return switch (motion) {
+			case TIDAL_WALL -> age -> age == 16 && TidalWallEffect.isGrowing(player);
+			// Low while the whale grows, and with the arms up until it is about to land.
+			case WHALE -> age -> age == 12 && WhaleEffect.isGrowing(player) || age == 38 && WhaleEffect.ticksToLanding(player) > 10;
+			default -> age -> false;
+		};
 	}
 
 	/** The arm on the target's side whips out together with the arm of water. */
@@ -109,7 +121,7 @@ public final class BendingAnimations {
 		if (owner instanceof Player player) {
 			float direction = Mth.wrapDegrees((float) (Mth.atan2(-toTarget.x, toTarget.z) * Mth.RAD_TO_DEG) - player.getYRot());
 			BENDERS.computeIfAbsent(player, Bender::new)
-					.start(new Playing(BendingClip.get("lash"), true, direction < 0.0f, Math.abs(direction) * Mth.DEG_TO_RAD, false));
+					.start(new Playing(BendingClip.get("lash"), true, direction < 0.0f, Math.abs(direction) * Mth.DEG_TO_RAD, false, age -> false));
 		}
 	}
 
@@ -346,21 +358,27 @@ public final class BendingAnimations {
 		private final float direction;
 		/** The player sits on a ball of air and goes on sitting. */
 		private final boolean onlyArms;
+		private final IntPredicate pauses;
+		private boolean paused;
 		private int age;
 		private float left = 1.0f;
 		private float oldLeft = 1.0f;
 		private boolean replaced;
 
-		private Playing(BendingClip clip, boolean sided, boolean mirrored, float direction, boolean onlyArms) {
+		private Playing(BendingClip clip, boolean sided, boolean mirrored, float direction, boolean onlyArms, IntPredicate pauses) {
 			this.clip = clip;
 			this.sided = sided;
 			this.mirrored = mirrored;
 			this.direction = direction;
 			this.onlyArms = onlyArms;
+			this.pauses = pauses;
 		}
 
 		private boolean tick() {
-			age++;
+			if (!paused) {
+				age++;
+			}
+			paused = pauses.test(age);
 			oldLeft = left;
 			if (replaced) {
 				left = Math.max(0.0f, left - REPLACED_FADE);
@@ -369,7 +387,7 @@ public final class BendingAnimations {
 		}
 
 		private void addTo(PlayerPose sample, float partialTick) {
-			float ticks = age + partialTick;
+			float ticks = paused ? age : age + partialTick;
 			PlayerPose pose = onlyArms ? clip.pose(ticks).onlyArms() : clip.pose(ticks);
 			if (direction != 0.0f) {
 				pose.rotation[PlayerPose.RIGHT_ARM].premul(new Quaternionf().rotationY(direction));

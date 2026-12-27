@@ -22,7 +22,7 @@ Animation, particles, sound and damage all use these numbers. Then set water cos
 1. Subclass `Ability` in `src/main/java/com/elementalmod/ability/water/`. Pass id, water cost and cooldown ticks to the constructor.
 2. Register it in `Abilities`.
 3. `cast(ServerPlayer)` runs on the server only. `BendingManager.tryCast` has already checked water, cooldown and that the player is alive, and it spends the water afterwards if `cast` returns true. Return false when there is no valid target, and tell the player why in the action bar.
-   For a move that grows while its key is held, subclass `ChargedAbility` and write `release(player, charge)` instead. `WaterShotAbility` is the example. The keys, the water and the ball in the hand then work by themselves.
+   For a move that grows while its key is held, subclass `ChargedAbility` and write `release(player, charge)` instead. `WaterShotAbility` is the example. The keys, the water and the ball in the hand then work by themselves. If the thing already shows in the world while it grows, return false from `growsInHand`, make it in `begin` and grow it in `whileHeld`, like `TidalWallAbility`.
 4. Things that fly or last become entities: class in `entity/`, registered in `ModEntities`, renderer registered in `ElementalModClient`. Use `noSave()` for short-lived ones.
 5. To move a target, set its velocity every tick on the server, and set `hurtMarked` for players. `VineGrabEntity` is the example.
 6. Never trust the client for hits, aim targets or damage.

@@ -1581,8 +1581,89 @@ public class SmokeTest implements ClientModInitializer {
 			check(client.player.getVehicle() == null, "the ride should end with the landing");
 			check(client.player.getZ() > 45.0, "the whale should have carried the player ahead, they are at " + client.player.position());
 			onServer(() -> check(lost[0] == 0.0f, "the ride must not hurt, the player lost " + lost[0]));
+		});
+		testHeldWater(later + 306);
+	}
+
+	/** The wall and the whale again, grown to full size by holding their keys. */
+	private void testHeldWater(int start) {
+		InputConstants.Key eight = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_8);
+		InputConstants.Key nine = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_9);
+		at(start, () -> {
+			watchFrom(new Vec3(103.0, FLOOR_Y + 3.5, 45.0), 90.0f, 4.0f);
+			onServer(() -> placeHunter(52.0));
+		});
+		at(start + 6, () -> hold(eight, true));
+		for (int tick = 3; tick <= 48; tick += 9) {
+			String name = "xe_held_wall_%02d".formatted(tick);
+			at(start + 7 + tick, () -> screenshot(name));
+		}
+		at(start + 56, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 58, () -> screenshot("xe_held_wall_behind"));
+		at(start + 59, () -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				TidalWallEntity wall = TidalWallEntity.of(player());
+				check(wall != null && wall.size(1.0f) == 1.0f, "a held wall should be fully grown");
+				int water = BendingManager.get(player()).water();
+				check(water >= 20 && water <= 30, "a full wall should cost about 80 water, left are " + water);
+			});
+		});
+		at(start + 61, () -> screenshot("xe_held_wall_own_eyes"));
+		at(start + 62, () -> hold(eight, false));
+		at(start + 63, () -> watchFrom(new Vec3(110.0, FLOOR_Y + 4.5, 54.0), 90.0f, 6.0f));
+		at(start + 66, () -> key(GLFW.GLFW_KEY_8));
+		for (int tick = 4; tick <= 34; tick += 6) {
+			String name = "xe_held_wall_roll_%02d".formatted(tick);
+			at(start + 67 + tick, () -> screenshot(name));
+		}
+		at(start + 106, () -> onServer(() -> {
+			check(Math.abs(hunter.getHealth() - 48.0f) < 0.5f, "a full wall should deal 12 damage, health is " + hunter.getHealth());
+			check(hunter.getZ() > 62.0, "a full wall should carry the husk further, it is at " + hunter.position());
+			hunter.discard();
+			placeHunter(72.0);
+		}));
+
+		// The pool from close by, then the leap from far away.
+		at(start + 108, () -> watchFrom(new Vec3(98.0, FLOOR_Y + 4.0, 34.5), 90.0f, 22.0f));
+		at(start + 114, () -> hold(nine, true));
+		for (int tick = 6; tick <= 41; tick += 7) {
+			String name = "xf_held_whale_%02d".formatted(tick);
+			at(start + 115 + tick, () -> screenshot(name));
+		}
+		at(start + 158, () -> watchFrom(new Vec3(92.5, FLOOR_Y + 3.0, 46.0), 160.0f, 10.0f));
+		at(start + 160, () -> screenshot("xf_held_whale_front"));
+		at(start + 162, () -> {
+			watchFrom(new Vec3(118.0, FLOOR_Y + 5.0, 53.0), 90.0f, -4.0f);
+			hold(nine, false);
+		});
+		for (int tick = 4; tick <= 68; tick += 4) {
+			String name = "xf_held_whale_leap_%02d".formatted(tick);
+			at(start + 163 + tick, () -> screenshot(name));
+		}
+		at(start + 240, () -> {
+			onServer(() -> {
+				check(hunter.getHealth() < 40.0f, "a full whale should reach 32 blocks and deal more, health is " + hunter.getHealth());
+				check(player().serverLevel().getEntitiesOfClass(WhaleEntity.class, player().getBoundingBox().inflate(90)).isEmpty(), "the full whale should be gone");
+			});
 			finish();
 		});
+	}
+
+	/** A husk that stands still so far ahead, and the player with full water. */
+	private void placeHunter(double z) {
+		hunter = EntityType.HUSK.create(player().serverLevel());
+		hunter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0);
+		hunter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		hunter.setHealth(60.0f);
+		hunter.moveTo(90.5, FLOOR_Y, z, 180.0f, 0.0f);
+		player().serverLevel().addFreshEntity(hunter);
+		BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+		player().setHealth(player().getMaxHealth());
+		player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y, 40.0, 0.0f, 0.0f);
 	}
 
 	private void filmWind(Film film) {

@@ -40,23 +40,29 @@ import java.util.Set;
  * off, it rolls ahead over the ground and carries everyone with it. Server and clients each move it.
  */
 public class TidalWallEntity extends Entity {
-	public static final double HALF_WIDTH = 3.5;
-	public static final double HEIGHT = 3.2;
+	private static final double HALF_WIDTH = 3.5;
+	private static final double HALF_WIDTH_FULL = 6.5;
+	private static final double HEIGHT = 3.2;
+	private static final double HEIGHT_FULL = 5.6;
 	/** Until it has risen. Before that it cannot be sent off, so a double press does not waste it. */
 	public static final int RISE_TICKS = 8;
-	public static final int ROLL_TICKS = 20;
+	private static final int ROLL_TICKS = 20;
+	private static final int ROLL_TICKS_FULL = 32;
+	/** After it has stopped growing. */
 	private static final int STAND_TICKS = 160;
 	/** The owner may walk this far away from it. */
-	private static final double LEASH = 32.0;
+	private static final double LEASH = 40.0;
 
 	private static final float DAMAGE = 7.0f;
+	private static final float DAMAGE_FULL = 12.0f;
 	private static final float DAMAGE_PLAYER = 4.0f;
+	private static final float DAMAGE_FULL_PLAYER = 7.0f;
 	private static final double PUSH = 0.38;
 	/** How far before the wall it carries someone. Clients see mobs a few ticks late, so those have to be further ahead. */
 	private static final double CARRY_AHEAD = 1.0;
 	private static final double CARRY_MOB_AHEAD = 2.8;
 	/** Fast projectiles fly several blocks in a tick. */
-	private static final double PROJECTILE_SEARCH = HALF_WIDTH + 4.0;
+	private static final double PROJECTILE_SEARCH = 4.0;
 	private static final double HALF_THICKNESS = 0.6;
 	private static final double SLOWEST_SHOT = 0.3;
 	/** What it can roll up in one tick, and how far it looks down for the ground. */
@@ -70,9 +76,18 @@ public class TidalWallEntity extends Entity {
 	private static final EntityDataAccessor<Integer> OWNER =
 			SynchedEntityData.defineId(TidalWallEntity.class, EntityDataSerializers.INT);
 
+	/** From 0 for a tap to 1 for a wall that was held until it was fully grown. */
+	private static final EntityDataAccessor<Float> SIZE =
+			SynchedEntityData.defineId(TidalWallEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Boolean> HELD =
+			SynchedEntityData.defineId(TidalWallEntity.class, EntityDataSerializers.BOOLEAN);
+
 	@Nullable
 	private ServerPlayer owner;
 	private int rollTicks;
+	private int lastGrowth;
+	private float shownSize;
+	private float oldSize;
 	private final Set<Entity> swept = new HashSet<>();
 
 	public TidalWallEntity(EntityType<? extends TidalWallEntity> type, Level level) {
@@ -92,12 +107,46 @@ public class TidalWallEntity extends Entity {
 	/** The wall a player has raised, or null. */
 	@Nullable
 	public static TidalWallEntity of(ServerPlayer player) {
-		return player.level().getEntitiesOfClass(TidalWallEntity.class, player.getBoundingBox().inflate(LEASH + ROLL_TICKS),
+		return player.level().getEntitiesOfClass(TidalWallEntity.class, player.getBoundingBox().inflate(LEASH + ROLL_TICKS_FULL),
 				wall -> wall.owner == player && !wall.isRemoved()).stream().findFirst().orElse(null);
 	}
 
 	public boolean isOwnedBy(Entity entity) {
 		return entityData.get(OWNER) == entity.getId();
+	}
+
+	/** Grows it. The time it stands starts again. */
+	public void grow(float size) {
+		if (size > entityData.get(SIZE)) {
+			entityData.set(SIZE, size);
+			lastGrowth = tickCount;
+		}
+	}
+
+	/** The key was let go. */
+	public void letGo() {
+		entityData.set(HELD, false);
+	}
+
+	public boolean isHeld() {
+		return entityData.get(HELD);
+	}
+
+	public float size(float partialTick) {
+		return Mth.lerp(partialTick, oldSize, shownSize);
+	}
+
+	public static double halfWidth(float size) {
+		return Mth.lerp(size, HALF_WIDTH, HALF_WIDTH_FULL);
+	}
+
+	public static double height(float size) {
+		return Mth.lerp(size, HEIGHT, HEIGHT_FULL);
+	}
+
+	/** How long it rolls. */
+	public int rollLength() {
+		return Mth.lerpInt(entityData.get(SIZE), ROLL_TICKS, ROLL_TICKS_FULL);
 	}
 
 	public boolean isRolling() {
@@ -136,7 +185,10 @@ public class TidalWallEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		boolean goesOn = isRolling() ? advance() : tickCount < STAND_TICKS;
+		// What came from the server since the last tick is drawn smoothly in this one.
+		oldSize = shownSize;
+		shownSize = entityData.get(SIZE);
+		boolean goesOn = isRolling() ? advance() : tickCount - lastGrowth < STAND_TICKS;
 		if (level().isClientSide) {
 			return;
 		}
@@ -150,7 +202,7 @@ public class TidalWallEntity extends Entity {
 
 	/** One tick ahead over the ground. Returns false when it has run out or hits something it cannot roll up. */
 	private boolean advance() {
-		if (++rollTicks > ROLL_TICKS) {
+		if (++rollTicks > rollLength()) {
 			return false;
 		}
 		Vec3 next = position().add(ahead().scale(speed()));
@@ -174,7 +226,7 @@ public class TidalWallEntity extends Entity {
 	}
 
 	private void swallowShots() {
-		for (Projectile shot : level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(PROJECTILE_SEARCH), this::isForeign)) {
+		for (Projectile shot : level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(halfWidth(entityData.get(SIZE)) + PROJECTILE_SEARCH), this::isForeign)) {
 			Vec3 place = meets(shot);
 			if (place == null) {
 				continue;
@@ -230,7 +282,8 @@ public class TidalWallEntity extends Entity {
 		Vec3 from = place.subtract(position());
 		double beside = from.dot(side());
 		double far = ahead(place);
-		return Math.abs(beside) < HALF_WIDTH + 0.3 && from.y > -1.0 && from.y < HEIGHT && far < before && far > -behind;
+		float size = entityData.get(SIZE);
+		return Math.abs(beside) < halfWidth(size) + 0.3 && from.y > -1.0 && from.y < height(size) && far < before && far > -behind;
 	}
 
 	/** How far before the wall a place is, in blocks. Less than 0 is behind it. */
@@ -242,12 +295,14 @@ public class TidalWallEntity extends Entity {
 	/** Pushes them out while it stands, and takes them along while it rolls. */
 	private void meetEnemies() {
 		boolean rolling = isRolling();
-		for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(HALF_WIDTH + 2.0),
+		float size = entityData.get(SIZE);
+		for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(halfWidth(size) + 2.0),
 				other -> Targeting.canHurt(owner, other)
 						&& isInside(other.position(), !rolling ? 0.9 : swept.contains(other) ? CARRY_MOB_AHEAD + 1.0 : 1.5, rolling ? 0.9 : 0.5))) {
 			if (rolling && swept.add(other)) {
 				other.clearFire();
-				other.hurt(damageSources().thrown(this, owner), other instanceof Player ? DAMAGE_PLAYER : DAMAGE);
+				other.hurt(damageSources().thrown(this, owner), other instanceof Player
+						? Mth.lerp(size, DAMAGE_PLAYER, DAMAGE_FULL_PLAYER) : Mth.lerp(size, DAMAGE, DAMAGE_FULL));
 			}
 			if (other.getType().is(ConventionalEntityTypeTags.BOSSES) || Targeting.isHeld(other)) {
 				continue;
@@ -288,7 +343,7 @@ public class TidalWallEntity extends Entity {
 
 	@Override
 	public AABB getBoundingBoxForCulling() {
-		return getBoundingBox().inflate(HALF_WIDTH + 1.0);
+		return getBoundingBox().inflate(HALF_WIDTH_FULL + 1.0);
 	}
 
 	@Override
@@ -301,6 +356,8 @@ public class TidalWallEntity extends Entity {
 		builder.define(FACING, 0.0f);
 		builder.define(ROLLING, false);
 		builder.define(OWNER, -1);
+		builder.define(SIZE, 0.0f);
+		builder.define(HELD, true);
 	}
 
 	@Override

@@ -234,8 +234,13 @@ public final class BendingManager {
 		}
 
 		if (ability instanceof ChargedAbility charged) {
+			if (!charged.begin(player)) {
+				return false;
+			}
 			CHARGES.put(player.getUUID(), new Charge(charged, data.chargeTicksOf(charged)));
-			BendingMotion.CHARGE.play(player);
+			if (charged.growsInHand()) {
+				BendingMotion.CHARGE.play(player);
+			}
 			set(player, data.withWater(data.water() - cost).withPractice(ability.element(), ability.cost()));
 			return true;
 		}
@@ -261,10 +266,15 @@ public final class BendingManager {
 		startCooldown(player, charge.ability);
 	}
 
-	/** How far the held move has grown, 0 to 1, or BendingSyncPayload.NO_CHARGE. */
+	/** How far the move in the hand has grown, 0 to 1, or BendingSyncPayload.NO_CHARGE. */
 	public static float charge(ServerPlayer player) {
 		Charge charge = CHARGES.get(player.getUUID());
-		return charge == null ? BendingSyncPayload.NO_CHARGE : charge.level();
+		return charge == null || !charge.ability.growsInHand() ? BendingSyncPayload.NO_CHARGE : charge.level();
+	}
+
+	public static boolean isHolding(ServerPlayer player, Ability ability) {
+		Charge charge = CHARGES.get(player.getUUID());
+		return charge != null && charge.ability == ability;
 	}
 
 	/** One tick of growth, paid with water. Returns false when the player can no longer hold the move. */
@@ -279,6 +289,7 @@ public final class BendingManager {
 			return false;
 		}
 		ChargedAbility ability = charge.ability;
+		ability.whileHeld(player, charge.level());
 		if (++charge.heldTicks <= TAP_TICKS || charge.grownTicks == charge.ticks) {
 			return true;
 		}

@@ -1,6 +1,6 @@
 package com.elementalmod.ability.water;
 
-import com.elementalmod.ability.Ability;
+import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.entity.TidalWallEntity;
@@ -13,17 +13,18 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A wave rises before the player and stays as a shield. Using it again sends it rolling ahead.
+ * A wave rises before the player and stays as a shield. It grows while the key is held. Using it again
+ * sends it rolling ahead.
  *
  * <p>Beats in ticks: 0 the hands scoop low, 2 the water rises, 8 the wall stands and can be sent off.
  */
-public class TidalWallAbility extends Ability {
+public class TidalWallAbility extends ChargedAbility {
 	private static final double DISTANCE = 3.2;
 	private static final double NEAREST = 1.2;
 	private static final double OFF_THE_WALL = 0.4;
 
 	public TidalWallAbility(ResourceLocation id) {
-		super(id, 35, 120);
+		super(id, 35, 80, 120, 40);
 	}
 
 	@Override
@@ -39,7 +40,29 @@ public class TidalWallAbility extends Ability {
 	}
 
 	@Override
-	public boolean cast(ServerPlayer player) {
+	public boolean growsInHand() {
+		return false;
+	}
+
+	@Override
+	public void whileHeld(ServerPlayer player, float charge) {
+		TidalWallEntity wall = TidalWallEntity.of(player);
+		if (wall != null && wall.isHeld()) {
+			wall.grow(charge);
+		}
+	}
+
+	@Override
+	public void release(ServerPlayer player, float charge) {
+		whileHeld(player, charge);
+		TidalWallEntity wall = TidalWallEntity.of(player);
+		if (wall != null) {
+			wall.letGo();
+		}
+	}
+
+	@Override
+	public boolean begin(ServerPlayer player) {
 		Vec3 ahead = Vec3.directionFromRotation(0.0f, player.getYRot());
 		Vec3 eye = player.getEyePosition();
 		Vec3 free = player.level().clip(new ClipContext(eye, eye.add(ahead.scale(DISTANCE + OFF_THE_WALL)),
