@@ -16,6 +16,8 @@ import java.util.Iterator;
  */
 public final class RideMomentum {
 	private static final int LONGEST_TICKS = 40;
+	/** The server also sends a speed when somebody gets off, but only a rough one. It arrives within this time. */
+	private static final int SERVER_SPEED_TICKS = 3;
 	/** What is left of the speed after each tick. */
 	private static final double KEPT_IN_AIR = 0.98;
 	private static final double KEPT_WITHOUT_KEYS = 0.95;
@@ -27,6 +29,10 @@ public final class RideMomentum {
 	/** Places of the last ticks that are remembered. The server is late by the time a message takes both ways. */
 	private static final int REMEMBERED_TICKS = 20;
 	private static final double SAME_PLACE = 0.8;
+	/** Nobody moves this far in a tick, so it was a teleport, and the way there is no speed. */
+	private static final double TELEPORT_DISTANCE = 4.0;
+	/** The most anybody brings onto a ride, about the speed of an elytra. */
+	private static final double FASTEST_START = 1.7;
 
 	/** Where the player was at the end of the last ticks, the newest first. */
 	private static final Deque<Vec3> PLACES = new ArrayDeque<>();
@@ -53,6 +59,9 @@ public final class RideMomentum {
 		}
 		RideEntity ride = player.getVehicle() instanceof RideEntity entity ? entity : null;
 		if (riding == (ride != null)) {
+			if (ticksLeft > LONGEST_TICKS - SERVER_SPEED_TICKS) {
+				carry(player);
+			}
 			return;
 		}
 		// A place they have just been at is only old news. Any other is a real teleport.
@@ -65,14 +74,24 @@ public final class RideMomentum {
 		Vec3 place = places.next();
 		player.setPos(place);
 		if (ride != null) {
-			ride.takeOver(place, places.hasNext() ? place.subtract(places.next()) : Vec3.ZERO);
+			Vec3 velocity = places.hasNext() ? place.subtract(places.next()) : Vec3.ZERO;
+			ride.takeOver(place, velocity.length() > FASTEST_START ? velocity.normalize().scale(FASTEST_START) : velocity);
+		} else {
+			carry(player);
 		}
+	}
+
+	private static void carry(LocalPlayer player) {
+		player.setDeltaMovement(carried.x, player.getDeltaMovement().y, carried.z);
 	}
 
 	public static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.isPaused()) {
 			return;
+		}
+		if (!PLACES.isEmpty() && !PLACES.getFirst().closerThan(player.position(), TELEPORT_DISTANCE)) {
+			PLACES.clear();
 		}
 		PLACES.addFirst(player.position());
 		if (PLACES.size() > REMEMBERED_TICKS) {
@@ -105,8 +124,7 @@ public final class RideMomentum {
 		if (steers) {
 			carried = carried.lerp(wish.normalize().scale(speed), TURN_PER_TICK).normalize().scale(speed);
 		}
-		Vec3 now = player.getDeltaMovement();
-		player.setDeltaMovement(carried.x, now.y, carried.z);
+		carry(player);
 		carried = carried.scale(player.onGround() ? KEPT_ON_GROUND : steers ? KEPT_IN_AIR : KEPT_WITHOUT_KEYS);
 	}
 }

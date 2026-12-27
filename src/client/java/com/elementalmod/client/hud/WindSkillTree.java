@@ -18,10 +18,10 @@ import java.util.List;
  */
 final class WindSkillTree extends SkillTreeLook {
 	/** Found by trying many: with these the skills stay furthest apart on small and on large screens. */
-	private static final float START_ANGLE = 76.0f;
-	private static final float TWIST = 48.0f;
-	private static final float SPREAD = 0.6f;
-	private static final float MIDDLE_HEIGHT = 0.53f;
+	private static final float START_ANGLE = 60.0f;
+	private static final float TWIST = 45.0f;
+	private static final float SPREAD = 0.5f;
+	private static final float MIDDLE_HEIGHT = 0.545f;
 
 	private static final int LINE_STEPS = 24;
 	/** GUI pixels between two puffs of an arm, and how fast they race per second. */
@@ -116,7 +116,7 @@ final class WindSkillTree extends SkillTreeLook {
 			for (int i = 0; i < HAZE_PUFFS; i++) {
 				int seed = arm * 100 + i;
 				float share = Mth.frac(i / (float) HAZE_PUFFS + time * 0.035f);
-				Vec2 place = onArm(arm + 0.5f + 0.16f * (WaterBlobs.random(seed, 21) - 0.5f), 0.3f + 4.1f * share, width, height);
+				Vec2 place = onArm(arm + 0.5f + 0.16f * (WaterBlobs.random(seed, 21) - 0.5f), 0.3f + (Skill.LAST_TIER + 0.1f) * share, width, height);
 				int size = WaterBlobs.random(seed, 22) < 0.35f ? 13 : WaterBlobs.random(seed, 22) < 0.7f ? 9 : 5;
 				puff(graphics, place.x, place.y, size, TONES[seed % TONES.length], 0.2f * Mth.sin(share * Mth.PI));
 			}

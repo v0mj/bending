@@ -12,8 +12,8 @@ import java.util.Locale;
 
 /**
  * The skill trees, one for each element. They make bending better and never lock a move. What a skill of
- * water does is in BendingData, what one of wind does in the entity of its move. RETURNING_TIDE and
- * SECOND_WIND are in BendingManager.
+ * water does is in BendingData, what one of wind does in the entity of its move. RETURNING_TIDE,
+ * HEALING_SPRING and SECOND_WIND are in BendingManager. All trees have the same number of skills.
  */
 public enum Skill {
 	WATER_SENSE(Branch.SPRING, 0, 1, null),
@@ -22,16 +22,19 @@ public enum Skill {
 	GLIDE(Branch.FLOW, 2, 2, LIGHT_TOUCH),
 	LONG_EMBRACE(Branch.FLOW, 3, 2, GLIDE),
 	ONE_WITH_WATER(Branch.FLOW, 4, 3, LONG_EMBRACE),
+	RIP_CURRENT(Branch.FLOW, 5, 3, ONE_WITH_WATER),
 
 	DEEP_BREATH(Branch.SPRING, 1, 1, WATER_SENSE),
 	MORNING_DEW(Branch.SPRING, 2, 2, DEEP_BREATH),
 	WELLSPRING(Branch.SPRING, 3, 2, MORNING_DEW),
 	BOTTOMLESS(Branch.SPRING, 4, 3, WELLSPRING),
+	HEALING_SPRING(Branch.SPRING, 5, 3, BOTTOMLESS),
 
 	QUICK_HANDS(Branch.RHYTHM, 1, 1, WATER_SENSE),
 	SWIFT_CURRENT(Branch.RHYTHM, 2, 2, QUICK_HANDS),
 	RETURNING_TIDE(Branch.RHYTHM, 3, 2, SWIFT_CURRENT),
 	PERFECT_RHYTHM(Branch.RHYTHM, 4, 3, RETURNING_TIDE),
+	LONG_ARMS(Branch.RHYTHM, 5, 3, PERFECT_RHYTHM),
 
 	FIRST_BREEZE(Branch.BREATH, 0, 1, null),
 
@@ -39,19 +42,22 @@ public enum Skill {
 	FEATHER_FALL(Branch.DRIFT, 2, 2, TAILWIND),
 	HIGH_HOP(Branch.DRIFT, 3, 2, FEATHER_FALL),
 	SKY_STEP(Branch.DRIFT, 4, 3, HIGH_HOP),
+	BOWL_OVER(Branch.DRIFT, 5, 3, SKY_STEP),
 
 	WIDE_EYE(Branch.STILLNESS, 1, 1, FIRST_BREEZE),
 	SLINGSHOT(Branch.STILLNESS, 2, 2, WIDE_EYE),
 	LONG_SILENCE(Branch.STILLNESS, 3, 2, SLINGSHOT),
 	DEEP_SILENCE(Branch.STILLNESS, 4, 3, LONG_SILENCE),
+	STORM_WALL(Branch.STILLNESS, 5, 3, DEEP_SILENCE),
 
 	LONG_BREATH(Branch.BREATH, 1, 1, FIRST_BREEZE),
 	QUICK_BREATH(Branch.BREATH, 2, 2, LONG_BREATH),
 	HOT_AIR(Branch.BREATH, 3, 2, QUICK_BREATH),
-	SECOND_WIND(Branch.BREATH, 4, 3, HOT_AIR);
+	SECOND_WIND(Branch.BREATH, 4, 3, HOT_AIR),
+	CRASH_LANDING(Branch.BREATH, 5, 3, SECOND_WIND);
 
 	/** The highest tier, at the end of each branch. */
-	public static final int LAST_TIER = 4;
+	public static final int LAST_TIER = 5;
 	/** Points needed to learn everything of one element. Every tree costs the same. */
 	public static final int TREE_COST = of(Element.WATER).stream().mapToInt(Skill::cost).sum();
 	public static final StreamCodec<ByteBuf, Skill> STREAM_CODEC =

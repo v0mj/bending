@@ -1,12 +1,15 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -44,6 +47,9 @@ public class BalloonEntity extends WindEntity implements Holder {
 	private static final float BUMP_DAMAGE = 2.0f;
 	private static final float LAND_DAMAGE = 7.0f;
 	private static final float LAND_DAMAGE_PLAYER = 4.0f;
+	/** Crash Landing: who is this close to the landing takes a share of it. */
+	private static final double CRASH_RADIUS = 3.0;
+	private static final float CRASH_SHARE = 0.5f;
 
 	private static final EntityDataAccessor<Integer> TARGET =
 			SynchedEntityData.defineId(BalloonEntity.class, EntityDataSerializers.INT);
@@ -195,8 +201,24 @@ public class BalloonEntity extends WindEntity implements Holder {
 				target.invulnerableTime = 0;
 				target.hurt(damageSources().thrown(this, owner), target instanceof Player ? LAND_DAMAGE_PLAYER : LAND_DAMAGE);
 				play(ModSounds.BALLOON_LAND, 0.8f, 0.9f);
+				if (BendingManager.has(owner, Skill.CRASH_LANDING)) {
+					crash(owner, target);
+				}
 			}
 			discard();
+		}
+	}
+
+	/** Everyone around the landing is hurt and thrown outward. */
+	private void crash(LivingEntity owner, LivingEntity target) {
+		for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(CRASH_RADIUS),
+				other -> other != target && other.distanceTo(target) < CRASH_RADIUS && canHurt(owner, other) && !Targeting.isHeld(other))) {
+			other.hurt(damageSources().thrown(this, owner), CRASH_SHARE * (other instanceof Player ? LAND_DAMAGE_PLAYER : LAND_DAMAGE));
+			Vec3 out = other.position().subtract(target.position()).multiply(1.0, 0.0, 1.0);
+			blowAway(other, (out.length() < 0.05 ? new Vec3(1.0, 0.0, 0.0) : out.normalize()).scale(0.75).add(0.0, 0.4, 0.0));
+		}
+		if (level() instanceof ServerLevel server) {
+			server.sendParticles(ParticleTypes.GUST_EMITTER_SMALL, target.getX(), target.getY() + 0.5, target.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
 		}
 	}
 

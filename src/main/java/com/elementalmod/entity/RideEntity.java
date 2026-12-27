@@ -78,6 +78,11 @@ public abstract class RideEntity extends Entity {
 		return motion;
 	}
 
+	/** Its motion on average over the last few ticks. */
+	protected Vec3 momentum() {
+		return momentum;
+	}
+
 	@Override
 	public void tick() {
 		super.tick();

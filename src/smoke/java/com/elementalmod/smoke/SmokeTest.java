@@ -631,6 +631,7 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> {
 				BendingData data = new BendingData(150, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()));
 				check(data.points(Element.WATER) == 0 && data.points(Element.WIND) == 0, "the last level should pay for a whole tree");
+				check(Skill.of(Element.WATER).size() == 16 && Skill.of(Element.WIND).size() == 16, "all trees should have the same number of skills");
 				BendingManager.set(player(), data);
 			});
 		});
@@ -696,8 +697,9 @@ public class SmokeTest implements ClientModInitializer {
 		testDeadAir(start + 260);
 		testWindTree(start + 380);
 		testWindSkills(start + 470);
-		testHops(start + 596);
-		testWhirlball(start + 900);
+		testLastSkills(start + 596);
+		testHops(start + 950);
+		testWhirlball(start + 1254);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -1110,6 +1112,159 @@ public class SmokeTest implements ClientModInitializer {
 		return mob;
 	}
 
+	/** The skills at the ends of the branches, two of them against husks that come at the player. */
+	private void testLastSkills(int start) {
+		Mob[] husks = new Mob[1];
+		double[] most = new double[2];
+		Vec3[] from = new Vec3[2];
+		boolean[] crashed = new boolean[1];
+
+		// Healing Spring
+		at(start, () -> onServer(() -> {
+			player().serverLevel().getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, client.getSingleplayerServer());
+			learnAll();
+			player().setHealth(10.0f);
+			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y - 2.0, LAKE_Z + 0.5, 0.0f, 8.0f);
+		}));
+		at(start + 46, () -> onServer(() -> {
+			check(player().isInWater(), "the player should be in the lake, but is at " + player().position());
+			check(player().getHealth() >= 11.0f && player().getHealth() <= 12.0f, "Healing Spring should give back 1 or 2 within 46 ticks, health is " + player().getHealth());
+			player().setHealth(player().getMaxHealth());
+
+			// Long Arms: a target that five blocks of reach would leave alone.
+			husks[0] = husk(6.2);
+			husks[0].setNoAi(true);
+			BendingManager.tryCast(player(), Abilities.OCTOPUS.id());
+		}));
+		at(start + 72, () -> screenshot("y0_long_arms"));
+		at(start + 82, () -> onServer(() -> {
+			check(husks[0].getHealth() < husks[0].getMaxHealth(), "Long Arms should strike someone 6 blocks away");
+			BendingManager.tryCast(player(), Abilities.OCTOPUS.id());
+			husks[0].discard();
+		}));
+
+		// Rip Current, on land, where the wave rides 0.44 without it.
+		at(start + 90, () -> onServer(() -> {
+			learnAll();
+			BendingManager.tryCast(player(), Abilities.WATER_SURF.id());
+		}));
+		at(start + 93, () -> hold(client.options.keyUp, true));
+		for (int tick = 120; tick <= 130; tick++) {
+			int now = tick;
+			at(start + tick, () -> {
+				Vec3 place = client.player.position();
+				if (from[0] != null) {
+					most[0] = Math.max(most[0], place.z - from[0].z);
+				}
+				from[0] = place;
+				if (now == 130) {
+					screenshot("y1_rip_current");
+					hold(client.options.keyUp, false);
+					check(most[0] > 0.5 && most[0] < 0.62, "Rip Current should ride 0.55 blocks a tick on land, got " + most[0]);
+					onServer(() -> BendingManager.tryCast(player(), Abilities.WATER_SURF.id()));
+				}
+			});
+		}
+
+		// Bowl Over
+		at(start + 140, () -> onServer(() -> {
+			husks[0] = husk(20.0);
+		}));
+		// Right after the teleport. The way there must not count as speed.
+		at(start + 141, () -> onServer(() -> BendingManager.tryCast(player(), Abilities.WHIRLBALL.id())));
+		at(start + 145, () -> check(client.player.isPassenger() && client.player.position().distanceTo(new Vec3(90.5, client.player.getY(), 40.5)) < 3.0,
+				"the ball must not race off after a teleport, the rider is at " + client.player.position()));
+		at(start + 146, () -> hold(client.options.keyUp, true));
+		int[] hit = new int[1];
+		for (int tick = 147; tick <= 190; tick++) {
+			int now = tick;
+			at(start + tick, () -> onServer(() -> {
+				double speed = husks[0].getDeltaMovement().horizontalDistance();
+				if (hit[0] == 0 && speed > 0.6) {
+					hit[0] = now;
+				}
+				if (hit[0] > 0 && (now - hit[0] == 3 || now - hit[0] == 7)) {
+					client.execute(() -> screenshot("y2_bowl_over_" + (now - hit[0])));
+				}
+				most[1] = Math.max(most[1], speed);
+			}));
+		}
+		at(start + 192, () -> {
+			hold(client.options.keyUp, false);
+			onServer(() -> {
+				check(most[1] > 0.6, "Bowl Over should knock the husk away, its highest speed was " + most[1]);
+				check(husks[0].getHealth() > husks[0].getMaxHealth() - 3.0f, "Bowl Over should not hurt, health is " + husks[0].getHealth());
+				BendingManager.tryCast(player(), Abilities.WHIRLBALL.id());
+				husks[0].discard();
+			});
+		});
+
+		// Storm Wall
+		at(start + 205, () -> onServer(() -> {
+			husks[0] = husk(2.0);
+			BendingManager.tryCast(player(), Abilities.STORM_EYE.id());
+			most[1] = 0.0;
+		}));
+		at(start + 209, () -> screenshot("y3_storm_wall_a"));
+		at(start + 212, () -> screenshot("y3_storm_wall_b"));
+		for (int tick = 206; tick <= 230; tick++) {
+			if (tick != 209 && tick != 212) {
+				at(start + tick, () -> onServer(() -> most[1] = Math.max(most[1], husks[0].distanceTo(player()))));
+			}
+		}
+		at(start + 232, () -> onServer(() -> {
+			check(most[1] > 3.8, "Storm Wall should throw the husk back, it was at most " + most[1] + " away");
+			BendingManager.tryCast(player(), Abilities.STORM_EYE.id());
+			husks[0].discard();
+		}));
+
+		// Crash Landing: somebody always stands beside where the balloon comes down.
+		at(start + 240, () -> onServer(() -> {
+			learnAll();
+			spawnVictim();
+			from[1] = player().position().add(0.0, 0.0, 6.0);
+			victim.teleportTo(from[1].x, from[1].y, from[1].z);
+			husks[0] = husk(12.0);
+			player().level().addFreshEntity(new BalloonEntity(player().level(), player(), victim));
+		}));
+		at(start + 266, () -> onServer(() -> BalloonEntity.of(player()).prick(player().position())));
+		for (int tick = 267; tick <= 345; tick++) {
+			at(start + tick, () -> onServer(() -> {
+				if (husks[0].getHealth() == husks[0].getMaxHealth()) {
+					husks[0].teleportTo(victim.getX() + 1.6, from[1].y, victim.getZ());
+				} else if (!crashed[0]) {
+					crashed[0] = true;
+					client.execute(() -> screenshot("y4_crash_landing"));
+				}
+			}));
+		}
+		at(start + 347, () -> onServer(() -> {
+			float hurt = husks[0].getMaxHealth() - husks[0].getHealth();
+			check(hurt > 2.5f && hurt <= 3.5f, "Crash Landing should hurt who stands beside it by 3.5 less armor, got " + hurt);
+			husks[0].discard();
+			victim.discard();
+			player().setHealth(player().getMaxHealth());
+			player().serverLevel().getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(true, client.getSingleplayerServer());
+			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+		}));
+	}
+
+	/** Every skill, all water and no waits. */
+	private void learnAll() {
+		BendingManager.set(player(), new BendingData(150, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values())));
+	}
+
+	/** Puts the player on the open field, and a husk that far ahead of them. */
+	private Mob husk(double ahead) {
+		ServerLevel level = player().serverLevel();
+		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, 90, 40);
+		player().teleportTo(level, 90.5, ground, 40.5, 0.0f, 8.0f);
+		Mob husk = EntityType.HUSK.create(level);
+		husk.moveTo(90.5, ground, 40.5 + ahead, 180.0f, 0.0f);
+		level.addFreshEntity(husk);
+		return husk;
+	}
+
 	/** Short presses of jump on a ride over hills, where the ball hardly ever sits still. Every one has to be a hop. */
 	private void testHops(int start) {
 		int x = 120;
@@ -1153,8 +1308,6 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> check(player().getHealth() == player().getMaxHealth(), "hops must not hurt, health is " + player().getHealth()));
 		});
 		at(start + 38 + presses * 35, () -> key(GLFW.GLFW_KEY_1));
-		// Getting off at the edge of a hill is a fall like any other.
-		at(start + 56 + presses * 35, () -> onServer(() -> player().setHealth(player().getMaxHealth())));
 	}
 
 	/** Height of the hills at a place: up four blocks and down again, two blocks of way for each. */
@@ -1171,6 +1324,9 @@ public class SmokeTest implements ClientModInitializer {
 				player().serverLevel().setDayTime(6000);
 				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
 				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 8.5, 0.0f, 10.0f);
+				// The scene before ended with a fall, which must not count here.
+				player().resetFallDistance();
+				player().setHealth(player().getMaxHealth());
 			});
 		});
 		at(start + 6, () -> key(GLFW.GLFW_KEY_1));

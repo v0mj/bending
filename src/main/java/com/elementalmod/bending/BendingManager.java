@@ -47,6 +47,8 @@ public final class BendingManager {
 	private static final int NEAR_WATER_TICKS = 10;
 	/** What Returning Tide gives back for each defeated target. */
 	private static final int TIDE_WATER = 20;
+	/** How often Healing Spring gives back half a heart. */
+	private static final int HEAL_INTERVAL_TICKS = 40;
 	/** A key let go this quickly was only tapped, so the move does not grow yet. */
 	private static final int TAP_TICKS = 4;
 
@@ -85,6 +87,10 @@ public final class BendingManager {
 			CHARGES.entrySet().removeIf(entry -> !grow(server, entry.getKey(), entry.getValue()));
 			if (server.getTickCount() % REGEN_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(BendingManager::regenerate);
+			}
+			if (server.getTickCount() % HEAL_INTERVAL_TICKS == 0) {
+				server.getPlayerList().getPlayers().stream().filter(player -> player.isAlive() && player.isInWater() && has(player, Skill.HEALING_SPRING))
+						.forEach(player -> player.heal(1.0f));
 			}
 		});
 	}

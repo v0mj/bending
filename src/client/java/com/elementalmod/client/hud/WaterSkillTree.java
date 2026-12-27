@@ -20,8 +20,10 @@ import java.util.List;
 final class WaterSkillTree extends SkillTreeLook {
 	private static final ResourceLocation RISING_BUBBLE = ElementalMod.id("hud/bubble_empty");
 	/** How far out a side branch is at each tier, as a share of its reach. */
-	private static final float[] SIDE_CURVE = {0.0f, 0.6f, 0.92f, 1.0f, 0.86f};
-	private static final float[] MIDDLE_SWAY = {0.0f, -5.0f, 6.0f, -4.0f, 0.0f};
+	private static final float[] SIDE_CURVE = {0.0f, 0.58f, 0.9f, 1.0f, 0.94f, 0.7f};
+	private static final float[] MIDDLE_SWAY = {0.0f, -5.0f, 6.0f, -5.0f, 4.0f, 0.0f};
+	/** The side branches rise less than the middle one, so they stay clear of the texts in the corners. */
+	private static final float SIDE_RISE = 0.8f;
 
 	private static final int LINE_STEPS = 24;
 	/** GUI pixels between two puffs of a stream, and how fast they flow per second. */
@@ -40,14 +42,15 @@ final class WaterSkillTree extends SkillTreeLook {
 
 	@Override
 	Vec2 center(Skill skill, int width, int height) {
-		float spacing = Mth.clamp((height - 100) / (float) Skill.LAST_TIER, 34.0f, 62.0f);
+		// From 300 on the names of the branches are shown above their ends.
+		float spacing = Mth.clamp((height - (height >= 300 ? 90 : 56)) / (float) Skill.LAST_TIER, 34.0f, 66.0f);
 		float reach = Math.min(width * 0.3f, 150.0f);
 		float x = width / 2.0f + switch (skill.branch().place()) {
 			case 0 -> -reach * SIDE_CURVE[skill.tier()];
 			case 1 -> MIDDLE_SWAY[skill.tier()];
 			default -> reach * SIDE_CURVE[skill.tier()];
 		};
-		return new Vec2(x, height - 30 - spacing * skill.tier());
+		return new Vec2(x, height - 30 - spacing * skill.tier() * (skill.branch().place() == 1 ? 1.0f : SIDE_RISE));
 	}
 
 	@Override

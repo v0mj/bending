@@ -36,6 +36,8 @@ public class OctopusEntity extends Entity {
 	private static final double REACH_UPRIGHT = 3.0;
 	/** Whoever got farther away than this before the lash lands has dodged it. */
 	private static final double DODGE_DISTANCE = 6.5;
+	/** What Long Arms adds to both. */
+	private static final double LONGER_REACH = 2.0;
 	private static final int RISE_TICKS = 16;
 	private static final int LASH_INTERVAL_TICKS = 6;
 	/** Ticks before the same target can be struck again. */
@@ -124,7 +126,7 @@ public class OctopusEntity extends Entity {
 	/** Aims at whoever has been left alone for the longest, and among those at the closest. */
 	private void lashOut(ServerPlayer owner) {
 		LivingEntity target = level().getEntitiesOfClass(LivingEntity.class,
-				owner.getBoundingBox().inflate(REACH, REACH_UPRIGHT, REACH), other -> canStrike(owner, other)).stream()
+				owner.getBoundingBox().inflate(REACH + longer(owner), REACH_UPRIGHT, REACH + longer(owner)), other -> canStrike(owner, other)).stream()
 				.min(Comparator.<LivingEntity>comparingInt(other -> lastLashes.getOrDefault(other.getId(), Integer.MIN_VALUE))
 						.thenComparingDouble(owner::distanceToSqr)).orElse(null);
 		if (target == null || !BendingManager.pay(owner, LASH_COST)) {
@@ -139,13 +141,17 @@ public class OctopusEntity extends Entity {
 				0.8f, 0.9f + random.nextFloat() * 0.25f);
 	}
 
+	private static double longer(ServerPlayer owner) {
+		return BendingManager.has(owner, Skill.LONG_ARMS) ? LONGER_REACH : 0.0;
+	}
+
 	private boolean canStrike(ServerPlayer owner, LivingEntity other) {
 		return other != owner && other.isAlive() && other.isAttackable() && !other.isInvulnerable() && !other.isSpectator()
 				&& !(other instanceof ArmorStand)
 				// Teammates and the owner's pets are safe.
 				&& !owner.isAlliedTo(other) && !other.isAlliedTo(owner)
 				&& !(other instanceof Player player && (player.isCreative() || !owner.canHarmPlayer(player)))
-				&& other.distanceTo(owner) < REACH
+				&& other.distanceTo(owner) < REACH + longer(owner)
 				&& tickCount - lastLashes.getOrDefault(other.getId(), -TARGET_INTERVAL_TICKS) >= TARGET_INTERVAL_TICKS
 				&& owner.hasLineOfSight(other)
 				// Someone who is held cannot be pushed away, so the arms would never stop.
@@ -153,7 +159,7 @@ public class OctopusEntity extends Entity {
 	}
 
 	private void land(ServerPlayer owner) {
-		if (!(target() instanceof LivingEntity target) || !target.isAlive() || target.distanceTo(owner) > DODGE_DISTANCE) {
+		if (!(target() instanceof LivingEntity target) || !target.isAlive() || target.distanceTo(owner) > DODGE_DISTANCE + longer(owner)) {
 			return;
 		}
 		target.clearFire();

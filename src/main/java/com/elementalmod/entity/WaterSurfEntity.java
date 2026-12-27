@@ -4,6 +4,9 @@ import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -17,6 +20,7 @@ public class WaterSurfEntity extends RideEntity {
 	/** Blocks per tick. */
 	public static final double SPEED_ON_WATER = 0.62;
 	private static final double SPEED_ON_LAND = 0.44;
+	private static final double RIP_CURRENT_SHARE = 1.25;
 	/** Height of the rider above the surface, normally and while jump is held. */
 	private static final double HEIGHT = 1.7;
 	private static final double MAX_HEIGHT = 4.5;
@@ -28,6 +32,9 @@ public class WaterSurfEntity extends RideEntity {
 	private static final int LAND_COST_INTERVAL_TICKS = 10;
 	private static final int LAND_COST = 3;
 
+	/** Whether the rider has learned Rip Current. Their client moves the wave, so it has to know. */
+	private static final EntityDataAccessor<Boolean> FASTER = SynchedEntityData.defineId(WaterSurfEntity.class, EntityDataSerializers.BOOLEAN);
+
 	private double height = HEIGHT;
 
 	public WaterSurfEntity(EntityType<? extends WaterSurfEntity> type, Level level) {
@@ -36,6 +43,7 @@ public class WaterSurfEntity extends RideEntity {
 
 	public WaterSurfEntity(Level level, LivingEntity rider) {
 		super(ModEntities.WATER_SURF, level, rider);
+		entityData.set(FASTER, BendingManager.has(rider, Skill.RIP_CURRENT));
 	}
 
 	/** Riding on water is free. On land it uses up the rider's own. */
@@ -56,7 +64,8 @@ public class WaterSurfEntity extends RideEntity {
 	@Override
 	protected Vec3 glide(LivingEntity rider) {
 		Surface below = surfaceBelow(position());
-		Vec3 flat = steered(rider, below != null && below.water() ? SPEED_ON_WATER : SPEED_ON_LAND, 0.09, 0.045);
+		double speed = below != null && below.water() ? SPEED_ON_WATER : SPEED_ON_LAND;
+		Vec3 flat = steered(rider, entityData.get(FASTER) ? speed * RIP_CURRENT_SHARE : speed, 0.09, 0.045);
 		double upward = getDeltaMovement().y;
 		height += ((isRising() ? MAX_HEIGHT : HEIGHT) - height) * 0.08;
 		if (below == null) {
@@ -71,5 +80,11 @@ public class WaterSurfEntity extends RideEntity {
 			upward = Mth.clamp((upward + (surface + height + swell - getY()) * 0.09) * 0.72, -MAX_FALL_SPEED, 0.42);
 		}
 		return new Vec3(flat.x, upward, flat.z);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(FASTER, false);
 	}
 }

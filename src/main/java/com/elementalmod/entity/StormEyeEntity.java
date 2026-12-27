@@ -1,10 +1,12 @@
 package com.elementalmod.entity;
 
 import com.elementalmod.ability.Abilities;
+import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,6 +15,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
@@ -53,6 +57,9 @@ public class StormEyeEntity extends WindEntity {
 	private static final double CATCH_RADIUS = 2.9;
 	private static final double WIDE_CATCH_RADIUS = 3.9;
 	private static final double SLINGSHOT_SPEED = 1.4;
+	/** Storm Wall: enemies this close are thrown back. Each gets a chance to strike before it happens again. */
+	private static final double WALL_RADIUS = 2.8;
+	private static final int WALL_INTERVAL_TICKS = 40;
 	/** Fast projectiles are looked for this far away, because they fly several blocks in a tick. */
 	private static final double SEARCH = 8.0;
 	private static final int MOST_CAUGHT = 16;
@@ -67,6 +74,8 @@ public class StormEyeEntity extends WindEntity {
 
 	private final Map<Entity, Orbit> orbits = new HashMap<>();
 	private int throwTicks;
+	/** Who was thrown back, and in which tick. */
+	private final Map<Integer, Integer> thrownBack = new HashMap<>();
 
 	public StormEyeEntity(EntityType<? extends StormEyeEntity> type, Level level) {
 		super(type, level);
@@ -107,6 +116,9 @@ public class StormEyeEntity extends WindEntity {
 			throwAll(player);
 		} else {
 			catchAll(player);
+		}
+		if (!isRemoved() && owner instanceof ServerPlayer player && BendingManager.has(player, Skill.STORM_WALL)) {
+			throwBack(player);
 		}
 	}
 
@@ -152,6 +164,21 @@ public class StormEyeEntity extends WindEntity {
 				projectile.startRiding(this, true);
 			}
 			play(ModSounds.STORM_EYE_CATCH, 0.8f, 1.1f);
+		}
+	}
+
+	/** Animals and villagers are left alone. */
+	private void throwBack(ServerPlayer owner) {
+		for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(WALL_RADIUS), other ->
+				(other instanceof Enemy || other instanceof Player || other instanceof Mob mob && mob.getTarget() == owner)
+						&& canHurt(owner, other) && !other.getType().is(ConventionalEntityTypeTags.BOSSES) && !Targeting.isHeld(other)
+						&& other.distanceTo(owner) < WALL_RADIUS && owner.hasLineOfSight(other)
+						&& tickCount - thrownBack.getOrDefault(other.getId(), -WALL_INTERVAL_TICKS) >= WALL_INTERVAL_TICKS)) {
+			thrownBack.put(other.getId(), tickCount);
+			Vec3 out = other.position().subtract(owner.position()).multiply(1.0, 0.0, 1.0);
+			out = out.length() < 0.05 ? owner.getLookAngle().multiply(1.0, 0.0, 1.0) : out;
+			blowAway(other, out.normalize().add(0.0, 0.38, 0.0));
+			play(ModSounds.STORM_EYE_THROW, 0.8f, 0.8f);
 		}
 	}
 
