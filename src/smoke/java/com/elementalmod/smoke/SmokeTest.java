@@ -171,8 +171,9 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(70, () -> {
 			check(hotbarSlot() == 3, "in bending mode the hotbar slot must not change");
-			onServer(() -> checkCow(1));
 		});
+		// Late enough for the shot to land, also when the game stutters after its start.
+		at(78, () -> onServer(() -> checkCow(1)));
 
 		// Left click casts the selected move and must not punch or mine. Right click must not place the block.
 		at(80, () -> click(GLFW.GLFW_MOUSE_BUTTON_LEFT));
