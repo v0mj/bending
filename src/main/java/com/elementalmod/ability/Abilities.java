@@ -8,6 +8,7 @@ import com.elementalmod.ability.water.WaterPrisonAbility;
 import com.elementalmod.ability.water.WaterShotAbility;
 import com.elementalmod.ability.water.WaterSurfAbility;
 import com.elementalmod.ability.wind.BalloonAbility;
+import com.elementalmod.ability.wind.DeadAirAbility;
 import com.elementalmod.ability.wind.StormEyeAbility;
 import com.elementalmod.ability.wind.WhirlballAbility;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +35,7 @@ public final class Abilities {
 	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));
 	public static final Ability STORM_EYE = register(new StormEyeAbility(ElementalMod.id("storm_eye")));
 	public static final Ability BALLOON = register(new BalloonAbility(ElementalMod.id("balloon")));
+	public static final Ability DEAD_AIR = register(new DeadAirAbility(ElementalMod.id("dead_air")));
 
 	private Abilities() {
 	}

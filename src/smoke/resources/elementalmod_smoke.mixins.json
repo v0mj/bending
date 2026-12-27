@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.elementalmod.smoke.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SoundEngineMixin", "WindowMixin"],
+  "client": ["ChannelMixin", "SoundEngineMixin", "WindowMixin"],
   "injectors": {
     "defaultRequire": 1
   }

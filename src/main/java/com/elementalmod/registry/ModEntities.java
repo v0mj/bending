@@ -2,6 +2,7 @@ package com.elementalmod.registry;
 
 import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.BalloonEntity;
+import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
@@ -94,6 +95,7 @@ public final class ModEntities {
 	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerWind("slipstream", SlipstreamEntity::new);
 	public static final EntityType<StormEyeEntity> STORM_EYE = registerWind("storm_eye", StormEyeEntity::new);
 	public static final EntityType<BalloonEntity> BALLOON = registerWind("balloon", BalloonEntity::new);
+	public static final EntityType<DeadAirEntity> DEAD_AIR = registerWind("dead_air", DeadAirEntity::new);
 
 	private ModEntities() {
 	}

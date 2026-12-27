@@ -1,5 +1,6 @@
 package com.elementalmod.smoke;
 
+import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Element;
 import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingData;
@@ -9,8 +10,10 @@ import com.elementalmod.bending.Skill;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.bending.Silence;
 import com.elementalmod.client.hud.SkillTreeScreen;
 import com.elementalmod.entity.BalloonEntity;
+import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
@@ -28,12 +31,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -679,7 +687,8 @@ public class SmokeTest implements ClientModInitializer {
 
 		testStormEye(start + 20);
 		testBalloon(start + 110);
-		testWhirlball(start + 260);
+		testDeadAir(start + 260);
+		testWhirlball(start + 380);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -795,6 +804,124 @@ public class SmokeTest implements ClientModInitializer {
 			check(victim.getHealth() <= victim.getMaxHealth() - 7.0f, "the landing should hurt the villager, health is " + victim.getHealth());
 			player().serverLevel().getEntitiesOfClass(Mob.class, player().getBoundingBox().inflate(40)).forEach(Entity::discard);
 		}));
+	}
+
+	/** Silence on the ground and around a head. With ALSOFT_DRIVERS=null it also checks how loud sounds really are. */
+	private void testDeadAir(int start) {
+		SoundInstance music = SimpleSoundInstance.forMusic(SoundEvents.MUSIC_CREATIVE.value());
+		Vec3 inField = new Vec3(2.5, LAKE_Y + 1.0, LAKE_Z - 4.5);
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 9.0, 0.0f, 14.0f);
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+			});
+			client.getSoundManager().play(music);
+		});
+		at(start + 7, () -> checkVolume(music, false, "before the silence"));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		for (int tick = 10; tick <= 19; tick += 3) {
+			String name = "xa_plant_%02d".formatted(tick);
+			at(start + tick, () -> screenshot(name));
+		}
+		at(start + 20, () -> {
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				check(DeadAirEntity.of(player(), false) != null, "key 4 at the ground should plant the silence");
+				Mob husk = spawn(EntityType.HUSK, -4.0);
+				husk.moveTo(-4.0, LAKE_Y, LAKE_Z - 4.5, 0.0f, 0.0f);
+				husk.setYHeadRot(0.0f);
+				husk.setTarget(player());
+			});
+		});
+		at(start + 24, () -> client.level.playLocalSound(inField.x, inField.y, inField.z, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.0f, 1.0f, false));
+		at(start + 27, () -> screenshot("xa_inside"));
+		at(start + 28, () -> {
+			checkVolume(music, true, "inside of the field");
+			onServer(() -> {
+				Mob husk = player().serverLevel().getEntitiesOfClass(Mob.class, player().getBoundingBox().inflate(12)).getFirst();
+				check(husk.getTarget() == null, "a husk that hears nothing and looks away should not notice the player");
+				check(DeadAirEntity.swallows(player().serverLevel(), inField, null), "a warden should not hear what happens in the field");
+				husk.discard();
+				player().setNoGravity(true);
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y + 7.0, LAKE_Z - 19.0, 0.0f, 22.0f);
+			});
+		});
+		SoundInstance inside = new SimpleSoundInstance(SoundEvents.MUSIC_DISC_CAT.value(), SoundSource.RECORDS, 4.0f, 1.0f,
+				RandomSource.create(), inField.x, inField.y, inField.z);
+		at(start + 40, () -> client.getSoundManager().play(inside));
+		for (int tick = 42; tick <= 50; tick += 4) {
+			String name = "xb_outside_%02d".formatted(tick);
+			at(start + tick, () -> screenshot(name));
+		}
+		at(start + 51, () -> {
+			checkVolume(music, false, "outside of the field");
+			checkVolume(inside, true, "from inside of the field");
+			client.getSoundManager().stop(inside);
+			onServer(() -> {
+				player().setNoGravity(false);
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 9.0, 0.0f, 14.0f);
+			});
+		});
+		at(start + 56, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 59, () -> {
+			screenshot("xb_gone");
+			onServer(() -> {
+				check(DeadAirEntity.of(player(), false) == null, "key 4 should take the silence back");
+				spawnVictim();
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 7.5, 0.0f, 2.0f);
+			});
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 65, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 66, () -> client.player.setYRot(14.0f));
+		for (int tick = 68; tick <= 77; tick += 3) {
+			String name = "xc_head_%02d".formatted(tick);
+			at(start + tick, () -> screenshot(name));
+		}
+		at(start + 80, () -> {
+			view(CameraType.FIRST_PERSON);
+			client.options.fov().set(40);
+			client.player.setYRot(0.0f);
+			client.level.playLocalSound(inField.x, inField.y, inField.z, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.0f, 1.0f, false);
+		});
+		at(start + 84, () -> screenshot("xc_head_close_a"));
+		at(start + 88, () -> {
+			screenshot("xc_head_close_b");
+			checkVolume(music, false, "with the silence around somebody else");
+			onServer(() -> {
+				DeadAirEntity worn = DeadAirEntity.of(player(), true);
+				check(worn != null && worn.target() == victim, "key 4 at the villager should make it deaf");
+				// Now the player gets one. It is somebody else's, so there must be nothing to see.
+				player().level().addFreshEntity(new DeadAirEntity(player().level(), victim, player()));
+				if (worn != null) {
+					worn.discard();
+				}
+			});
+		});
+		at(start + 108, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			checkVolume(music, true, "with the silence around the own head");
+		});
+		at(start + 110, () -> {
+			screenshot("xd_deaf_unseen");
+			onServer(() -> victim.discard());
+		});
+		at(start + 119, () -> client.getSoundManager().stop(music));
+	}
+
+	private void checkVolume(SoundInstance sound, boolean silent, String when) {
+		float silence = Silence.of(sound);
+		check(silent ? silence > 0.95f : silence < 0.05f, "a sound " + when + " should be " + (silent ? "silent" : "heard") + ", swallowed is " + silence);
+		try {
+			if (SoundProbe.device() != null) {
+				float volume = SoundProbe.volumeOf(sound);
+				ElementalMod.LOGGER.info("(smoke) {} the sound card gets volume {}, device {}", when, volume, SoundProbe.device());
+				check(silent ? volume < 0.0002f : volume > 0.001f, "the volume " + when + " should be " + (silent ? "nothing" : "normal") + ", is " + volume);
+			}
+		} catch (ReflectiveOperationException e) {
+			failures.add("could not read the volume: " + e);
+		}
 	}
 
 	/** Someone who stands beside the villager and stays there. */

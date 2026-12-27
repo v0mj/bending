@@ -5,7 +5,7 @@
   "client": [
     "AbstractClientPlayerMixin", "CapeLayerMixin", "ElytraLayerMixin", "GuiMixin", "HumanoidModelMixin", "ItemInHandLayerMixin",
     "ItemInHandRendererMixin", "LivingEntityRendererMixin", "ModelPartMixin", "MouseHandlerMixin", "PlayerModelMixin", "PlayerRendererMixin",
-    "QuadrupedModelAccessor"
+    "QuadrupedModelAccessor", "SoundEngineMixin", "SubtitleOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

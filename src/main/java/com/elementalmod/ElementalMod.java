@@ -2,10 +2,12 @@ package com.elementalmod;
 
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.bending.BendingManager;
+import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.network.ModNetworking;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +27,7 @@ public class ElementalMod implements ModInitializer {
 		Abilities.init();
 		ModNetworking.init();
 		BendingManager.init();
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> DeadAirEntity.reset());
 		LOGGER.info("Elemental loaded with {} abilities", Abilities.all().size());
 	}
 }

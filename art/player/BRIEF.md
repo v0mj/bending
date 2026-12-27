@@ -60,3 +60,5 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `storm_eye_throw` | 26 | Starts in `storm_eye_stance`. 0-3 winds up far to the right, by tick 6.5 the right hand points where everything flies, held until 16. Aim 0.8 |
 | `balloon` | 28 | Three thrusts with both palms at ticks 2, 7 and 12, one for each blast of air, the last one held until 19. Aim 1 |
 | `balloon_prick` | 22 | One straight jab with the right hand by tick 2.5, held until 11, the other arm far behind. Aim 1 |
+| `dead_air` | 26 | Both hands reach out and close around the target from afar by tick 3.5, held until 15. Aim 0.9 |
+| `dead_air_plant` | 28 | Both arms high, by tick 5 they press the air down in a low stance, held until 16. Aim 0 |

@@ -90,6 +90,8 @@ public final class BendingAnimations {
 			case STORM_EYE_THROW -> "storm_eye_throw";
 			case BALLOON -> "balloon";
 			case BALLOON_PRICK -> "balloon_prick";
+			case DEAD_AIR -> "dead_air";
+			case DEAD_AIR_PLANT -> "dead_air_plant";
 		};
 		if (clip != null) {
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL));

@@ -12,6 +12,7 @@
   },
   "accessWidener": "elementalmod.accesswidener",
   "mixins": [
+    "elementalmod.mixins.json",
     { "config": "elementalmod.client.mixins.json", "environment": "client" }
   ],
   "depends": {

@@ -43,6 +43,8 @@ public final class ModSounds {
 	public static final SoundEvent BALLOON_FLY = register("balloon_fly");
 	public static final SoundEvent BALLOON_BUMP = register("balloon_bump");
 	public static final SoundEvent BALLOON_LAND = register("balloon_land");
+	public static final SoundEvent DEAD_AIR_START = register("dead_air_start");
+	public static final SoundEvent DEAD_AIR_END = register("dead_air_end");
 	public static final SoundEvent LEVEL_UP = register("level_up");
 	public static final SoundEvent SKILL_LEARN = register("skill_learn");
 

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "com.elementalmod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["TargetingConditionsMixin", "VibrationListenerMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
