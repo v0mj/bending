@@ -4,8 +4,11 @@ import com.elementalmod.ElementalMod;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.bending.HomewindEffect;
+import com.elementalmod.client.bending.KiteEffect;
 import com.elementalmod.client.bending.OctopusEffect;
 import com.elementalmod.client.bending.RechargeEffect;
+import com.elementalmod.client.bending.SlipstreamEffect;
 import com.elementalmod.client.bending.TentaclesEffect;
 import com.elementalmod.client.bending.UndertowEffect;
 import com.elementalmod.client.bending.WaterPrisonEffect;
@@ -13,6 +16,9 @@ import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.render.VineGrabRenderer;
 import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WaterShotRenderer;
+import com.elementalmod.client.render.WindFlecks;
+import com.elementalmod.entity.HomewindEntity;
+import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
@@ -61,6 +67,9 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.OCTOPUS, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_PRISON, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WATER_SURF, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.HOMEWIND, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.KITE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SLIPSTREAM, NoopRenderer::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(BendingSyncPayload.TYPE,
 				(payload, context) -> {
@@ -86,6 +95,10 @@ public class ElementalModClient implements ClientModInitializer {
 			TentaclesEffect.reset();
 			BendingAnimations.reset();
 			WaterDrops.reset();
+			HomewindEffect.reset();
+			KiteEffect.reset();
+			SlipstreamEffect.reset();
+			WindFlecks.reset();
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
 		// Before everything else at the end of a tick, so it cannot undo a button that was let go there.
@@ -97,9 +110,13 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(WaterSurfEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(OctopusEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(TentaclesEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(HomewindEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(KiteEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(SlipstreamEffect::tick);
 		// After the effects, whose arms of water the body follows.
 		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WindFlecks::tick);
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
 			if (entity instanceof WaterShotEntity shot) {
 				float size = shot.charge();
@@ -114,6 +131,10 @@ public class ElementalModClient implements ClientModInitializer {
 				OctopusEffect.onRemoved(octopus);
 			} else if (entity instanceof TentaclesEntity tentacles) {
 				TentaclesEffect.onRemoved(tentacles);
+			} else if (entity instanceof HomewindEntity wheel) {
+				HomewindEffect.onRemoved(wheel);
+			} else if (entity instanceof KiteEntity kite) {
+				KiteEffect.onRemoved(kite);
 			}
 		});
 		// After water blocks, so the stream shows in front of the lake it comes from.
@@ -123,5 +144,9 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(TentaclesEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(RechargeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterDrops::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(SlipstreamEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(KiteEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(HomewindEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindFlecks::render);
 	}
 }

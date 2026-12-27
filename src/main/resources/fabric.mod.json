@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "elementalmod",
   "version": "${version}",
-  "name": "Elemental",
-  "description": "Bend the elements, starting with water.",
+  "name": "Bending",
+  "description": "Bend water and wind.",
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {

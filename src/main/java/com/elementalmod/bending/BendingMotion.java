@@ -9,7 +9,8 @@ import net.minecraft.server.level.ServerPlayer;
 public enum BendingMotion {
 	/** Goes on until CHARGE_END or one of the shots. */
 	CHARGE, CHARGE_END,
-	SHOT, BIG_SHOT, UNDERTOW, PRISON, SURF, OCTOPUS, TENTACLES, GRAB, THROW;
+	SHOT, BIG_SHOT, UNDERTOW, PRISON, SURF, OCTOPUS, TENTACLES, GRAB, THROW,
+	HOMEWIND, KITE, KITE_YANK, SLIPSTREAM;
 
 	/** Shows the movement to the player and to everyone who can see them. */
 	public void play(ServerPlayer player) {

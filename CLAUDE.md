@@ -1,6 +1,6 @@
-# Elemental (Minecraft 1.21.1, Fabric)
+# Bending (Minecraft 1.21.1, Fabric)
 
-Waterbending mod. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
+Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
 
 ## Design decisions (from the user)
 
@@ -21,6 +21,18 @@ Waterbending mod. Mod id `elementalmod`, package `com.elementalmod`, official Mo
 `octopus` is the octopus form from the reference video: a ring of water and eight arms that walk along with the player and strike whoever comes within 5 blocks, except teammates and the player's own pets. It lasts until the same key or an empty meter ends it. The server only sends whom a lash is aimed at (`OctopusEntity`); each client picks the arm.
 
 `tentacles` is a mode of its own on `G` (also in its slot): four tentacles out of the back. While they are out, left click grabs whoever the player looks at (up to four), they are carried where the player looks, and right click throws them all. `TentaclesEntity` moves the targets, `TentaclesPayload` carries the clicks.
+
+## Wind as built
+
+Wind is the second element. It is fully original by the user's explicit wish: take nothing from their old Maxi mod.
+
+- `Element` says what a move bends; `Ability.element()` is water unless a move says otherwise. `V` switches the element in bending mode, and the slots, orb and stream follow (`hud/wind_*`).
+- Air has its own meter in `BendingData` (0 to 100). It comes back everywhere, 2 every half second indoors and 5 under open sky. `BendingData.amount`, `max` and `with` work for both elements. The level, general discounts and shorter waits of the skill tree count for wind too.
+- `homewind`: a wheel of wind that flies out, turns and comes home. It hits once on each way, pulls enemies back with it and brings items along. Held for 1.2 seconds it is larger, flies 18 instead of 10 blocks and deals 7 instead of 3 per hit.
+- `kite`: lifts a target into the sky on a string and flies it where the player looks, 4.2 seconds, 2.5 for players. The same key yanks the string and slams it down. The blow waits 5 ticks after the landing, because clients see the target that much later.
+- `slipstream`: a river of air up to 28 blocks long that stays for 8 seconds and carries everyone in it, friend or enemy, items and arrows. Who sneaks is left alone. Players are moved by their own client.
+- **Look:** `WindStrands` draws flat, pixel-cut dashes that chase each other along lines of flow. Air has no color of its own, so they wear the color of the sky, golden at sunset. `WindFlecks` picks up bits in the color of the ground and draws the rings of an impact. Never recolored water puffs.
+- Wind is drawn after all entities, like the effects of water that surround somebody.
 
 ## Body movement as built
 

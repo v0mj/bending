@@ -1,9 +1,12 @@
 package com.elementalmod.client.bending;
 
+import com.elementalmod.ability.Element;
 import com.elementalmod.bending.WaterSources;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.render.WaterBlobs;
 import com.elementalmod.client.render.WaterDrops;
+import com.elementalmod.client.render.WindFlecks;
+import com.elementalmod.client.render.WindStrands;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
@@ -80,7 +83,7 @@ public final class RechargeEffect {
 
 	/** Not while surfing, in octopus form or with tentacles: the water around the player already tells the story then. */
 	private static boolean isRecharging() {
-		return BendingMode.isActive() && !WaterSurfEffect.isSurfing(Minecraft.getInstance().player)
+		return BendingMode.isActive() && BendingMode.element() == Element.WATER && !WaterSurfEffect.isSurfing(Minecraft.getInstance().player)
 				&& !OctopusEffect.isAround(Minecraft.getInstance().player)
 				&& !TentaclesEffect.isOn(Minecraft.getInstance().player)
 				&& ElementalModClient.bending().water() < ElementalModClient.bending().maxWater();
@@ -105,7 +108,11 @@ public final class RechargeEffect {
 		}
 		STREAMS.forEach(Stream::drip);
 		if (isHolding() && ball != null && RANDOM.nextFloat() < grown) {
-			WaterDrops.drip(ball.add(spread(0.4), -0.2 * grown, spread(0.4)), Vec3.ZERO);
+			if (BendingMode.element() == Element.WIND) {
+				WindFlecks.lift(client.level, ball.add(spread(1.4), spread(0.6) - 0.3, spread(1.4)), new Vec3(spread(0.1), 0.06, spread(0.1)));
+			} else {
+				WaterDrops.drip(ball.add(spread(0.4), -0.2 * grown, spread(0.4)), Vec3.ZERO);
+			}
 		}
 		if (source != null) {
 			Vec3 surface = WaterSources.surface(player.level(), source);
@@ -138,6 +145,14 @@ public final class RechargeEffect {
 
 		Hand hand = Hand.of(client.player, context.camera(), context.tickCounter().getGameTimeDeltaPartialTick(true));
 		MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
+		if (BendingMode.element() == Element.WIND) {
+			ball = hand.position;
+			float size = hand.scale * Mth.lerp(grown, 0.17f, 0.62f) * formed;
+			Vec3 toCamera = client.gameRenderer.getMainCamera().getPosition().subtract(ball);
+			HomewindEffect.drawWheel(WindStrands.at(buffers, ball), ball, toCamera, size, time, 77);
+			buffers.endBatch(WindStrands.RENDER_TYPE);
+			return;
+		}
 		WaterBlobs water = WaterBlobs.at(buffers, hand.position);
 		STREAMS.forEach(stream -> stream.draw(water, hand));
 		SWARMS.forEach(swarm -> swarm.draw(water, hand));

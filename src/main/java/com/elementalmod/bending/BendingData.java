@@ -2,6 +2,7 @@ package com.elementalmod.bending;
 
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
+import com.elementalmod.ability.Element;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -22,12 +23,14 @@ import java.util.stream.Collectors;
  *
  * @param water        water left to spend, 0 to maxWater()
  * @param cooldownEnds ability id to the game time at which it can be used again
- * @param practice     water ever spent on moves, before any discount. It decides the level
+ * @param practice     water and air ever spent on moves, before any discount. It decides the level
  * @param skills       what the player has learned in the skill tree
+ * @param air          air left to spend on wind moves, 0 to MAX_AIR
  */
-public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, int practice, Set<Skill> skills) {
+public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, int practice, Set<Skill> skills, int air) {
 	/** The size of the meter without any skills. */
 	public static final int MAX_WATER = 100;
+	public static final int MAX_AIR = 100;
 	private static final int DEEP_BREATH_WATER = 25;
 	private static final int BOTTOMLESS_WATER = 25;
 	/** Every level gives one point, so at the last level everything can be learned. */
@@ -45,7 +48,8 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, i
 			Codec.intRange(0, MAX_WATER + DEEP_BREATH_WATER + BOTTOMLESS_WATER).fieldOf("water").forGetter(BendingData::water),
 			Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).fieldOf("cooldown_ends").forGetter(BendingData::cooldownEnds),
 			Codec.INT.optionalFieldOf("practice", 0).forGetter(BendingData::practice),
-			SKILLS_CODEC.optionalFieldOf("skills", Set.of()).forGetter(BendingData::skills)
+			SKILLS_CODEC.optionalFieldOf("skills", Set.of()).forGetter(BendingData::skills),
+			Codec.intRange(0, MAX_AIR).optionalFieldOf("air", MAX_AIR).forGetter(BendingData::air)
 	).apply(instance, BendingData::new));
 
 	public static final StreamCodec<ByteBuf, BendingData> STREAM_CODEC = StreamCodec.composite(
@@ -54,6 +58,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, i
 					HashMap::new, ResourceLocation.STREAM_CODEC, ByteBufCodecs.VAR_LONG), BendingData::cooldownEnds,
 			ByteBufCodecs.VAR_INT, BendingData::practice,
 			SKILLS_STREAM_CODEC, BendingData::skills,
+			ByteBufCodecs.VAR_INT, BendingData::air,
 			BendingData::new);
 
 	public BendingData {
@@ -61,8 +66,27 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, i
 		skills = Set.copyOf(skills);
 	}
 
+	/** With a full meter of air. */
+	public BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, int practice, Set<Skill> skills) {
+		this(water, cooldownEnds, practice, skills, MAX_AIR);
+	}
+
+	/** What is left in the meter of an element. */
+	public int amount(Element element) {
+		return element == Element.WATER ? water : air;
+	}
+
+	public int max(Element element) {
+		return element == Element.WATER ? maxWater() : MAX_AIR;
+	}
+
+	public BendingData with(Element element, int amount) {
+		return element == Element.WATER ? withWater(amount)
+				: new BendingData(water, cooldownEnds, practice, skills, Math.clamp(amount, 0, MAX_AIR));
+	}
+
 	public BendingData withWater(int newWater) {
-		return new BendingData(Math.clamp(newWater, 0, maxWater()), cooldownEnds, practice, skills);
+		return new BendingData(Math.clamp(newWater, 0, maxWater()), cooldownEnds, practice, skills, air);
 	}
 
 	/** Starts the cooldown of a move and drops the ones that have already run out. */
@@ -70,17 +94,17 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, i
 		Map<ResourceLocation, Long> ends = new HashMap<>(cooldownEnds);
 		ends.values().removeIf(end -> end <= now);
 		ends.put(ability.id(), now + cooldownOf(ability));
-		return new BendingData(water, ends, practice, skills);
+		return new BendingData(water, ends, practice, skills, air);
 	}
 
 	public BendingData withPractice(int more) {
-		return new BendingData(water, cooldownEnds, Math.min(practice + more, practiceFor(MAX_LEVEL)), skills);
+		return new BendingData(water, cooldownEnds, Math.min(practice + more, practiceFor(MAX_LEVEL)), skills, air);
 	}
 
 	public BendingData withSkill(Skill skill) {
 		Set<Skill> more = new HashSet<>(skills);
 		more.add(skill);
-		return new BendingData(water, cooldownEnds, practice, more);
+		return new BendingData(water, cooldownEnds, practice, more, air);
 	}
 
 	public long cooldownRemaining(ResourceLocation ability, long now) {
@@ -122,14 +146,14 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, i
 		return MAX_WATER + (has(Skill.DEEP_BREATH) ? DEEP_BREATH_WATER : 0) + (has(Skill.BOTTOMLESS) ? BOTTOMLESS_WATER : 0);
 	}
 
-	/** Share of the normal amount of water that everything costs this player. */
+	/** Share of the normal amount that everything costs this player. */
 	public float costShare() {
 		return 1.0f - (has(Skill.WATER_SENSE) ? 0.1f : 0.0f) - (has(Skill.LIGHT_TOUCH) ? 0.1f : 0.0f)
 				- (has(Skill.ONE_WITH_WATER) ? 0.2f : 0.0f);
 	}
 
 	public int costOf(Ability ability) {
-		return Math.round(ability.waterCost() * costShare());
+		return Math.round(ability.cost() * costShare());
 	}
 
 	public int cooldownOf(Ability ability) {

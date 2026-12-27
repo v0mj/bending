@@ -3,6 +3,7 @@ package com.elementalmod.client.bending;
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
+import com.elementalmod.ability.Element;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.hud.BendingHud;
@@ -18,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -31,11 +33,15 @@ public final class BendingMode {
 			"key.elementalmod.toggle_bending", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "category.elementalmod"));
 	private static final KeyMapping TENTACLES = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.tentacles", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.elementalmod"));
+	private static final KeyMapping SWITCH_ELEMENT = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.elementalmod.switch_element", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "category.elementalmod"));
 	public static final KeyMapping SKILL_TREE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.skill_tree", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "category.elementalmod"));
 
 	private static boolean on;
-	private static int selected;
+	private static Element element = Element.WATER;
+	/** The slot that is selected for each element. */
+	private static final int[] selected = new int[Element.values().length];
 
 	/** The key that is growing a move, and the slot of that move. */
 	@Nullable
@@ -59,19 +65,25 @@ public final class BendingMode {
 	}
 
 	public static int selected() {
-		return selected;
+		return selected[element.ordinal()];
+	}
+
+	/** The element whose moves are in the slots. */
+	public static Element element() {
+		return element;
 	}
 
 	/** The move in a slot, or null if the slot is empty. Slots follow registration order for now. */
 	@Nullable
 	public static Ability move(int slot) {
-		List<Ability> moves = List.copyOf(Abilities.all());
+		List<Ability> moves = Abilities.of(element);
 		return slot < Math.min(moves.size(), SLOTS) ? moves.get(slot) : null;
 	}
 
 	public static void reset() {
 		on = false;
-		selected = 0;
+		element = Element.WATER;
+		Arrays.fill(selected, 0);
 		heldKey = null;
 		attackDown = false;
 	}
@@ -98,8 +110,9 @@ public final class BendingMode {
 		while (TENTACLES.consumeClick()) {
 			// Works from normal play too, and then turns bending mode on by itself.
 			on = true;
+			switchTo(Element.WATER);
 			if (isActive()) {
-				press(client, List.copyOf(Abilities.all()).indexOf(Abilities.TENTACLES), TENTACLES);
+				press(client, Abilities.of(Element.WATER).indexOf(Abilities.TENTACLES), TENTACLES);
 			}
 		}
 		if (!isActive()) {
@@ -107,6 +120,9 @@ public final class BendingMode {
 			return;
 		}
 
+		while (SWITCH_ELEMENT.consumeClick()) {
+			switchTo(element.next());
+		}
 		for (int slot = 0; slot < SLOTS; slot++) {
 			while (client.options.keyHotbarSlots[slot].consumeClick()) {
 				press(client, slot, client.options.keyHotbarSlots[slot]);
@@ -116,7 +132,7 @@ public final class BendingMode {
 			if (TentaclesEffect.isOn(client.player)) {
 				ClientPlayNetworking.send(new TentaclesPayload(false));
 			} else {
-				press(client, selected, client.options.keyAttack);
+				press(client, selected(), client.options.keyAttack);
 			}
 		}
 		while (client.options.keyUse.consumeClick()) {
@@ -151,18 +167,26 @@ public final class BendingMode {
 			return false;
 		}
 		int step = direction > 0 ? -1 : 1;
-		int next = selected;
+		int next = selected();
 		do {
 			next = Math.floorMod(next + step, SLOTS);
-		} while (move(next) == null && next != selected);
+		} while (move(next) == null && next != selected());
 		select(next);
 		return true;
 	}
 
 	private static void select(int slot) {
-		if (selected != slot) {
-			selected = slot;
+		if (selected() != slot) {
+			selected[element.ordinal()] = slot;
 			BendingHud.showMoveName();
+		}
+	}
+
+	private static void switchTo(Element next) {
+		// A move that is growing keeps its element.
+		if (element != next && heldKey == null) {
+			element = next;
+			BendingHud.onElementChanged();
 		}
 	}
 
@@ -190,7 +214,7 @@ public final class BendingMode {
 
 	private static boolean isReady(Minecraft client, Ability move) {
 		BendingData data = ElementalModClient.bending();
-		return data.water() >= data.costOf(move) && data.cooldownRemaining(move.id(), client.level.getGameTime()) == 0;
+		return data.amount(move.element()) >= data.costOf(move) && data.cooldownRemaining(move.id(), client.level.getGameTime()) == 0;
 	}
 
 	private static void cast(Minecraft client, int slot) {
@@ -199,8 +223,8 @@ public final class BendingMode {
 
 		if (!waiting) {
 			BendingHud.onCast(slot);
-		} else if (ElementalModClient.bending().water() < ElementalModClient.bending().costOf(move)) {
-			BendingHud.onNotEnoughWater();
+		} else if (ElementalModClient.bending().amount(element) < ElementalModClient.bending().costOf(move)) {
+			BendingHud.onMeterTooLow();
 		}
 		// The HUD only guesses. The server gets every press and decides.
 		if (ClientPlayNetworking.canSend(CastAbilityPayload.TYPE)) {

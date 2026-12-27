@@ -21,6 +21,15 @@ RAMP = np.array([
     (92, 196, 245), (176, 234, 255), (244, 254, 255),
 ], dtype=float)
 OUTLINE = (5, 18, 40)
+HOLLOW = ((9, 28, 62), (13, 42, 88))
+ORB_HOLLOW = ((8, 22, 50), (11, 32, 70))
+# Wind is dusk and first light: deep violet to warm white.
+WIND_RAMP = np.array([
+    (44, 40, 78), (78, 74, 122), (128, 128, 172), (186, 188, 214),
+    (250, 214, 160), (255, 238, 208), (255, 254, 248),
+], dtype=float)
+WIND_OUTLINE = (26, 22, 48)
+WIND_HOLLOW = ((42, 38, 72), (56, 52, 92))
 
 
 def grid(width, height):
@@ -100,8 +109,8 @@ def bubble(size=20, radius=9.0):
     rim = (r <= radius - 0.9) & (r > radius - 2.1)
     paint_tone(image, rim, 3.4 + 2.2 * light, 255)
     inner = r <= radius - 2.1
-    paint(image, inner, (9, 28, 62), 225)
-    paint(image, inner & (dy > 2.5), (13, 42, 88), 225)
+    paint(image, inner, HOLLOW[0], 225)
+    paint(image, inner & (dy > 2.5), HOLLOW[1], 225)
     return image
 
 
@@ -143,8 +152,8 @@ def orb_back(size=36):
     x, y = grid(size, size)
     r = np.hypot(x - size / 2, y - size / 2)
     image = blank(size, size)
-    paint(image, r <= 16.2, (8, 22, 50), 215)
-    paint(image, (r <= 16.2) & (y > 24), (11, 32, 70), 215)
+    paint(image, r <= 16.2, ORB_HOLLOW[0], 215)
+    paint(image, (r <= 16.2) & (y > 24), ORB_HOLLOW[1], 215)
     return image
 
 
@@ -170,6 +179,44 @@ def orb_water_frame(t, size=30):
             paint(image, inside & (np.abs(x - wobble + 0.5) < 0.5) & (np.abs(y - by + 0.5) < 0.5), RAMP[6], 255)
         else:
             paint(image, inside & (d < 0.75), RAMP[5], 245)
+    return image
+
+
+def wind_stream_frame(t, width=200, height=22):
+    """Loose gusts that run past each other, with the background showing between them."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    fade = np.clip((width - x) / 34, 0, 1)
+    # Base line, sway, half width, length of a gust, gap, runs per loop, tone. Lengths divide the period.
+    gusts = ((11.0, 1.6, 6.6, 0.80, 1, 1.0, 105), (6.2, 1.5, 1.7, 0.62, 2, 4.0, 235), (10.4, 2.0, 1.5, 0.55, 3, 5.0, 245),
+             (14.8, 1.7, 1.8, 0.66, 2, 3.4, 235), (17.6, 1.0, 1.1, 0.42, 3, 5.0, 240), (3.4, 0.9, 1.0, 0.40, 3, 6.0, 240))
+    for i, (base, sway, half, share, speed, tone, alpha) in enumerate(gusts):
+        period = 100 / (1 + i % 2)
+        run = np.mod(x / period - speed * t + 0.37 * i, 1.0)
+        middle = base + sway * np.sin(TAU * (x / 100 - t) + 1.3 * i) - 3 * (1 - fade) ** 2
+        # Thick at the head, thin at the tail.
+        body = np.clip(run / share, 0, 1)
+        thick = half * np.where(run < share, np.sqrt(body) * np.clip((share - run) * 14, 0, 1), 0) * np.sqrt(fade)
+        if i == 0:
+            thick = half * np.sqrt(fade) * (0.86 + 0.14 * np.sin(TAU * (x / 50 - t)))
+        v = np.abs(y - middle)
+        inside = v < thick
+        paint_tone(image, inside, np.clip(tone + (y < middle) * 0.9, 0, 6), alpha)
+    return image
+
+
+def wind_fill_frame(t, size=30):
+    """A whirl that turns inside of the orb."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    angle = np.arctan2(dy, dx)
+    image = blank(size, size)
+    arms = np.sin(3 * angle + r * 0.62 - TAU * t)
+    fine = np.sin(5 * angle + r * 0.9 - TAU * 2 * t + 1.0)
+    tone = 2.1 + 1.5 * arms + 0.6 * fine - 0.045 * dy
+    tone = np.where(arms > 0.86, 5.6, tone)
+    paint_tone(image, r <= size / 2, np.clip(tone, 0.8, 6), 245)
     return image
 
 
@@ -341,6 +388,44 @@ TENTACLES = """
 ................
 """
 
+
+def homewind_icon():
+    """A wheel of three curved vanes with gaps between them."""
+    x, y = grid(16, 16)
+    dx, dy = x - 8, y - 8
+    r = np.hypot(dx, dy)
+    turn = np.mod((np.arctan2(dy, dx) + r * 0.34) / (TAU / 3), 1.0)
+    image = blank(16, 16)
+    vane = (r <= 6.9) & (turn < 0.62)
+    paint_tone(image, vane, np.where(turn < 0.2, 6, np.where(turn < 0.42, 5, 3.4)), 255)
+    paint_tone(image, r <= 1.5, np.full((16, 16), 6.0), 255)
+    return image
+
+
+def kite_icon():
+    """A kite sewn from four pieces in two tones, with a tail and bows."""
+    x, y = grid(16, 16)
+    dx = x - 8
+    half = np.where(y < 5, (y - 0.6) * 1.14, (11.4 - y) * 0.78)
+    image = blank(16, 16)
+    sail = (np.abs(dx) < half) & (y > 0.6) & (y < 11.4)
+    paint_tone(image, sail, np.where((y < 5) ^ (dx > 0), 6.0, 4.0), 255)
+    for px, py, tone in ((8, 11, 5), (7, 12, 5), (5, 12, 6), (9, 12, 6), (6, 13, 5), (7, 14, 5), (5, 14, 6), (9, 14, 6), (8, 13, 4)):
+        image[py, px] = (*RAMP[tone].astype(int), 255)
+    return image
+
+def slipstream_icon():
+    """Three streams that sweep around a curve and shoot off to the upper right."""
+    x, y = grid(16, 16)
+    r = np.hypot(x - 1.5, y - 1.0)
+    angle = np.arctan2(y - 1.0, x - 1.5)
+    image = blank(16, 16)
+    for radius, half, tone, start, end in ((12.4, 1.15, 6, 0.18, 1.35), (9.2, 0.95, 5, 0.02, 1.45), (6.2, 0.8, 4, 0.3, 1.5)):
+        # Thick where it shoots off, thin where it comes from.
+        thick = half * np.clip((end - angle) / (end - start) * 1.5, 0, 1)
+        inside = (np.abs(r - radius) < thick) & (angle > start) & (np.hypot(x - 8, y - 8) < 7.6)
+        paint_tone(image, inside, np.full((16, 16), float(tone)), 255)
+    return image
 
 def pixel_icon(rows):
     """Turns a map of ramp tones into a sprite."""
@@ -665,6 +750,27 @@ def skill_sprites():
     return sprites
 
 
+def wind_sprites():
+    """The same HUD for wind: other colors, and gusts and a whirl in place of the water."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = WIND_RAMP, WIND_OUTLINE, WIND_HOLLOW, WIND_HOLLOW
+    sprites = {
+        "hud/wind_stream": [wind_stream_frame(i / 32) for i in range(32)],
+        "hud/wind_bubble": [bubble()],
+        "hud/wind_bubble_empty": [small_bubble()],
+        "hud/wind_ring": [ring_frame(i / 16) for i in range(16)],
+        "hud/wind_orb_back": [orb_back()],
+        "hud/wind_orb_water": [wind_fill_frame(i / 32) for i in range(32)],
+        "hud/wind_orb_glass": [orb_glass()],
+        "ability/homewind": [homewind_icon()],
+        "ability/kite": [kite_icon()],
+        "ability/slipstream": [slipstream_icon()],
+    }
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -683,6 +789,7 @@ def draw_all():
         "ability/tentacles": [pixel_icon(TENTACLES)],
     }
     sprites.update(skill_sprites())
+    sprites.update(wind_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -690,7 +797,7 @@ def draw_all():
     return sprites
 
 
-def preview(sprites, out, scale=5):
+def preview(sprites, out, scale=5, element=""):
     """The assembled HUD on bright and dark backgrounds, at three moments of the loop."""
     rows = []
     for color, moment in (((126, 178, 255), 0), ((92, 132, 58), 11), ((24, 26, 32), 22)):
@@ -700,17 +807,20 @@ def preview(sprites, out, scale=5):
             frames = sprites[name]
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
-        put("hud/stream", 24, 20)
-        put("hud/orb_back", 6, 5)
-        water = sprites["hud/orb_water"][moment % 48].copy()
+        put(f"hud/{element}stream", 24, 20)
+        put(f"hud/{element}orb_back", 6, 5)
+        fill = sprites[f"hud/{element}orb_water"]
+        water = fill[moment % len(fill)].copy()
         water[:9] = 0
         canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
-        put("hud/orb_glass", 6, 5)
+        put(f"hud/{element}orb_glass", 6, 5)
+        icons = ["homewind", "kite", "slipstream"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles"]
         for slot in range(9):
             x = 45 + 20 * slot
-            put("hud/bubble" if slot == 0 else "hud/bubble_empty", x, 21)
-        put("hud/ring", 41, 17)
-        put("ability/water_shot", 47, 23)
+            put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
+            if slot < len(icons):
+                put(f"ability/{icons[slot]}", x + 2, 23)
+        put(f"hud/{element}ring", 41, 17)
         put("hud/key_1", 44, 20)
         rows.append(canvas)
     sheet = Image.new("RGBA", (244, 44 * len(rows)))
@@ -723,4 +833,6 @@ if __name__ == "__main__":
     drawn = draw_all()
     print(f"{len(drawn)} sprites written to {SPRITES}")
     if "--preview" in sys.argv:
-        preview(drawn, sys.argv[sys.argv.index("--preview") + 1])
+        out = sys.argv[sys.argv.index("--preview") + 1]
+        preview(drawn, out)
+        preview(drawn, out.replace(".png", "_wind.png"), element="wind_")

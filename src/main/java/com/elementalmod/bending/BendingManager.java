@@ -4,6 +4,8 @@ import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
+import com.elementalmod.ability.Element;
+import com.elementalmod.entity.WindEntity;
 import com.elementalmod.network.BendingSyncPayload;
 import com.elementalmod.registry.ModSounds;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -13,6 +15,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +29,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** The server's authority over bending: stores the state, checks casts, refills water and syncs it. */
+/** The server's authority over bending: stores the state, checks casts, refills the meters and syncs them. */
 public final class BendingManager {
 	private static final int REGEN_INTERVAL_TICKS = 10;
 	private static final int REGEN_DRY = 1;
@@ -35,6 +38,9 @@ public final class BendingManager {
 	private static final int REGEN_DRY_SKILLED = 2;
 	private static final int REGEN_NEAR_WATER_SKILLED = 5;
 	private static final int REGEN_WET_SKILLED = 8;
+	/** Air comes back everywhere, and faster under the open sky. */
+	private static final int REGEN_AIR_INSIDE = 2;
+	private static final int REGEN_AIR_OUTSIDE = 5;
 	/** What Returning Tide gives back for each defeated target. */
 	private static final int TIDE_WATER = 20;
 	/** A key let go this quickly was only tapped, so the move does not grow yet. */
@@ -90,23 +96,23 @@ public final class BendingManager {
 	 * without discounts. Returns false if there is not enough.
 	 */
 	public static boolean pay(ServerPlayer player, int water) {
-		return pay(player, water, 1.0f, water);
+		return pay(player, Element.WATER, water, 1.0f, water);
 	}
 
 	/** Takes water for keeping a move going. This is no practice, or waiting would earn levels. */
 	public static boolean payUpkeep(ServerPlayer player, int water, Skill halvedBy) {
-		return pay(player, water, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
+		return pay(player, Element.WATER, water, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
 	}
 
-	private static boolean pay(ServerPlayer player, int water, float share, int practice) {
+	private static boolean pay(ServerPlayer player, Element element, int amount, float share, int practice) {
 		BendingData data = get(player);
-		float exact = water * share * data.costShare() + OWED.getOrDefault(player.getUUID(), 0.0f);
+		float exact = amount * share * data.costShare() + OWED.getOrDefault(player.getUUID(), 0.0f);
 		int whole = (int) (exact + 0.001f);
-		if (data.water() < whole) {
+		if (data.amount(element) < whole) {
 			return false;
 		}
 		OWED.put(player.getUUID(), Math.max(0.0f, exact - whole));
-		set(player, data.withWater(data.water() - whole).withPractice(practice));
+		set(player, data.with(element, data.amount(element) - whole).withPractice(practice));
 		return true;
 	}
 
@@ -126,6 +132,7 @@ public final class BendingManager {
 	/** Returning Tide: defeating someone with bent water gives some of it back. */
 	private static void returnTide(DamageSource source) {
 		if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() != null
+				&& !(source.getDirectEntity() instanceof WindEntity)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(source.getDirectEntity().getType()).getNamespace().equals(ElementalMod.MOD_ID)
 				&& get(player).has(Skill.RETURNING_TIDE)) {
 			BendingData data = get(player);
@@ -146,20 +153,21 @@ public final class BendingManager {
 		BendingData data = get(player);
 		long now = player.level().getGameTime();
 		int cost = data.costOf(ability);
-		if (data.water() < cost || data.cooldownRemaining(abilityId, now) > 0) {
+		Element element = ability.element();
+		if (data.amount(element) < cost || data.cooldownRemaining(abilityId, now) > 0) {
 			return false;
 		}
 
 		if (ability instanceof ChargedAbility charged) {
 			CHARGES.put(player.getUUID(), new Charge(charged, data.chargeTicksOf(charged)));
 			BendingMotion.CHARGE.play(player);
-			set(player, data.withWater(data.water() - cost).withPractice(ability.waterCost()));
+			set(player, data.with(element, data.amount(element) - cost).withPractice(ability.cost()));
 			return true;
 		}
 		if (!ability.cast(player)) {
 			return false;
 		}
-		set(player, data.withWater(data.water() - cost).withPractice(ability.waterCost()).withCooldown(ability, now));
+		set(player, data.with(element, data.amount(element) - cost).withPractice(ability.cost()).withCooldown(ability, now));
 		return true;
 	}
 
@@ -199,19 +207,19 @@ public final class BendingManager {
 		if (++charge.heldTicks <= TAP_TICKS || charge.grownTicks == charge.ticks) {
 			return true;
 		}
-		int due = (charge.grownTicks + 1) * (ability.maxWaterCost() - ability.waterCost()) / charge.ticks - charge.paid;
+		int due = (charge.grownTicks + 1) * (ability.maxCost() - ability.cost()) / charge.ticks - charge.paid;
 		// Before paying, which also tells the client how far it has grown.
 		charge.grownTicks++;
-		if (!pay(player, due)) {
-			// Out of water. It goes on when some has come back.
+		if (!pay(player, ability.element(), due, 1.0f, due)) {
+			// The meter is empty. It goes on when some has come back.
 			charge.grownTicks--;
 			return true;
 		}
 		charge.paid += due;
 		if (charge.grownTicks == 1) {
-			play(player, ModSounds.WATER_GROW);
+			play(player, ability.element() == Element.WATER ? ModSounds.WATER_GROW : ModSounds.WIND_GROW);
 		} else if (charge.grownTicks == charge.ticks) {
-			play(player, ModSounds.WATER_GROWN);
+			play(player, ability.element() == Element.WATER ? ModSounds.WATER_GROWN : ModSounds.WIND_GROWN);
 		}
 		return true;
 	}
@@ -222,10 +230,12 @@ public final class BendingManager {
 
 	private static void regenerate(ServerPlayer player) {
 		BendingData data = get(player);
-		if (!player.isAlive() || data.water() >= data.maxWater()) {
+		if (!player.isAlive() || data.water() >= data.maxWater() && data.air() >= BendingData.MAX_AIR) {
 			return;
 		}
-		set(player, data.withWater(data.water() + regeneration(player, data)));
+		BendingData fuller = data.water() >= data.maxWater() ? data : data.withWater(data.water() + regeneration(player, data));
+		boolean outside = player.level().canSeeSky(BlockPos.containing(player.getEyePosition()));
+		set(player, fuller.with(Element.WIND, data.air() + (outside ? REGEN_AIR_OUTSIDE : REGEN_AIR_INSIDE)));
 	}
 
 	private static int regeneration(ServerPlayer player, BendingData data) {

@@ -32,6 +32,8 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `tentacles_stance` | 48 | Leaning forward, hands low and open to both sides, as if leading four tentacles from the back. Aim 0.3 |
 | `holding_stance` | 40 | One foot ahead, both hands hold somebody up in the air ahead by tentacles. Strain in the body. Aim 1 |
 | `surf_stance` | 40 | Riding a wave. The body is already turned 55 degrees to the left of the ride by the game, so the ride goes to the right and ahead of the body. Bent knees, feet wide along the ride (to the right and left), arms balancing. Aim 0 |
+| `kite_stance` | 48 | Flying somebody like a kite: one foot ahead, leaning back, right hand high beside the head on the string, left hand reeling at the chest. Aim 0.4 |
+| `stream_stance` | 36 | Carried by a river of air: chest far ahead, arms and legs trailing behind. Aim 0 |
 
 ## Moves
 
@@ -47,3 +49,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `grab` | 16 | Starts in `tentacles_stance`. Right hand shoots out by tick 3, the tentacle arrives at tick 5, then the hand closes and pulls. Ends in `holding_stance`. Aim 1 |
 | `throw` | 20 | Starts in `holding_stance`. Everyone is released right at tick 0-1: a big swing of hips and both arms from the right across to the left. Ends in `tentacles_stance`. Aim 0.8 |
 | `lash` | 12 | Only `"parts": ["arm_r"]`: the right arm whips straight ahead like the arm of water, which lands at tick 4, and curls back into `octopus_stance`. Aim 0 |
+| `homewind` | 24 | Starts in `charge_big`. The right arm is flung from the hip across the body like a discus by tick 3.5, held until 12. Aim 0.8 |
+| `kite` | 18 | 0-3 scoops low, by tick 7 the right hand is up on the string. Ends in `kite_stance`. Aim 0.4 |
+| `kite_yank` | 24 | Starts in `kite_stance`. By tick 3.5 the whole weight has dropped onto the string, held until 12. Aim 0.2 |
+| `slipstream` | 9 | Both arms draw the air from the left hip out to where it goes by tick 3, then the ride begins in `stream_stance`. Aim 0.8 |

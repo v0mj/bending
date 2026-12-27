@@ -20,6 +20,16 @@ public final class ModSounds {
 	public static final SoundEvent SURF_RIDE = register("surf_ride");
 	public static final SoundEvent OCTOPUS_RISE = register("octopus_rise");
 	public static final SoundEvent OCTOPUS_LASH = register("octopus_lash");
+	public static final SoundEvent WIND_GROW = register("wind_grow");
+	public static final SoundEvent WIND_GROWN = register("wind_grown");
+	public static final SoundEvent HOMEWIND_THROW = register("homewind_throw");
+	public static final SoundEvent HOMEWIND_HIT = register("homewind_hit");
+	public static final SoundEvent HOMEWIND_CATCH = register("homewind_catch");
+	public static final SoundEvent KITE_LIFT = register("kite_lift");
+	public static final SoundEvent KITE_YANK = register("kite_yank");
+	public static final SoundEvent KITE_LAND = register("kite_land");
+	public static final SoundEvent SLIPSTREAM_OPEN = register("slipstream_open");
+	public static final SoundEvent SLIPSTREAM_RIDE = register("slipstream_ride");
 	public static final SoundEvent LEVEL_UP = register("level_up");
 	public static final SoundEvent SKILL_LEARN = register("skill_learn");
 

@@ -6,12 +6,12 @@ import net.minecraft.server.level.ServerPlayer;
 /** One bending move. Cost and cooldown are enforced by BendingManager before cast() runs. */
 public abstract class Ability {
 	private final ResourceLocation id;
-	private final int waterCost;
+	private final int cost;
 	private final int cooldownTicks;
 
-	protected Ability(ResourceLocation id, int waterCost, int cooldownTicks) {
+	protected Ability(ResourceLocation id, int cost, int cooldownTicks) {
 		this.id = id;
-		this.waterCost = waterCost;
+		this.cost = cost;
 		this.cooldownTicks = cooldownTicks;
 	}
 
@@ -19,8 +19,13 @@ public abstract class Ability {
 		return id;
 	}
 
-	public int waterCost() {
-		return waterCost;
+	public Element element() {
+		return Element.WATER;
+	}
+
+	/** Taken from the meter of the element. */
+	public int cost() {
+		return cost;
 	}
 
 	public int cooldownTicks() {

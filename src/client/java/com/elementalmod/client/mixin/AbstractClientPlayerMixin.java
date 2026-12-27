@@ -1,5 +1,6 @@
 package com.elementalmod.client.mixin;
 
+import com.elementalmod.client.bending.SlipstreamEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -13,9 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class AbstractClientPlayerMixin {
 	/** Follows the game's own setting for how much speed may change the view. */
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
-	private void elementalmod$surfingSpeed(CallbackInfoReturnable<Float> info) {
+	private void elementalmod$bendingSpeed(CallbackInfoReturnable<Float> info) {
 		float effect = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
-		float wider = WaterSurfEffect.fieldOfView((AbstractClientPlayer) (Object) this);
+		AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
+		float wider = WaterSurfEffect.fieldOfView(player) * SlipstreamEffect.fieldOfView(player);
 		info.setReturnValue(info.getReturnValue() * Mth.lerp(effect, 1.0f, wider));
 	}
 }

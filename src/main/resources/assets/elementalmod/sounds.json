@@ -47,6 +47,46 @@
     "subtitle": "subtitles.elementalmod.octopus_lash",
     "sounds": [{ "name": "minecraft:entity.dolphin.jump", "type": "event" }]
   },
+  "wind_grow": {
+    "subtitle": "subtitles.elementalmod.wind_grow",
+    "sounds": [{ "name": "minecraft:entity.breeze.inhale", "type": "event" }]
+  },
+  "wind_grown": {
+    "subtitle": "subtitles.elementalmod.wind_grown",
+    "sounds": [{ "name": "minecraft:entity.breeze.charge", "type": "event" }]
+  },
+  "homewind_throw": {
+    "subtitle": "subtitles.elementalmod.homewind_throw",
+    "sounds": [{ "name": "minecraft:entity.breeze.shoot", "type": "event" }]
+  },
+  "homewind_hit": {
+    "subtitle": "subtitles.elementalmod.homewind_hit",
+    "sounds": [{ "name": "minecraft:entity.breeze.deflect", "type": "event" }]
+  },
+  "homewind_catch": {
+    "subtitle": "subtitles.elementalmod.homewind_catch",
+    "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event" }]
+  },
+  "kite_lift": {
+    "subtitle": "subtitles.elementalmod.kite_lift",
+    "sounds": [{ "name": "minecraft:entity.breeze.jump", "type": "event" }]
+  },
+  "kite_yank": {
+    "subtitle": "subtitles.elementalmod.kite_yank",
+    "sounds": [{ "name": "minecraft:entity.breeze.slide", "type": "event" }]
+  },
+  "kite_land": {
+    "subtitle": "subtitles.elementalmod.kite_land",
+    "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event" }]
+  },
+  "slipstream_open": {
+    "subtitle": "subtitles.elementalmod.slipstream_open",
+    "sounds": [{ "name": "minecraft:entity.breeze.whirl", "type": "event" }]
+  },
+  "slipstream_ride": {
+    "subtitle": "subtitles.elementalmod.slipstream_ride",
+    "sounds": [{ "name": "minecraft:entity.breeze.idle_air", "type": "event" }]
+  },
   "level_up": {
     "subtitle": "subtitles.elementalmod.level_up",
     "sounds": [{ "name": "minecraft:entity.player.levelup", "type": "event" }]

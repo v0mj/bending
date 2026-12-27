@@ -1,12 +1,16 @@
 package com.elementalmod.registry;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.entity.HomewindEntity;
+import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.SlipstreamEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
+import com.elementalmod.entity.WindEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
@@ -83,7 +87,23 @@ public final class ModEntities {
 					.noSave()
 					.build());
 
+	public static final EntityType<HomewindEntity> HOMEWIND = registerWind("homewind", HomewindEntity::new);
+	public static final EntityType<KiteEntity> KITE = registerWind("kite", KiteEntity::new);
+	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerWind("slipstream", SlipstreamEntity::new);
+
 	private ModEntities() {
+	}
+
+	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory) {
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
+				EntityType.Builder.of(factory, MobCategory.MISC)
+						.sized(1.0f, 1.0f)
+						.clientTrackingRange(8)
+						.updateInterval(1)
+						.fireImmune()
+						.noSummon()
+						.noSave()
+						.build());
 	}
 
 	public static void init() {
