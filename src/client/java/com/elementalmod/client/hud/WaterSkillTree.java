@@ -42,10 +42,10 @@ final class WaterSkillTree extends SkillTreeLook {
 	Vec2 center(Skill skill, int width, int height) {
 		float spacing = Mth.clamp((height - 100) / (float) Skill.LAST_TIER, 34.0f, 62.0f);
 		float reach = Math.min(width * 0.3f, 150.0f);
-		float x = width / 2.0f + switch (skill.branch()) {
-			case FLOW -> -reach * SIDE_CURVE[skill.tier()];
-			case SPRING -> MIDDLE_SWAY[skill.tier()];
-			case RHYTHM -> reach * SIDE_CURVE[skill.tier()];
+		float x = width / 2.0f + switch (skill.branch().place()) {
+			case 0 -> -reach * SIDE_CURVE[skill.tier()];
+			case 1 -> MIDDLE_SWAY[skill.tier()];
+			default -> reach * SIDE_CURVE[skill.tier()];
 		};
 		return new Vec2(x, height - 30 - spacing * skill.tier());
 	}

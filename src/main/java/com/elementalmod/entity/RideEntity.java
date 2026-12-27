@@ -35,6 +35,8 @@ public abstract class RideEntity extends Entity {
 	/** Where the entity was one tick ago, and how far it came since then. */
 	private Vec3 lastPosition;
 	private Vec3 motion = Vec3.ZERO;
+	/** The motion of the last few ticks. The rider's client reports unevenly, so a single tick says little. */
+	private Vec3 momentum = Vec3.ZERO;
 
 	private int lerpSteps;
 	private Vec3 lerpTarget = Vec3.ZERO;
@@ -81,6 +83,7 @@ public abstract class RideEntity extends Entity {
 		super.tick();
 		motion = lastPosition == null ? Vec3.ZERO : position().subtract(lastPosition);
 		lastPosition = position();
+		momentum = momentum.lerp(motion, 0.35);
 
 		if (level().isClientSide) {
 			if (isControlledByLocalInstance() && getControllingPassenger() != null) {
@@ -141,12 +144,24 @@ public abstract class RideEntity extends Entity {
 		return position();
 	}
 
-	/** Whoever gets off keeps the momentum. */
+	/** Whether the rider steers against the way it goes. */
+	protected boolean isBraking() {
+		return forward < 0.0f;
+	}
+
+	/** Goes on from a place with a speed. Called by the rider's client when they get on. */
+	public void takeOver(Vec3 place, Vec3 velocity) {
+		setPos(place);
+		setDeltaMovement(velocity);
+		lerpSteps = 0;
+	}
+
+	/** Whoever gets off keeps the momentum. RideMomentum lets their client carry it on. */
 	@Override
 	protected void removePassenger(Entity passenger) {
 		super.removePassenger(passenger);
 		if (!level().isClientSide) {
-			passenger.setDeltaMovement(motion.x, Math.max(0.0, motion.y) + 0.25, motion.z);
+			passenger.setDeltaMovement(momentum.x, Math.max(0.0, momentum.y) + 0.25, momentum.z);
 			passenger.hurtMarked = true;
 		}
 	}

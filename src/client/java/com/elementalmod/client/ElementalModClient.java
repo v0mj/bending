@@ -12,6 +12,7 @@ import com.elementalmod.client.bending.HomewindEffect;
 import com.elementalmod.client.bending.KiteEffect;
 import com.elementalmod.client.bending.OctopusEffect;
 import com.elementalmod.client.bending.RechargeEffect;
+import com.elementalmod.client.bending.RideMomentum;
 import com.elementalmod.client.bending.Silence;
 import com.elementalmod.client.bending.SlipstreamEffect;
 import com.elementalmod.client.bending.StormEyeEffect;
@@ -130,6 +131,7 @@ public class ElementalModClient implements ClientModInitializer {
 			BalloonEffect.reset();
 			DeadAirEffect.reset();
 			Silence.reset();
+			RideMomentum.reset();
 			WindFlecks.reset();
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
@@ -150,6 +152,8 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(BalloonEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(DeadAirEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Silence::tick);
+		ClientTickEvents.START_CLIENT_TICK.register(RideMomentum::beforeTick);
+		ClientTickEvents.END_CLIENT_TICK.register(RideMomentum::tick);
 		// After the effects, whose arms of water the body follows.
 		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);

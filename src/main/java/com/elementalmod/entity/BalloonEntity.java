@@ -1,5 +1,7 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.bending.BendingManager;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,6 +28,7 @@ public class BalloonEntity extends WindEntity implements Holder {
 
 	private static final int FLOAT_TICKS = 120;
 	private static final int FLOAT_TICKS_PLAYER = 50;
+	private static final float HOT_AIR_SHARE = 1.4f;
 	private static final double FLOAT_HEIGHT = 2.4;
 	private static final double FLOAT_SPEED = 0.22;
 	private static final double MAX_OWNER_DISTANCE = 32.0;
@@ -113,7 +116,7 @@ public class BalloonEntity extends WindEntity implements Holder {
 		LivingEntity target = target();
 		if (owner == null || !owner.isAlive() || target == null || !target.isAlive() || target.isSpectator()
 				|| target.level() != level() || owner.distanceTo(target) > MAX_OWNER_DISTANCE
-				|| !isPricked() && tickCount >= INFLATE_TICKS + (target instanceof Player ? FLOAT_TICKS_PLAYER : FLOAT_TICKS)) {
+				|| !isPricked() && tickCount >= INFLATE_TICKS + floatTicks(owner, target)) {
 			if (target != null) {
 				target.resetFallDistance();
 			}
@@ -140,6 +143,11 @@ public class BalloonEntity extends WindEntity implements Holder {
 			drop(owner, target);
 		}
 		setPos(target.position());
+	}
+
+	private static int floatTicks(LivingEntity owner, LivingEntity target) {
+		int ticks = target instanceof Player ? FLOAT_TICKS_PLAYER : FLOAT_TICKS;
+		return BendingManager.has(owner, Skill.HOT_AIR) ? Math.round(ticks * HOT_AIR_SHARE) : ticks;
 	}
 
 	private void floatUp(LivingEntity target) {

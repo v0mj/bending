@@ -64,14 +64,14 @@ final class WindSkillTree extends SkillTreeLook {
 
 	@Override
 	Vec2 center(Skill skill, int width, int height) {
-		return onArm(skill.branch().ordinal(), skill.tier(), width, height);
+		return onArm(skill.branch().place(), skill.tier(), width, height);
 	}
 
 	@Override
 	Path path(Skill skill, int width, int height) {
 		Vec2[] line = new Vec2[LINE_STEPS + 1];
 		for (int step = 0; step <= LINE_STEPS; step++) {
-			line[step] = onArm(skill.branch().ordinal(), skill.tier() - 1 + step / (float) LINE_STEPS, width, height);
+			line[step] = onArm(skill.branch().place(), skill.tier() - 1 + step / (float) LINE_STEPS, width, height);
 		}
 		return Path.through(line);
 	}
@@ -179,7 +179,7 @@ final class WindSkillTree extends SkillTreeLook {
 
 	@Override
 	boolean isNamedBelow(Skill.Branch branch) {
-		return branch == Skill.Branch.SPRING;
+		return branch == Skill.Branch.STILLNESS;
 	}
 
 	/** Gusts run through the bar. */

@@ -1,5 +1,7 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.bending.BendingManager;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,7 +28,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * sounds are played there, but only the owner's client draws it.
  */
 public class DeadAirEntity extends WindEntity {
-	public static final double RADIUS = 8.0;
+	private static final float RADIUS = 8.0f;
+	private static final float DEEP_RADIUS = 12.0f;
+	private static final float LONG_SHARE = 1.5f;
 	public static final int FORM_TICKS = 10;
 
 	private static final int PLANTED_TICKS = 1200;
@@ -40,6 +44,8 @@ public class DeadAirEntity extends WindEntity {
 
 	private static final EntityDataAccessor<Integer> TARGET =
 			SynchedEntityData.defineId(DeadAirEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Float> SIZE =
+			SynchedEntityData.defineId(DeadAirEntity.class, EntityDataSerializers.FLOAT);
 
 	/** All fields on the server. Mobs ask for them very often, so there is no searching the world. */
 	private static final Set<DeadAirEntity> FIELDS = ConcurrentHashMap.newKeySet();
@@ -55,6 +61,7 @@ public class DeadAirEntity extends WindEntity {
 		this(ModEntities.DEAD_AIR, level);
 		setOwner(owner);
 		setPos(place);
+		entityData.set(SIZE, BendingManager.has(owner, Skill.DEEP_SILENCE) ? DEEP_RADIUS : RADIUS);
 	}
 
 	/** Around somebody's head. */
@@ -91,6 +98,11 @@ public class DeadAirEntity extends WindEntity {
 		FIELDS.clear();
 	}
 
+	/** Of the field on the ground, in blocks. */
+	public float radius() {
+		return entityData.get(SIZE);
+	}
+
 	public boolean isAroundHead() {
 		return entityData.get(TARGET) != 0;
 	}
@@ -106,7 +118,7 @@ public class DeadAirEntity extends WindEntity {
 		if (isAroundHead()) {
 			return 0.0f;
 		}
-		return grown() * (float) Mth.clamp((RADIUS - position().distanceTo(place)) / EDGE + 0.5, 0.0, 1.0);
+		return grown() * (float) Mth.clamp((radius() - position().distanceTo(place)) / EDGE + 0.5, 0.0, 1.0);
 	}
 
 	/** How deaf it makes somebody, 0 to 1. */
@@ -128,7 +140,7 @@ public class DeadAirEntity extends WindEntity {
 		FIELDS.add(this);
 		LivingEntity target = target();
 		boolean worn = isAroundHead();
-		if (owner() == null || !owner().isAlive() || tickCount > (worn ? HEAD_TICKS : PLANTED_TICKS)
+		if (owner() == null || !owner().isAlive() || tickCount > (worn ? HEAD_TICKS : PLANTED_TICKS) * (BendingManager.has(owner(), Skill.LONG_SILENCE) ? LONG_SHARE : 1.0f)
 				|| worn && (target == null || !target.isAlive() || target.isSpectator())) {
 			end();
 			return;
@@ -137,7 +149,7 @@ public class DeadAirEntity extends WindEntity {
 			setPos(target.getEyePosition());
 			forget(target);
 		} else {
-			level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(RADIUS)).forEach(DeadAirEntity::forget);
+			level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(radius())).forEach(DeadAirEntity::forget);
 		}
 	}
 
@@ -159,5 +171,6 @@ public class DeadAirEntity extends WindEntity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(TARGET, 0);
+		builder.define(SIZE, RADIUS);
 	}
 }

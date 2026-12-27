@@ -30,8 +30,9 @@ import java.util.Map;
 public final class DeadAirEffect {
 	private static final int DOME_RINGS = 6;
 	private static final int DOME_RING_TICKS = 200;
-	private static final int DOME_RING_PUFFS = 120;
-	private static final int EDGE_PUFFS = 120;
+	private static final int DOME_RING_PUFFS = 15;
+	/** For each block of radius, so that a larger dome is just as dense. */
+	private static final int EDGE_PUFFS = 15;
 	private static final int EDGE_SEARCH = 6;
 	private static final int EDGE_INTERVAL_TICKS = 20;
 	private static final int SHELL_RINGS = 4;
@@ -71,7 +72,7 @@ public final class DeadAirEffect {
 		if (field == null || Minecraft.getInstance().level == null) {
 			return;
 		}
-		double radius = air.isAroundHead() ? 0.6 : DeadAirEntity.RADIUS;
+		double radius = air.isAroundHead() ? 0.6 : air.radius();
 		int puffs = air.isAroundHead() ? 14 : 70;
 		for (int i = 0; i < puffs; i++) {
 			Vec3 out = WaterBlobs.onBall(i, puffs);
@@ -142,23 +143,24 @@ public final class DeadAirEffect {
 		private final DeadAirEntity air;
 		private final int seed;
 		/** Height of the ground below each puff of the edge, or NaN where there is none close by. */
-		private final double[] edge = new double[EDGE_PUFFS];
+		private final double[] edge;
 		private int age;
 
 		private Field(DeadAirEntity air) {
 			this.air = air;
+			this.edge = new double[Math.round(EDGE_PUFFS * air.radius())];
 			this.seed = air.getId() * 811;
 		}
 
 		private void tick(ClientLevel level) {
 			if (!air.isAroundHead() && age % EDGE_INTERVAL_TICKS == 0) {
-				for (int i = 0; i < EDGE_PUFFS; i++) {
-					double angle = i * Mth.TWO_PI / EDGE_PUFFS;
-					edge[i] = ground(level, air.position().add(Math.cos(angle) * DeadAirEntity.RADIUS, 0.0, Math.sin(angle) * DeadAirEntity.RADIUS));
+				for (int i = 0; i < edge.length; i++) {
+					double angle = i * Mth.TWO_PI / edge.length;
+					edge[i] = ground(level, air.position().add(Math.cos(angle) * air.radius(), 0.0, Math.sin(angle) * air.radius()));
 				}
 			}
 			if (age++ == 0 && !air.isAroundHead()) {
-				WindFlecks.ring(air.position().add(0.0, 0.2, 0.0), new Vec3(0.0, 1.0, 0.0), (float) DeadAirEntity.RADIUS, 12);
+				WindFlecks.ring(air.position().add(0.0, 0.2, 0.0), new Vec3(0.0, 1.0, 0.0), air.radius(), 12);
 			}
 		}
 
@@ -181,15 +183,15 @@ public final class DeadAirEffect {
 			float grown = BendingClip.smooth(time / DeadAirEntity.FORM_TICKS);
 			Vec3 middle = air.position();
 			WindPuffs wind = WindPuffs.at(buffers, middle.add(0.0, 1.0, 0.0));
-			boolean inside = camera.closerThan(middle, DeadAirEntity.RADIUS);
+			boolean inside = camera.closerThan(middle, air.radius());
 			// From inside they stay faint, so that they are never in the way.
-			sinkingRings(wind.mixed(), middle, DeadAirEntity.RADIUS * grown, 0.5f, DOME_RINGS, DOME_RING_PUFFS, 0.19f,
+			sinkingRings(wind.mixed(), middle, air.radius() * grown, 0.5f, DOME_RINGS, Math.round(DOME_RING_PUFFS * air.radius()), 0.19f,
 					time / DOME_RING_TICKS, grown * (inside ? 0.45f : 0.9f), seed);
 			wind.deep().alpha(0.95f * grown);
-			for (int i = 0; i < EDGE_PUFFS; i++) {
-				double angle = i * Mth.TWO_PI / EDGE_PUFFS;
+			for (int i = 0; i < edge.length; i++) {
+				double angle = i * Mth.TWO_PI / edge.length;
 				double height = edge[i] - middle.y;
-				double reach = DeadAirEntity.RADIUS * DeadAirEntity.RADIUS - height * height;
+				double reach = air.radius() * air.radius() - height * height;
 				if (reach > 0.0) {
 					double radius = Math.sqrt(reach) * grown;
 					wind.puff(new Vec3(middle.x + Math.cos(angle) * radius, edge[i] + 0.12, middle.z + Math.sin(angle) * radius),

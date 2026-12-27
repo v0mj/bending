@@ -3,7 +3,9 @@ package com.elementalmod.ability.wind;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.Element;
 import com.elementalmod.ability.Targeting;
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.chat.Component;
@@ -19,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * a large field on the ground. Each kind can be out once, and using it the same way again takes it back.
  */
 public class DeadAirAbility extends Ability {
+	private static final double LONG_BREATH_RANGE = 6.0;
 	private static final double RANGE = 24.0;
 
 	public DeadAirAbility(ResourceLocation id) {
@@ -44,7 +47,7 @@ public class DeadAirAbility extends Ability {
 	@Override
 	public boolean cast(ServerPlayer player) {
 		LivingEntity target = target(player);
-		HitResult place = player.pick(RANGE, 1.0f, false);
+		HitResult place = player.pick(range(player), 1.0f, false);
 		if (target == null && place.getType() != HitResult.Type.BLOCK) {
 			return Targeting.refuse(player, "dead_air.no_place");
 		}
@@ -60,9 +63,13 @@ public class DeadAirAbility extends Ability {
 		return true;
 	}
 
+	private static double range(ServerPlayer player) {
+		return RANGE + (BendingManager.has(player, Skill.LONG_BREATH) ? LONG_BREATH_RANGE : 0.0);
+	}
+
 	/** Whose head it is meant for, or null for the ground. Sneaking always means the ground. */
 	@Nullable
 	private static LivingEntity target(ServerPlayer player) {
-		return player.isShiftKeyDown() ? null : Targeting.find(player, RANGE);
+		return player.isShiftKeyDown() ? null : Targeting.find(player, range(player));
 	}
 }

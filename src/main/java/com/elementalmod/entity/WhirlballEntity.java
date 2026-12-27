@@ -1,9 +1,20 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.bending.BendingManager;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -21,6 +32,13 @@ public class WhirlballEntity extends RideEntity {
 	/** Further than this above its place it falls freely, below that it is a spring. */
 	private static final double SPRING_REACH = 0.3;
 	private static final double HOP = 0.74;
+	private static final double TAILWIND_SPEED = 0.8;
+	private static final double HIGH_HOP = 0.9;
+	private static final double SKY_STEP = 0.72;
+	private static final int FEATHER_FALL_TICKS = 100;
+	private static final double FEATHER_FALL_HEIGHT = 4.0;
+	/** What is left after a tick of any speed above its own, so that whoever comes in fast stays fast for a while. */
+	private static final double EXTRA_SPEED_KEPT = 0.985;
 	private static final double GRAVITY = 0.075;
 	private static final double MAX_FALL_SPEED = 1.1;
 	private static final double FLOAT_SPEED = 0.17;
@@ -28,12 +46,24 @@ public class WhirlballEntity extends RideEntity {
 	private static final double MAX_CLIMB_SPEED = 0.42;
 	private static final double LOOK_AHEAD_TICKS = 3.0;
 
+	/** What the rider has learned. Their client moves the ball, so it has to know. */
+	private static final EntityDataAccessor<Boolean> FASTER = SynchedEntityData.defineId(WhirlballEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> HIGHER = SynchedEntityData.defineId(WhirlballEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> STEPS_ON_AIR = SynchedEntityData.defineId(WhirlballEntity.class, EntityDataSerializers.BOOLEAN);
+
+	private boolean wasRising;
+	/** Whether it has already hopped off the air since it last touched ground. */
+	private boolean stepped;
+
 	public WhirlballEntity(EntityType<? extends WhirlballEntity> type, Level level) {
 		super(type, level);
 	}
 
 	public WhirlballEntity(Level level, LivingEntity rider) {
 		super(ModEntities.WHIRLBALL, level, rider);
+		entityData.set(FASTER, BendingManager.has(rider, Skill.TAILWIND));
+		entityData.set(HIGHER, BendingManager.has(rider, Skill.HIGH_HOP));
+		entityData.set(STEPS_ON_AIR, BendingManager.has(rider, Skill.SKY_STEP));
 	}
 
 	@Override
@@ -43,22 +73,54 @@ public class WhirlballEntity extends RideEntity {
 
 	@Override
 	protected Vec3 glide(LivingEntity rider) {
-		Vec3 flat = steered(rider, SPEED, 0.13, 0.05);
+		double speed = entityData.get(FASTER) ? TAILWIND_SPEED : SPEED;
+		double before = getDeltaMovement().horizontalDistance();
+		Vec3 flat = steered(rider, speed, 0.13, 0.05);
+		if (before > speed && !isBraking() && !horizontalCollision && flat.lengthSqr() > 0.0) {
+			flat = flat.normalize().scale(Math.max(flat.length(), Math.max(speed, before * EXTRA_SPEED_KEPT)));
+		}
+		boolean pressed = isRising() && !wasRising;
+		wasRising = isRising();
 		double upward = getDeltaMovement().y;
 		double above = getY() - HEIGHT - Math.max(heightOf(surfaceBelow(position())),
 				heightOf(surfaceBelow(position().add(flat.scale(LOOK_AHEAD_TICKS)).add(0.0, 1.0, 0.0))));
 		if (isRising() && above < SPRING_REACH && Math.abs(upward) < 0.3) {
-			upward = HOP;
+			upward = entityData.get(HIGHER) ? HIGH_HOP : HOP;
+			stepped = false;
+		} else if (above > SPRING_REACH && pressed && !stepped && entityData.get(STEPS_ON_AIR)) {
+			upward = SKY_STEP;
+			stepped = true;
+			level().addParticle(ParticleTypes.GUST, getX(), getY() - HEIGHT, getZ(), 0.0, 0.0, 0.0);
+			level().playLocalSound(this, ModSounds.WHIRLBALL_START, SoundSource.PLAYERS, 0.7f, 1.4f);
 		} else if (above > SPRING_REACH) {
 			upward = Math.max(upward - GRAVITY, -MAX_FALL_SPEED);
 			if (isRising() && upward < -FLOAT_SPEED) {
 				upward = Mth.lerp(0.35, upward, -FLOAT_SPEED);
 			}
 		} else {
+			stepped = false;
 			double sway = 0.05 * Math.sin(tickCount * 0.17);
 			upward = Mth.clamp((upward + (sway - above) * 0.17) * 0.76, -MAX_FALL_SPEED, MAX_CLIMB_SPEED);
 		}
 		return new Vec3(flat.x, upward, flat.z);
+	}
+
+	/** Feather Fall: whoever gets off high up comes down slowly. */
+	@Override
+	protected void removePassenger(Entity passenger) {
+		super.removePassenger(passenger);
+		if (passenger instanceof ServerPlayer rider && rider.isAlive() && BendingManager.has(rider, Skill.FEATHER_FALL)
+				&& getY() - heightOf(surfaceBelow(position())) > FEATHER_FALL_HEIGHT) {
+			rider.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FEATHER_FALL_TICKS, 0, false, false, true));
+		}
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(FASTER, false);
+		builder.define(HIGHER, false);
+		builder.define(STEPS_ON_AIR, false);
 	}
 
 	private static double heightOf(Surface surface) {

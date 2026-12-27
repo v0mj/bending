@@ -5,6 +5,7 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.WindEntity;
 import com.elementalmod.network.BendingSyncPayload;
 import com.elementalmod.registry.ModSounds;
@@ -24,6 +25,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -71,7 +74,10 @@ public final class BendingManager {
 			OWED.remove(handler.getPlayer().getUUID());
 			NEAR_WATER.remove(handler.getPlayer().getUUID());
 		});
-		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> returnTide(source));
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			returnTide(source);
+			catchSecondWind(source);
+		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % WATER_SEARCH_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(BendingManager::lookForWater);
@@ -88,14 +94,22 @@ public final class BendingManager {
 	}
 
 	public static void set(ServerPlayer player, BendingData data) {
-		int levelBefore = get(player).level();
+		BendingData before = get(player);
 		player.setAttached(BENDING, data);
 		sync(player);
-		if (data.level() > levelBefore) {
-			player.displayClientMessage(Component.translatable("message.elementalmod.level_up", data.level(),
-					Component.keybind("key.elementalmod.skill_tree")), true);
-			player.playNotifySound(ModSounds.LEVEL_UP, SoundSource.PLAYERS, 0.6f, 1.2f);
+		for (Element element : Element.values()) {
+			if (data.level(element) > before.level(element)) {
+				player.displayClientMessage(Component.translatable("message.elementalmod.level_up",
+						Component.translatable("element.elementalmod." + element.id()), data.level(element),
+						Component.keybind("key.elementalmod.skill_tree")), true);
+				player.playNotifySound(ModSounds.LEVEL_UP, SoundSource.PLAYERS, 0.6f, 1.2f);
+			}
 		}
+	}
+
+	/** Whether somebody has learned a skill. Only players can, so it is false for everybody else. */
+	public static boolean has(@Nullable LivingEntity bender, Skill skill) {
+		return bender instanceof ServerPlayer player && get(player).has(skill);
 	}
 
 	/** Whether moves of this element take nothing from the meter: wind always, water while there is some around. */
@@ -135,7 +149,7 @@ public final class BendingManager {
 	private static boolean pay(ServerPlayer player, Element element, int amount, float share, int practice) {
 		BendingData data = get(player);
 		if (isFree(player, element)) {
-			set(player, data.withPractice(practice));
+			set(player, data.withPractice(element, practice));
 			return true;
 		}
 		float exact = amount * share * data.costShare() + OWED.getOrDefault(player.getUUID(), 0.0f);
@@ -144,7 +158,7 @@ public final class BendingManager {
 			return false;
 		}
 		OWED.put(player.getUUID(), Math.max(0.0f, exact - whole));
-		set(player, data.withWater(data.water() - whole).withPractice(practice));
+		set(player, data.withWater(data.water() - whole).withPractice(element, practice));
 		return true;
 	}
 
@@ -172,6 +186,15 @@ public final class BendingManager {
 		}
 	}
 
+	/** Second Wind: defeating someone with wind makes all moves of wind ready again. What the shield flung counts too. */
+	private static void catchSecondWind(DamageSource source) {
+		Entity direct = source.getDirectEntity();
+		if (source.getEntity() instanceof ServerPlayer player && has(player, Skill.SECOND_WIND)
+				&& (direct instanceof WindEntity || direct != null && direct.getTags().contains(StormEyeEntity.FLUNG_TAG))) {
+			set(player, get(player).withoutCooldowns(Element.WIND));
+		}
+	}
+
 	/** Casts the ability, or starts growing it, if the player is allowed to. Returns whether it did. */
 	public static boolean tryCast(ServerPlayer player, ResourceLocation abilityId) {
 		Ability ability = Abilities.get(abilityId);
@@ -192,13 +215,13 @@ public final class BendingManager {
 		if (ability instanceof ChargedAbility charged) {
 			CHARGES.put(player.getUUID(), new Charge(charged, data.chargeTicksOf(charged)));
 			BendingMotion.CHARGE.play(player);
-			set(player, data.withWater(data.water() - cost).withPractice(ability.cost()));
+			set(player, data.withWater(data.water() - cost).withPractice(ability.element(), ability.cost()));
 			return true;
 		}
 		if (!ability.cast(player)) {
 			return false;
 		}
-		set(player, data.withWater(data.water() - cost).withPractice(ability.cost()).withCooldown(ability, now));
+		set(player, data.withWater(data.water() - cost).withPractice(ability.element(), ability.cost()).withCooldown(ability, now));
 		return true;
 	}
 

@@ -35,6 +35,7 @@ public final class SkillTreeScreen extends Screen {
 	private static final int TOOLTIP_WIDTH = 156;
 
 	private final Element element;
+	private final List<Skill> skills;
 	private final SkillTreeLook look;
 	private final SkillTreeLook.Palette palette;
 	/** How far each learned skill is filled, 0 to 1. */
@@ -47,6 +48,7 @@ public final class SkillTreeScreen extends Screen {
 	public SkillTreeScreen(Element element) {
 		super(Component.translatable("screen.elementalmod.skill_tree", Component.translatable("element.elementalmod." + element.id())));
 		this.element = element;
+		skills = Skill.of(element);
 		look = SkillTreeLook.of(element);
 		palette = look.palette;
 		ElementalModClient.bending().skills().forEach(skill -> filled.put(skill, 1.0f));
@@ -68,7 +70,7 @@ public final class SkillTreeScreen extends Screen {
 	}
 	@Nullable
 	private Skill skillAt(double x, double y) {
-		for (Skill skill : Skill.values()) {
+		for (Skill skill : skills) {
 			Vec2 center = center(skill);
 			if (Math.hypot(x - center.x, y - center.y) < SkillTreeLook.size(skill) / 2.0) {
 				return skill;
@@ -122,14 +124,14 @@ public final class SkillTreeScreen extends Screen {
 		RenderSystem.defaultBlendFunc();
 
 		BendingData data = ElementalModClient.bending();
-		for (Skill skill : Skill.values()) {
+		for (Skill skill : skills) {
 			if (skill.parent() != null) {
 				drawPath(graphics, data, skill, Mth.clamp((look.time - 0.07f * skill.tier()) / 0.35f, 0.0f, 1.0f));
 			}
 		}
 		Skill hovered = skillAt(mouseX, mouseY);
-		for (Skill skill : Skill.values()) {
-			float pop = BendingHud.popIn(Mth.clamp((look.time - 0.07f * skill.tier() - 0.03f * skill.branch().ordinal()) / 0.35f, 0.0f, 1.0f));
+		for (Skill skill : skills) {
+			float pop = BendingHud.popIn(Mth.clamp((look.time - 0.07f * skill.tier() - 0.03f * skill.branch().place()) / 0.35f, 0.0f, 1.0f));
 			if (pop > 0.0f) {
 				drawNode(graphics, data, skill, pop, skill == hovered);
 			}
@@ -150,6 +152,9 @@ public final class SkillTreeScreen extends Screen {
 		sinceRefused += seconds;
 		look.advance(seconds);
 		for (Skill skill : ElementalModClient.bending().skills()) {
+			if (skill.element() != element) {
+				continue;
+			}
 			float before = filled.getOrDefault(skill, 0.0f);
 			if (before == 0.0f) {
 				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(look.learnSound, 1.0f, 0.8f));
@@ -220,7 +225,7 @@ public final class SkillTreeScreen extends Screen {
 	}
 
 	private void drawHeader(GuiGraphics graphics, BendingData data) {
-		int level = data.level();
+		int level = data.level(element);
 		graphics.drawString(font, title, 10, 9, palette.text());
 		Component levelText = Component.translatable("screen.elementalmod.skill_tree.level", level);
 		graphics.drawString(font, levelText, 140 - font.width(levelText), 9, palette.accent());
@@ -228,7 +233,7 @@ public final class SkillTreeScreen extends Screen {
 		int from = BendingData.practiceFor(level);
 		boolean last = level == BendingData.MAX_LEVEL;
 		int needed = last ? 1 : BendingData.practiceFor(level + 1) - from;
-		int done = last ? 1 : data.practice() - from;
+		int done = last ? 1 : data.practiceIn(element) - from;
 		BendingHud.fill(graphics, 9, 20, 141, 29, palette.dark());
 		BendingHud.fill(graphics, 10, 21, 140, 28, palette.barBack());
 		look.drawBar(graphics, 10, 21, 130 * done / needed);
@@ -236,7 +241,7 @@ public final class SkillTreeScreen extends Screen {
 				: Component.translatable("screen.elementalmod.skill_tree.next_level", needed - done, level + 1);
 		graphics.drawString(font, next, 10, 33, palette.muted());
 
-		int points = data.points();
+		int points = data.points(element);
 		Component pointsText = Component.translatable(points == 1 ? "screen.elementalmod.skill_tree.point"
 				: "screen.elementalmod.skill_tree.points", points);
 		graphics.drawString(font, pointsText, width - 10 - font.width(pointsText), 9, points > 0 ? palette.text() : palette.muted());
@@ -259,7 +264,7 @@ public final class SkillTreeScreen extends Screen {
 					: "screen.elementalmod.skill_tree.learn", skill.cost());
 			statusColor = palette.text();
 		} else {
-			status = Component.translatable("screen.elementalmod.skill_tree.too_few", skill.cost(), data.points());
+			status = Component.translatable("screen.elementalmod.skill_tree.too_few", skill.cost(), data.points(element));
 			statusColor = 0xFFFF9A8C;
 		}
 		List<FormattedCharSequence> text = font.split(Component.translatable(key + ".description"), TOOLTIP_WIDTH - 16);

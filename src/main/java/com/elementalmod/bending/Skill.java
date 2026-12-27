@@ -1,16 +1,19 @@
 package com.elementalmod.bending;
 
+import com.elementalmod.ability.Element;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * The skill tree. It makes bending more efficient and never locks a move. What each skill does is in
- * BendingData, except for RETURNING_TIDE, which is in BendingManager.
+ * The skill trees, one for each element. They make bending better and never lock a move. What a skill of
+ * water does is in BendingData, what one of wind does in the entity of its move. RETURNING_TIDE and
+ * SECOND_WIND are in BendingManager.
  */
 public enum Skill {
 	WATER_SENSE(Branch.SPRING, 0, 1, null),
@@ -28,12 +31,29 @@ public enum Skill {
 	QUICK_HANDS(Branch.RHYTHM, 1, 1, WATER_SENSE),
 	SWIFT_CURRENT(Branch.RHYTHM, 2, 2, QUICK_HANDS),
 	RETURNING_TIDE(Branch.RHYTHM, 3, 2, SWIFT_CURRENT),
-	PERFECT_RHYTHM(Branch.RHYTHM, 4, 3, RETURNING_TIDE);
+	PERFECT_RHYTHM(Branch.RHYTHM, 4, 3, RETURNING_TIDE),
+
+	FIRST_BREEZE(Branch.BREATH, 0, 1, null),
+
+	TAILWIND(Branch.DRIFT, 1, 1, FIRST_BREEZE),
+	FEATHER_FALL(Branch.DRIFT, 2, 2, TAILWIND),
+	HIGH_HOP(Branch.DRIFT, 3, 2, FEATHER_FALL),
+	SKY_STEP(Branch.DRIFT, 4, 3, HIGH_HOP),
+
+	WIDE_EYE(Branch.STILLNESS, 1, 1, FIRST_BREEZE),
+	SLINGSHOT(Branch.STILLNESS, 2, 2, WIDE_EYE),
+	LONG_SILENCE(Branch.STILLNESS, 3, 2, SLINGSHOT),
+	DEEP_SILENCE(Branch.STILLNESS, 4, 3, LONG_SILENCE),
+
+	LONG_BREATH(Branch.BREATH, 1, 1, FIRST_BREEZE),
+	QUICK_BREATH(Branch.BREATH, 2, 2, LONG_BREATH),
+	HOT_AIR(Branch.BREATH, 3, 2, QUICK_BREATH),
+	SECOND_WIND(Branch.BREATH, 4, 3, HOT_AIR);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 4;
-	/** Points needed to learn everything. */
-	public static final int TOTAL_COST = Arrays.stream(values()).mapToInt(Skill::cost).sum();
+	/** Points needed to learn everything of one element. Every tree costs the same. */
+	public static final int TREE_COST = of(Element.WATER).stream().mapToInt(Skill::cost).sum();
 	public static final StreamCodec<ByteBuf, Skill> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(index -> values()[index], Skill::ordinal);
 
@@ -48,6 +68,16 @@ public enum Skill {
 		this.tier = tier;
 		this.cost = cost;
 		this.parent = parent;
+	}
+
+	/** The tree of an element, from the root outward. */
+	public static List<Skill> of(Element element) {
+		return Arrays.stream(values()).filter(skill -> skill.element() == element).toList();
+	}
+
+	/** Whose tree it is in. */
+	public Element element() {
+		return branch.element;
 	}
 
 	/** Name in save files, translation keys and textures. */
@@ -75,9 +105,26 @@ public enum Skill {
 		return parent;
 	}
 
-	/** Less water per move, more water, and less waiting. */
+	/**
+	 * Three for each element. Water: less water per move, more water, and less waiting. Wind: the ball of air,
+	 * the shield and the silence, and the balloon with less waiting.
+	 */
 	public enum Branch {
-		FLOW, SPRING, RHYTHM;
+		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
+		DRIFT(Element.WIND, 0), STILLNESS(Element.WIND, 1), BREATH(Element.WIND, 2);
+
+		private final Element element;
+		private final int place;
+
+		Branch(Element element, int place) {
+			this.element = element;
+			this.place = place;
+		}
+
+		/** Which of the three it is, 0 to 2. */
+		public int place() {
+			return place;
+		}
 
 		public String id() {
 			return name().toLowerCase(Locale.ROOT);

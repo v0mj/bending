@@ -2,6 +2,7 @@ package com.elementalmod.entity;
 
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.bending.BendingManager;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -46,7 +47,12 @@ public class StormEyeEntity extends WindEntity {
 	public static final double TURN = 0.34;
 
 	private static final double THROW_TURN = 0.55;
+	/** What it has flung carries this tag, for Second Wind. */
+	public static final String FLUNG_TAG = "elementalmod.flung";
+
 	private static final double CATCH_RADIUS = 2.9;
+	private static final double WIDE_CATCH_RADIUS = 3.9;
+	private static final double SLINGSHOT_SPEED = 1.4;
 	/** Fast projectiles are looked for this far away, because they fly several blocks in a tick. */
 	private static final double SEARCH = 8.0;
 	private static final int MOST_CAUGHT = 16;
@@ -130,7 +136,7 @@ public class StormEyeEntity extends WindEntity {
 
 	private void catchAll(ServerPlayer owner) {
 		for (Projectile projectile : level().getEntitiesOfClass(Projectile.class, owner.getBoundingBox().inflate(SEARCH))) {
-			Vec3 place = isCatchable(owner, projectile) ? entry(projectile) : null;
+			Vec3 place = isCatchable(owner, projectile) ? entry(projectile, BendingManager.has(owner, Skill.WIDE_EYE) ? WIDE_CATCH_RADIUS : CATCH_RADIUS) : null;
 			if (place == null) {
 				continue;
 			}
@@ -159,7 +165,7 @@ public class StormEyeEntity extends WindEntity {
 
 	/** Where the projectile meets the wind in the coming tick, or null if it does not or something is in between. */
 	@Nullable
-	private Vec3 entry(Projectile projectile) {
+	private Vec3 entry(Projectile projectile, double radius) {
 		Vec3 start = projectile.position();
 		Vec3 way = projectile.getDeltaMovement();
 		Vec3 middle = middle();
@@ -169,7 +175,7 @@ public class StormEyeEntity extends WindEntity {
 		int steps = Mth.ceil(way.length() * 3.0);
 		for (int step = 0; step <= steps; step++) {
 			Vec3 place = start.add(way.scale(step / (double) Math.max(1, steps)));
-			if (place.distanceTo(middle) < CATCH_RADIUS) {
+			if (place.distanceTo(middle) < radius) {
 				return level().clip(new ClipContext(start, place, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, projectile))
 						.getType() == HitResult.Type.MISS ? place : null;
 			}
@@ -195,7 +201,8 @@ public class StormEyeEntity extends WindEntity {
 			if (caught instanceof Projectile projectile && !(caught instanceof ThrownEnderpearl)) {
 				projectile.setOwner(owner);
 			}
-			send(caught, way.scale(Math.max(orbit.speed, SLOWEST_THROW)));
+			caught.addTag(FLUNG_TAG);
+			send(caught, way.scale(Math.max(orbit.speed, SLOWEST_THROW) * (BendingManager.has(owner, Skill.SLINGSHOT) ? SLINGSHOT_SPEED : 1.0)));
 			if (caught instanceof ShulkerBullet bullet) {
 				// It would only turn around and look for its old target again.
 				bullet.hurt(damageSources().playerAttack(owner), 1.0f);

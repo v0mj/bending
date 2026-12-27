@@ -1,6 +1,7 @@
 package com.elementalmod.smoke;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Element;
 import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingData;
@@ -21,8 +22,10 @@ import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
 import com.elementalmod.entity.WhirlballEntity;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.serialization.JsonOps;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
@@ -43,6 +46,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -61,6 +65,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec2;
@@ -582,7 +587,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(1200, () -> {
 			client.options.setCameraType(CameraType.FIRST_PERSON);
 			onServer(() -> {
-				check(START_TICK > 0 || BendingManager.get(player()).level() > 0, "using the moves should have earned a level");
+				check(START_TICK > 0 || BendingManager.get(player()).level(Element.WATER) > 0, "using the moves should have earned a level");
 				BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(5) + 90, Set.of()));
 				// Away from the lake, so that the moves cost something.
 				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 9.5, 180.0f, 5.0f);
@@ -592,7 +597,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(1210, () -> screenshot("b0_tree_opening"));
 		at(1222, () -> {
 			check(client.screen instanceof SkillTreeScreen, "K should open the skill tree");
-			check(ElementalModClient.bending().points() == 5, "level 5 should give 5 points, got " + ElementalModClient.bending().points());
+			check(ElementalModClient.bending().points(Element.WATER) == 5, "level 5 should give 5 points, got " + ElementalModClient.bending().points(Element.WATER));
 			clickSkill(Skill.PERFECT_RHYTHM);
 		});
 		at(1225, () -> {
@@ -608,7 +613,7 @@ public class SmokeTest implements ClientModInitializer {
 			hover(Skill.GLIDE);
 			check(ElementalModClient.bending().skills().equals(Set.of(Skill.WATER_SENSE, Skill.LIGHT_TOUCH, Skill.DEEP_BREATH)),
 					"three clicks should learn three skills, got " + ElementalModClient.bending().skills());
-			check(ElementalModClient.bending().points() == 2, "2 points should be left, got " + ElementalModClient.bending().points());
+			check(ElementalModClient.bending().points(Element.WATER) == 2, "2 points should be left, got " + ElementalModClient.bending().points(Element.WATER));
 		});
 		at(1284, () -> {
 			screenshot("b4_tree_hover");
@@ -624,7 +629,7 @@ public class SmokeTest implements ClientModInitializer {
 			check(water >= 117 && water <= 122, "with two skills a tapped Water Shot should cost 8, left are " + water);
 			onServer(() -> {
 				BendingData data = new BendingData(150, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()));
-				check(data.points() == 0, "the last level should pay for the whole tree, left are " + data.points());
+				check(data.points(Element.WATER) == 0 && data.points(Element.WIND) == 0, "the last level should pay for a whole tree");
 				BendingManager.set(player(), data);
 			});
 		});
@@ -689,7 +694,8 @@ public class SmokeTest implements ClientModInitializer {
 		testBalloon(start + 110);
 		testDeadAir(start + 260);
 		testWindTree(start + 380);
-		testWhirlball(start + 470);
+		testWindSkills(start + 470);
+		testWhirlball(start + 600);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -815,16 +821,16 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 22, () -> {
 			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.WIND, "K should open the tree of wind");
 			screenshot("t1_locked");
-			clickSkill(Skill.WATER_SENSE);
+			clickSkill(Skill.FIRST_BREEZE);
 		});
 		at(start + 29, () -> screenshot("t2_learning"));
-		at(start + 38, () -> clickSkill(Skill.LIGHT_TOUCH));
-		at(start + 41, () -> clickSkill(Skill.QUICK_HANDS));
+		at(start + 38, () -> clickSkill(Skill.TAILWIND));
+		at(start + 41, () -> clickSkill(Skill.WIDE_EYE));
 		at(start + 49, () -> screenshot("t3_learning"));
-		at(start + 58, () -> hover(Skill.SWIFT_CURRENT));
+		at(start + 58, () -> hover(Skill.SLINGSHOT));
 		at(start + 61, () -> {
 			screenshot("t4_hover");
-			check(ElementalModClient.bending().skills().equals(Set.of(Skill.WATER_SENSE, Skill.LIGHT_TOUCH, Skill.QUICK_HANDS)),
+			check(ElementalModClient.bending().skills().equals(Set.of(Skill.FIRST_BREEZE, Skill.TAILWIND, Skill.WIDE_EYE)),
 					"clicks should learn in the tree of wind too, got " + ElementalModClient.bending().skills());
 			client.screen.onClose();
 			onServer(() -> BendingManager.set(player(),
@@ -843,6 +849,117 @@ public class SmokeTest implements ClientModInitializer {
 		});
 	}
 
+	/** What the skills of wind do, and that nobody loses speed when they get on the ball or off it. */
+	private void testWindSkills(int start) {
+		double[] slowest = {9.0, 9.0};
+		double[] fastestArrow = {0.0};
+		double[] highest = {-999.0};
+		Vec3[] last = new Vec3[1];
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				BendingData old = BendingData.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+						"{\"water\":80,\"cooldown_ends\":{},\"practice\":500,\"skills\":[\"water_sense\"]}")).getOrThrow();
+				check(old.practiceIn(Element.WATER) == 500 && old.practiceIn(Element.WIND) == 500 && old.has(Skill.WATER_SENSE),
+						"an old save should keep its practice and skills, got " + old);
+				BendingData again = BendingData.CODEC.parse(JsonOps.INSTANCE,
+						BendingData.CODEC.encodeStart(JsonOps.INSTANCE, old.withPractice(Element.WIND, 7)).getOrThrow()).getOrThrow();
+				check(again.practiceIn(Element.WATER) == 500 && again.practiceIn(Element.WIND) == 507, "a save should keep each element apart, got " + again);
+				BendingData all = new BendingData(100, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()));
+				BendingManager.set(player(), all);
+				check(all.cooldownOf(Abilities.BALLOON) == 112, "wind should wait 30% less with every skill, got " + all.cooldownOf(Abilities.BALLOON));
+				int ground = player().serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, 60, 40);
+				player().teleportTo(player().serverLevel(), 60.5, ground, 40.5, 0.0f, 8.0f);
+			});
+		});
+		at(start + 3, () -> {
+			hold(client.options.keySprint, true);
+			hold(client.options.keyUp, true);
+		});
+		at(start + 22, () -> key(GLFW.GLFW_KEY_1));
+		for (int tick = 23; tick <= 60; tick++) {
+			int now = tick;
+			at(start + tick, () -> {
+				// Against its own place of the last tick. The old position of the game follows when the server sets the player back.
+				Vec3 place = client.player.position();
+				double moved = last[0] == null ? 1.0 : (place.z - last[0].z);
+				last[0] = place;
+				highest[0] = Math.max(highest[0], client.player.getY());
+				if (now <= 30) {
+					slowest[0] = Math.min(slowest[0], moved);
+				} else if (now >= 52) {
+					slowest[1] = Math.min(slowest[1], moved);
+				}
+				if (now == 38) {
+					check(client.player.getVehicle() instanceof WhirlballEntity, "key 1 should raise the ball during a sprint");
+					check(moved > 0.7, "Tailwind should make the ball faster than 0.66 blocks a tick, got " + moved);
+					screenshot("s0_ride");
+				} else if (now == 39 || now == 46) {
+					hold(client.options.keyJump, true);
+				} else if (now == 41 || now == 48) {
+					hold(client.options.keyJump, false);
+				} else if (now == 47) {
+					screenshot("s1_sky_step");
+				} else if (now == 51) {
+					key(GLFW.GLFW_KEY_1);
+				} else if (now == 56) {
+					screenshot("s2_got_off");
+					check(!client.player.isPassenger(), "key 1 should end the ride in the air");
+					check(client.player.hasEffect(MobEffects.SLOW_FALLING), "Feather Fall should let the player float down");
+				} else if (now == 60) {
+					hold(client.options.keyUp, false);
+					hold(client.options.keySprint, false);
+					ElementalMod.LOGGER.info("(smoke) slowest getting on {}, getting off {}, highest {}", slowest[0], slowest[1], highest[0]);
+					check(slowest[0] > 0.2, "getting on the ball should not cost speed, slowest was " + slowest[0]);
+					check(slowest[1] > 0.6, "getting off the ball should not cost speed, slowest was " + slowest[1]);
+				}
+			});
+		}
+		at(start + 62, () -> onServer(() -> {
+			player().removeAllEffects();
+			player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 9.0, 0.0f, 14.0f);
+		}));
+		at(start + 68, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 82, () -> {
+			screenshot("s3_deep_silence");
+			onServer(() -> {
+				DeadAirEntity field = DeadAirEntity.of(player(), false);
+				check(field != null && field.radius() == 12.0f, "Deep Silence should plant 12 blocks of silence");
+				if (field != null) {
+					field.discard();
+				}
+			});
+		});
+		at(start + 84, () -> key(GLFW.GLFW_KEY_2));
+		Arrow[] arrow = new Arrow[1];
+		at(start + 90, () -> onServer(() -> {
+			arrow[0] = new Arrow(player().level(), player().getX() + 3.4, player().getY() + 1.0, player().getZ() + 7.0, new ItemStack(Items.ARROW), null);
+			arrow[0].setNoGravity(true);
+			arrow[0].setDeltaMovement(0.0, 0.0, -1.5);
+			player().level().addFreshEntity(arrow[0]);
+		}));
+		at(start + 98, () -> onServer(() -> {
+			StormEyeEntity eye = StormEyeEntity.around(player());
+			check(eye != null && eye.hasPassenger(arrow[0]), "Wide Eye should catch an arrow that passes 3.4 blocks away");
+		}));
+		at(start + 100, () -> key(GLFW.GLFW_KEY_2));
+		for (int tick = 101; tick <= 116; tick++) {
+			at(start + tick, () -> onServer(() -> {
+				if (!arrow[0].isPassenger()) {
+					fastestArrow[0] = Math.max(fastestArrow[0], arrow[0].getDeltaMovement().length());
+				}
+			}));
+		}
+		at(start + 118, () -> onServer(() -> {
+			check(fastestArrow[0] > 1.9, "Slingshot should fling the arrow at about 2.1, got " + fastestArrow[0]);
+			spawnVictim();
+			BendingManager.startCooldown(player(), Abilities.BALLOON);
+			victim.hurt(player().damageSources().thrown(new BalloonEntity(player().level(), player(), victim), player()), 1000.0f);
+			check(BendingManager.get(player()).cooldownRemaining(Abilities.BALLOON.id(), player().level().getGameTime()) == 0,
+					"Second Wind should make the balloon ready again");
+			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+		}));
+	}
 	/** Silence on the ground and around a head. With ALSOFT_DRIVERS=null it also checks how loud sounds really are. */
 	private void testDeadAir(int start) {
 		SoundInstance music = SimpleSoundInstance.forMusic(SoundEvents.MUSIC_CREATIVE.value());
