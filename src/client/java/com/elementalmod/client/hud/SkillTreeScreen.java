@@ -129,6 +129,7 @@ public final class SkillTreeScreen extends Screen {
 				drawPath(graphics, data, skill, Mth.clamp((look.time - 0.07f * skill.tier()) / 0.35f, 0.0f, 1.0f));
 			}
 		}
+		look.drawLife(graphics, data, width, height);
 		Skill hovered = skillAt(mouseX, mouseY);
 		for (Skill skill : skills) {
 			float pop = BendingHud.popIn(Mth.clamp((look.time - 0.07f * skill.tier() - 0.03f * skill.branch().place()) / 0.35f, 0.0f, 1.0f));

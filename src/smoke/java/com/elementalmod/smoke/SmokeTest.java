@@ -636,7 +636,19 @@ public class SmokeTest implements ClientModInitializer {
 			});
 		});
 		at(1300, () -> key(GLFW.GLFW_KEY_K));
-		at(1326, () -> screenshot("b5_tree_full"));
+		at(1326, () -> {
+			screenshot("b5_tree_full");
+			ElementalMod.LOGGER.info("(smoke) the full tree of water runs at {} frames per second, at most 60", client.getFps());
+			setGuiScale(3);
+		});
+		at(1328, () -> {
+			screenshot("b6_tree_small_screen");
+			setGuiScale(1);
+		});
+		at(1329, () -> {
+			screenshot("b7_tree_large_screen");
+			setGuiScale(2);
+		});
 		at(1330, () -> {
 			client.screen.onClose();
 			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true);
@@ -1280,7 +1292,7 @@ public class SmokeTest implements ClientModInitializer {
 				}
 			});
 			BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of(Skill.FIRST_BREEZE, Skill.TAILWIND, Skill.HIGH_HOP)));
-			player().teleportTo(level, x + 0.5, ground[0], 40.5, 0.0f, 8.0f);
+			player().teleportTo(level, x + 0.5, ground[0] + hill(40), 40.5, 0.0f, 8.0f);
 		}));
 		at(start + 12, () -> key(GLFW.GLFW_KEY_1));
 		at(start + 18, () -> hold(client.options.keyUp, true));

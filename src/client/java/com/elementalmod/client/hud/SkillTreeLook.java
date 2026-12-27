@@ -2,6 +2,7 @@ package com.elementalmod.client.hud;
 
 import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Element;
+import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.Skill;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -53,6 +54,10 @@ abstract class SkillTreeLook {
 
 	/** The way to a skill that has been learned. */
 	abstract void drawStream(GuiGraphics graphics, Path path, Skill skill, float end);
+
+	/** Whatever moves over the ways and under the skills. */
+	void drawLife(GuiGraphics graphics, BendingData data, int width, int height) {
+	}
 
 	/** What fills a skill while it is being learned and afterwards, around the origin. */
 	abstract void drawFilling(GuiGraphics graphics, ResourceLocation sprite, int size, float full);

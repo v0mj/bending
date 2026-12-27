@@ -1068,52 +1068,145 @@ def push_and_pull(size=16):
     return image
 
 
-def node(size, rim_tone):
-    """A bubble of the skill tree without water in it."""
+# The skill tree of water: a pond at night seen from above, with lily pads, lotuses and the moon in it.
+PAD_OUTLINE = (6, 26, 34)
+PETAL_EDGE = (150, 58, 104)
+PETALS = np.array([(255, 250, 246), (255, 226, 234), (250, 184, 208), (234, 132, 174)], dtype=float)
+
+
+def lily_pad(size, shades, notch, core=0.0):
+    """A round leaf with a cut in it. The shades are outline, dark, middle and rim. The core is a dark middle for an icon."""
     x, y = grid(size, size)
     dx, dy = x - size / 2, y - size / 2
     r = np.hypot(dx, dy)
-    light = -(dx + dy) / (np.maximum(r, 0.01) * np.sqrt(2))
+    away = np.degrees(np.abs(np.angle(np.exp(1j * (np.arctan2(dy, dx) - np.radians(notch))))))
     radius = size / 2 - 0.6
+    leaf = (r <= radius) & ~((away < 15) & (r > size * 0.1))
+    inner = (r <= radius - 1.2) & ~((away < 15 + 70 / np.maximum(r, 1)) & (r > size * 0.1))
     image = blank(size, size)
-    paint(image, r <= radius, OUTLINE, 240)
-    paint_tone(image, (r <= radius - 1) & (r > radius - 2.6), rim_tone + 1.6 * light, 255)
-    inner = r <= radius - 2.6
-    paint(image, inner, (9, 26, 58), 240)
-    paint(image, inner & (dy > size * 0.14), (12, 36, 76), 240)
+    paint(image, leaf, shades[0], 250)
+    paint(image, inner, shades[2])
+    turn = np.mod(np.degrees(np.arctan2(dy, dx)) - notch + 15, 30) - 15
+    paint(image, inner & (np.abs(np.sin(np.radians(turn)) * r) < 0.55) & (r > 2), shades[1])
+    paint(image, inner & (r > radius - 2.3), shades[3])
+    paint(image, inner & (r > radius - 2.3) & (dx + dy > size * 0.12), shades[2])
+    if core:
+        paint(image, r <= core + 1, shades[1])
+        paint(image, r <= core, (7, 28, 46))
     return image
 
 
-def node_full_frame(t, size):
-    """The same bubble filled with slowly turning water. It stays dark enough for the icon."""
+def lotus(size, core, t=0.0):
+    """A lotus from above, two rings of pointed petals around a dark middle. Light wanders around it."""
     x, y = grid(size, size)
     dx, dy = x - size / 2, y - size / 2
     r = np.hypot(dx, dy)
     angle = np.arctan2(dy, dx)
-    light = -(dx + dy) / (np.maximum(r, 0.01) * np.sqrt(2))
-    radius = size / 2 - 0.6
+    shine = 0.5 + 0.5 * np.cos(angle - TAU * t)
     image = blank(size, size)
-    paint(image, r <= radius, OUTLINE, 255)
-    swirl = np.sin(2 * angle + r * 0.55 - TAU * t) + 0.5 * np.sin(3 * angle - r * 0.4 + TAU * t)
-    tone = 1.7 + 0.75 * swirl + 1.5 * np.clip((r - size * 0.27) / (size * 0.2), 0, 1)
-    paint_tone(image, r <= radius - 1, np.clip(tone, 1, 3.9), 255)
-    paint_tone(image, (r <= radius - 1) & (r > radius - 2.6), 4.6 + 1.9 * light, 255)
-    degrees = np.degrees(angle)
-    paint(image, (r <= radius - 3.6) & (r > radius - 5) & (degrees > -160) & (degrees < -115), RAMP[6], 235)
+    count = 8
+    for ring, (reach, wide, pale) in enumerate(((size / 2 - 0.4, 0.165, 0.0), (size / 2 * 0.8, 0.135, 0.9))):
+        for i in range(count):
+            axis = TAU * (i + 0.5 * ring) / count + TAU / 16
+            along = dx * np.cos(axis) + dy * np.sin(axis)
+            across = np.abs(-dx * np.sin(axis) + dy * np.cos(axis))
+            share = np.clip(along / reach, 0, 1)
+            # Widest a bit past the middle, with a pointed tip.
+            half = size * wide * np.sin(np.pi * share ** 1.25) ** 0.75
+            petal = (along > 0) & (along < reach) & (across <= half)
+            paint(image, petal, PETAL_EDGE)
+            tone = np.clip(3.4 * share ** 1.5 - pale - 0.9 * shine, 0, 3)
+            inside = petal & (across <= half - 0.9) & (along < reach - 1.1)
+            image[inside, :3] = PETALS[np.round(tone).astype(int)][inside]
+    if core:
+        paint(image, r <= core + 1, (255, 214, 130))
+        paint(image, r <= core, (12, 34, 66))
+    else:
+        paint(image, r <= size * 0.13, (255, 206, 110))
     return image
 
 
-def skill_ring_frame(t, size):
-    """Two crests that chase each other around a bubble that can be learned."""
+def firefly_ring_frame(t, size):
+    """Three lights that circle a skill that can be learned."""
     x, y = grid(size, size)
     dx, dy = x - size / 2, y - size / 2
     r = np.hypot(dx, dy)
-    phase = np.mod(2 * np.arctan2(dy, dx) - TAU * t, TAU) / TAU
-    base = size / 2 - 3.6
+    base = size / 2 - 2.6
+    phase = np.mod(3 * np.arctan2(dy, dx) - TAU * t, TAU) / TAU
     image = blank(size, size)
-    band = (r >= base) & (r <= base + 0.8 + 2.2 * phase ** 1.6)
-    paint_tone(image, band, 3.4 + 3.2 * phase, 255)
+    band = np.abs(r - base) <= 0.35 + 1.5 * phase ** 3
+    for limit, color in ((0.0, (196, 132, 92)), (0.45, (250, 196, 116)), (0.8, (255, 246, 206))):
+        paint(image, band & (phase >= limit), color)
     return image
+
+
+def ripple(size):
+    """A thin ring on the water, brighter on the side of the moon."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    image = blank(size, size)
+    band = np.abs(r - (size / 2 - 1)) <= 0.55
+    paint(image, band, (255, 255, 255), 130)
+    paint(image, band & (dx < 0), (255, 255, 255), 255)
+    return image
+
+
+def caustics(size=128, cells=46, seed=5):
+    """The net of light on the floor of a pond. All sides fit together."""
+    random = np.random.default_rng(seed)
+    x, y = grid(size, size)
+    x = x + 3.0 * np.sin(TAU * y / size * 2)
+    y = y + 3.0 * np.sin(TAU * x / size * 2)
+    distances = []
+    for cx, cy in random.uniform(0, size, (cells, 2)):
+        dx = np.mod(x - cx + size / 2, size) - size / 2
+        dy = np.mod(y - cy + size / 2, size) - size / 2
+        distances.append(np.hypot(dx, dy))
+    near = np.sort(np.array(distances), axis=0)
+    gap = near[1] - near[0]
+    image = blank(size, size)
+    paint(image, gap < 1.7, (255, 255, 255), 90)
+    paint(image, gap < 0.8, (255, 255, 255), 230)
+    return image
+
+
+def moon(size=112):
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    image = blank(size, size)
+    paint(image, r <= size / 2 - 0.5, (150, 206, 232), 34)
+    paint(image, r <= size / 2 - 6, (170, 216, 238), 62)
+    disc = r <= size / 2 - 13
+    paint(image, disc, (226, 240, 248))
+    paint(image, disc & (np.hypot(dx + 5, dy + 5) > size / 2 - 17), (196, 220, 236))
+    for cx, cy, radius in ((-16, -18, 9), (14, -24, 5), (20, 6, 10), (-24, 10, 6), (-4, 26, 8), (6, -6, 4)):
+        paint(image, disc & (np.hypot(dx - cx, dy - cy) <= radius), (204, 225, 239))
+        paint(image, disc & (np.hypot(dx - cx, dy - cy) <= radius) & (np.hypot(dx - cx - 1.4, dy - cy - 1.4) > radius), (182, 208, 228))
+    return image
+
+
+def pond_sprites():
+    far = ((8, 30, 42), (14, 48, 54), (20, 62, 62), (30, 82, 76))
+    near = (PAD_OUTLINE, (26, 92, 78), (42, 126, 92), (122, 196, 124))
+    sprites = {}
+    for suffix, size, core in (("", 30, 9.4), ("_big", 38, 10.6)):
+        sprites[f"skill/node{suffix}"] = [lily_pad(size, far, -62, core)]
+        sprites[f"skill/node_open{suffix}"] = [lily_pad(size, near, -62, core)]
+        sprites[f"skill/node_full{suffix}"] = [lotus(size, core - 0.8, i / 24) for i in range(24)]
+        sprites[f"skill/ring{suffix}"] = [firefly_ring_frame(i / 24, size + 8) for i in range(24)]
+    shade = ((5, 24, 34), (16, 62, 62), (24, 82, 72), (48, 118, 92))
+    for i, (size, notch) in enumerate(((56, 20), (40, 140), (26, -100))):
+        sprites[f"skill/pad_{i}"] = [lily_pad(size, shade, notch)]
+    sprites["skill/lotus"] = [lotus(26, 0)]
+    sprites["skill/caustics"] = [caustics()]
+    sprites["skill/moon"] = [moon()]
+    for i, size in enumerate((10, 18, 28, 40, 54)):
+        sprites[f"skill/ripple_{i}"] = [ripple(size)]
+    for size in (3, 5, 7, 9):
+        sprites[f"skill/puff_{size}"] = [puff(size)]
+    return sprites
 
 
 def puff(size):
@@ -1303,13 +1396,7 @@ def skill_sprites():
     sprites["skill/perfect_rhythm"] = [push_and_pull()]
     for name, frames in sprites.items():
         assert frames[0].shape == (16, 16, 4), name
-    for suffix, size in (("", 30), ("_big", 38)):
-        sprites[f"skill/node{suffix}"] = [node(size, 1.6)]
-        sprites[f"skill/node_open{suffix}"] = [node(size, 3.6)]
-        sprites[f"skill/node_full{suffix}"] = [node_full_frame(i / 40, size) for i in range(40)]
-        sprites[f"skill/ring{suffix}"] = [skill_ring_frame(i / 20, size + 8) for i in range(20)]
-    for size in (3, 5, 7, 9):
-        sprites[f"skill/puff_{size}"] = [puff(size)]
+    sprites.update(pond_sprites())
     return sprites
 
 
