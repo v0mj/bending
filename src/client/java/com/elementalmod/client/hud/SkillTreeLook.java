@@ -35,6 +35,7 @@ abstract class SkillTreeLook {
 		return switch (element) {
 			case WATER -> new WaterSkillTree();
 			case WIND -> new WindSkillTree();
+			case FIRE -> new FireSkillTree();
 		};
 	}
 

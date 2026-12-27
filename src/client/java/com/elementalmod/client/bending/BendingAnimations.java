@@ -105,10 +105,19 @@ public final class BendingAnimations {
 			case VACUUM -> "vacuum";
 			case TORNADO -> "tornado";
 			case CLOUD_DRAGON -> "cloud_dragon";
+			case FIRE_JAB -> "fire_jab";
+			case FIRE_CROSS -> "fire_cross";
+			case FIRE_KICK -> "fire_kick";
+			case DRAGON_BREATH -> "dragon_breath";
+			case FIRE_WALL -> "fire_wall";
+			case FIRE_WALL_BURST -> "fire_wall_burst";
+			case FIRE_JETS -> "fire_jets";
+			case LITTLE_SUN -> "little_sun";
 		};
 		if (clip != null) {
-			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL,
-					pauses(player, motion)));
+			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
+					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS;
+			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, onlyArms, pauses(player, motion)));
 		}
 	}
 
@@ -120,6 +129,7 @@ public final class BendingAnimations {
 			case WHALE -> age -> age == 12 && WhaleEffect.isGrowing(player) || age == 38 && WhaleEffect.ticksToLanding(player) > 10;
 			case TORNADO -> age -> age == 13 && TornadoEffect.isGrowing(player);
 			case CLOUD_DRAGON -> age -> age == 14 && CloudDragonEffect.isGrowing(player);
+			case LITTLE_SUN -> age -> age == 12 && LittleSunEffect.isGrowing(player);
 			default -> age -> false;
 		};
 	}
@@ -146,7 +156,8 @@ public final class BendingAnimations {
 		for (Player player : client.level.players()) {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
 					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
-					|| StormEyeEffect.isAround(player) || isSteering(player)) {
+					|| StormEyeEffect.isAround(player) || isSteering(player)
+					|| FireJetsEffect.isFlying(player) || DragonBreathEffect.isBreathing(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -158,9 +169,10 @@ public final class BendingAnimations {
 		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly in a stream or sit on a ball of air. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
-		if (WaterSurfEffect.isSurfing(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)) {
+		if (WaterSurfEffect.isSurfing(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
+				|| FireJetsEffect.isFlying(player)) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -199,7 +211,7 @@ public final class BendingAnimations {
 		move(model.body, pose, PlayerPose.BODY, hips, chest, chest, null);
 		// The eyes stay on the target while the body turns.
 		Quaternionf look = pose.rotation[PlayerPose.HEAD].mul(new Quaternionf().rotationZYX(0.0f, lookYaw, lookPitch), new Quaternionf());
-		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(look));
+		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(FireJetsEffect.headLevel(player)).mul(look));
 		move(model.head, pose, PlayerPose.HEAD, hips, chest, pose.weight[PlayerPose.HEAD], null);
 		model.hat.copyFrom(model.head);
 		for (int part = PlayerPose.RIGHT_ARM; part <= PlayerPose.LEFT_ARM; part++) {
@@ -369,7 +381,7 @@ public final class BendingAnimations {
 		private final boolean mirrored;
 		/** Radians from straight ahead, for a movement toward a target beside the player. */
 		private final float direction;
-		/** The player sits on a ball of air and goes on sitting. */
+		/** The player sits on a ball of air or flies, and goes on doing so. */
 		private final boolean onlyArms;
 		private final IntPredicate pauses;
 		private boolean paused;
@@ -420,7 +432,9 @@ public final class BendingAnimations {
 		private static final int BALLING = 7;
 		private static final int WHIRLING = 8;
 		private static final int STEERING = 9;
-		private static final int STANCES = 10;
+		private static final int BREATHING = 10;
+		private static final int FLYING = 11;
+		private static final int STANCES = 12;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -461,7 +475,9 @@ public final class BendingAnimations {
 			fade(STREAMING, SlipstreamEffect.isRiding(player), STANCE_FADE);
 			fade(WHIRLING, StormEyeEffect.isAround(player), STANCE_FADE);
 			fade(STEERING, isSteering(player), STANCE_FADE);
-			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player))) {
+			fade(BREATHING, DragonBreathEffect.isBreathing(player), STANCE_FADE);
+			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
+			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
 			}
@@ -480,7 +496,8 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				sample.add((which == WHIRLING || which == STEERING) && stance[BALLING] > 0.0f ? pose.onlyArms() : pose, share);
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING) && stance[BALLING] + stance[FLYING] > 0.0f;
+				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
 		}
 
@@ -489,6 +506,8 @@ public final class BendingAnimations {
 			PlayerPose sample = new PlayerPose();
 			addStance(sample, SURFING, "surf_stance", ticks, partialTick);
 			addStance(sample, BALLING, "whirlball_stance", ticks, partialTick);
+			addStance(sample, FLYING, "jets_stance", ticks, partialTick);
+			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
 			addStance(sample, WHIRLING, "storm_eye_stance", ticks, partialTick);
 			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);

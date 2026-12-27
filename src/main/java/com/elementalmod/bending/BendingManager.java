@@ -5,6 +5,7 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.WindEntity;
@@ -82,17 +83,27 @@ public final class BendingManager {
 			if (isBentWater(source)) {
 				Soaked.soak(entity);
 			}
+			if (source.getDirectEntity() instanceof BentFire && source.getEntity() instanceof ServerPlayer player && taken > 0.0f) {
+				Heat.add(player, taken);
+			}
 			if (source.getEntity() != null && taken > 0.0f) {
 				FrozenEntity.onBlow(entity, source.getEntity());
 			}
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Soaked.reset());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			Soaked.reset();
+			Heat.reset();
+		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			returnTide(source);
 			catchSecondWind(source);
+			if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() instanceof BentFire) {
+				Heat.rekindle(player);
+			}
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Soaked.tick(server.getTickCount());
+			Heat.tick(server);
 			if (server.getTickCount() % WATER_SEARCH_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(BendingManager::lookForWater);
 			}
@@ -195,7 +206,7 @@ public final class BendingManager {
 
 	private static boolean isBentWater(DamageSource source) {
 		Entity direct = source.getDirectEntity();
-		return direct != null && !(direct instanceof WindEntity)
+		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentFire)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
 	}
 
@@ -285,7 +296,7 @@ public final class BendingManager {
 		}
 		if (!player.isAlive() || player.isSpectator()) {
 			BendingMotion.CHARGE_END.play(player);
-			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), BendingSyncPayload.NO_CHARGE, NEAR_WATER.containsKey(id)));
+			send(player, BendingSyncPayload.NO_CHARGE);
 			return false;
 		}
 		ChargedAbility ability = charge.ability;
@@ -302,10 +313,18 @@ public final class BendingManager {
 			return true;
 		}
 		charge.paid += due;
-		if (charge.grownTicks == 1) {
-			play(player, ability.element() == Element.WATER ? ModSounds.WATER_GROW : ModSounds.WIND_GROW);
-		} else if (charge.grownTicks == charge.ticks) {
-			play(player, ability.element() == Element.WATER ? ModSounds.WATER_GROWN : ModSounds.WIND_GROWN);
+		if (charge.grownTicks == 1 && ability.isHeardGrowing()) {
+			play(player, switch (ability.element()) {
+				case WATER -> ModSounds.WATER_GROW;
+				case WIND -> ModSounds.WIND_GROW;
+				case FIRE -> ModSounds.FIRE_GROW;
+			});
+		} else if (charge.grownTicks == charge.ticks && ability.isHeardGrowing()) {
+			play(player, switch (ability.element()) {
+				case WATER -> ModSounds.WATER_GROWN;
+				case WIND -> ModSounds.WIND_GROWN;
+				case FIRE -> ModSounds.FIRE_GROWN;
+			});
 		}
 		return true;
 	}
@@ -332,10 +351,15 @@ public final class BendingManager {
 		return data.has(Skill.MORNING_DEW) ? REGEN_DRY_SKILLED : REGEN_DRY;
 	}
 
-	private static void sync(ServerPlayer player) {
+	static void sync(ServerPlayer player) {
 		if (player.connection != null && ServerPlayNetworking.canSend(player, BendingSyncPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge(player), NEAR_WATER.containsKey(player.getUUID())));
+			send(player, charge(player));
 		}
+	}
+
+	private static void send(ServerPlayer player, float charge) {
+		UUID id = player.getUUID();
+		ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge, NEAR_WATER.containsKey(id), Heat.of(id), Heat.blue(id)));
 	}
 
 	/**

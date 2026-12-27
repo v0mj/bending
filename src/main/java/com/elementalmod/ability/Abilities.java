@@ -1,6 +1,11 @@
 package com.elementalmod.ability;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.fire.DragonBreathAbility;
+import com.elementalmod.ability.fire.FireJetsAbility;
+import com.elementalmod.ability.fire.FireWallAbility;
+import com.elementalmod.ability.fire.FlameFistsAbility;
+import com.elementalmod.ability.fire.LittleSunAbility;
 import com.elementalmod.ability.water.MirrorAbility;
 import com.elementalmod.ability.water.OctopusAbility;
 import com.elementalmod.ability.water.TentaclesAbility;
@@ -53,6 +58,12 @@ public final class Abilities {
 	public static final Ability VACUUM = register(new VacuumAbility(ElementalMod.id("vacuum")));
 	public static final Ability TORNADO = register(new TornadoAbility(ElementalMod.id("tornado")));
 	public static final Ability CLOUD_DRAGON = register(new CloudDragonAbility(ElementalMod.id("cloud_dragon")));
+
+	public static final Ability FLAME_FISTS = register(new FlameFistsAbility(ElementalMod.id("flame_fists")));
+	public static final Ability DRAGON_BREATH = register(new DragonBreathAbility(ElementalMod.id("dragon_breath")));
+	public static final Ability FIRE_WALL = register(new FireWallAbility(ElementalMod.id("fire_wall")));
+	public static final Ability FIRE_JETS = register(new FireJetsAbility(ElementalMod.id("fire_jets")));
+	public static final Ability LITTLE_SUN = register(new LittleSunAbility(ElementalMod.id("little_sun")));
 
 	private Abilities() {
 	}

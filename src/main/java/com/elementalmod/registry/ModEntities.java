@@ -2,14 +2,21 @@ package com.elementalmod.registry;
 
 import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.BalloonEntity;
+import com.elementalmod.entity.BentEntity;
 import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.CloudEntity;
 import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
+import com.elementalmod.entity.DragonBreathEntity;
+import com.elementalmod.entity.FireJetsEntity;
+import com.elementalmod.entity.FireShotEntity;
+import com.elementalmod.entity.FireWallEntity;
+import com.elementalmod.entity.FlameFistEntity;
 import com.elementalmod.entity.FrostEntity;
 import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
+import com.elementalmod.entity.LittleSunEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.PinballEntity;
@@ -26,7 +33,6 @@ import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
 import com.elementalmod.entity.WhaleEntity;
 import com.elementalmod.entity.WhirlballEntity;
-import com.elementalmod.entity.WindEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -119,20 +125,27 @@ public final class ModEntities {
 	public static final EntityType<TidalWallEntity> TIDAL_WALL = registerWater("tidal_wall", TidalWallEntity::new);
 	public static final EntityType<WhaleEntity> WHALE = registerWater("whale", WhaleEntity::new);
 
-	public static final EntityType<HomewindEntity> HOMEWIND = registerWind("homewind", HomewindEntity::new);
-	public static final EntityType<KiteEntity> KITE = registerWind("kite", KiteEntity::new);
-	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerWind("slipstream", SlipstreamEntity::new);
-	public static final EntityType<StormEyeEntity> STORM_EYE = registerWind("storm_eye", StormEyeEntity::new);
-	public static final EntityType<BalloonEntity> BALLOON = registerWind("balloon", BalloonEntity::new);
-	public static final EntityType<DeadAirEntity> DEAD_AIR = registerWind("dead_air", DeadAirEntity::new);
-	public static final EntityType<PinballEntity> PINBALL = registerWind("pinball", PinballEntity::new);
-	public static final EntityType<CloudStepsEntity> CLOUD_STEPS = registerWind("cloud_steps", CloudStepsEntity::new);
+	public static final EntityType<HomewindEntity> HOMEWIND = registerBent("homewind", HomewindEntity::new);
+	public static final EntityType<KiteEntity> KITE = registerBent("kite", KiteEntity::new);
+	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerBent("slipstream", SlipstreamEntity::new);
+	public static final EntityType<StormEyeEntity> STORM_EYE = registerBent("storm_eye", StormEyeEntity::new);
+	public static final EntityType<BalloonEntity> BALLOON = registerBent("balloon", BalloonEntity::new);
+	public static final EntityType<DeadAirEntity> DEAD_AIR = registerBent("dead_air", DeadAirEntity::new);
+	public static final EntityType<PinballEntity> PINBALL = registerBent("pinball", PinballEntity::new);
+	public static final EntityType<CloudStepsEntity> CLOUD_STEPS = registerBent("cloud_steps", CloudStepsEntity::new);
 	/** Its box carries whoever stands on it. */
-	public static final EntityType<CloudEntity> CLOUD = registerWind("cloud", CloudEntity::new, CloudEntity.WIDTH, CloudEntity.HEIGHT);
-	public static final EntityType<VacuumEntity> VACUUM = registerWind("vacuum", VacuumEntity::new);
-	public static final EntityType<TornadoEntity> TORNADO = registerWind("tornado", TornadoEntity::new);
+	public static final EntityType<CloudEntity> CLOUD = registerBent("cloud", CloudEntity::new, CloudEntity.WIDTH, CloudEntity.HEIGHT);
+	public static final EntityType<VacuumEntity> VACUUM = registerBent("vacuum", VacuumEntity::new);
+	public static final EntityType<TornadoEntity> TORNADO = registerBent("tornado", TornadoEntity::new);
 	/** High enough for its rider too, so they do not hit their head. */
-	public static final EntityType<CloudDragonEntity> CLOUD_DRAGON = registerWind("cloud_dragon", CloudDragonEntity::new, 1.3f, 3.1f);
+	public static final EntityType<CloudDragonEntity> CLOUD_DRAGON = registerBent("cloud_dragon", CloudDragonEntity::new, 1.3f, 3.1f);
+
+	public static final EntityType<FlameFistEntity> FLAME_FIST = registerShot("flame_fist", FlameFistEntity::new);
+	public static final EntityType<LittleSunEntity> LITTLE_SUN = registerShot("little_sun", LittleSunEntity::new);
+	public static final EntityType<DragonBreathEntity> DRAGON_BREATH = registerBent("dragon_breath", DragonBreathEntity::new);
+	public static final EntityType<FireWallEntity> FIRE_WALL = registerBent("fire_wall", FireWallEntity::new);
+	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("fire_jets"), ride(FireJetsEntity::new));
 
 	private ModEntities() {
 	}
@@ -162,11 +175,24 @@ public final class ModEntities {
 						.build());
 	}
 
-	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory) {
-		return registerWind(name, factory, 1.0f, 1.0f);
+	/** Things that fly by themselves. */
+	private static <T extends FireShotEntity> EntityType<T> registerShot(String name, EntityType.EntityFactory<T> factory) {
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
+				EntityType.Builder.of(factory, MobCategory.MISC)
+						.sized(0.5f, 0.5f)
+						.clientTrackingRange(8)
+						.updateInterval(1)
+						.fireImmune()
+						.noSummon()
+						.noSave()
+						.build());
 	}
 
-	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory, float width, float height) {
+	private static <T extends BentEntity> EntityType<T> registerBent(String name, EntityType.EntityFactory<T> factory) {
+		return registerBent(name, factory, 1.0f, 1.0f);
+	}
+
+	private static <T extends BentEntity> EntityType<T> registerBent(String name, EntityType.EntityFactory<T> factory, float width, float height) {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
 				EntityType.Builder.of(factory, MobCategory.MISC)
 						.sized(width, height)

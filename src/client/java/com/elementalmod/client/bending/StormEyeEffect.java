@@ -3,6 +3,7 @@ package com.elementalmod.client.bending;
 import com.elementalmod.client.render.WaterBlobs;
 import com.elementalmod.client.render.WindFlecks;
 import com.elementalmod.client.render.WindPuffs;
+import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.registry.ModSounds;
@@ -126,7 +127,7 @@ public final class StormEyeEffect {
 					Vec3 out = passenger.position().subtract(eye.position()).multiply(1.0, 0.0, 1.0);
 					WindFlecks.ring(passenger.position(), out.lengthSqr() < 0.01 ? new Vec3(1.0, 0.0, 0.0) : out, 0.9f, 7);
 				}
-				if (passenger instanceof Fireball || passenger.isOnFire()) {
+				if (passenger instanceof Fireball || passenger instanceof BentFire || passenger.isOnFire()) {
 					burn(client, passenger);
 				}
 			}

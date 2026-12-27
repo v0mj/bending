@@ -12,8 +12,9 @@ import java.util.Locale;
 
 /**
  * The skill trees, one for each element. They make bending better and never lock a move. What a skill of
- * water does is in BendingData, what one of wind does in the entity of its move. RETURNING_TIDE,
- * HEALING_SPRING and SECOND_WIND are in BendingManager. All trees have the same number of skills.
+ * water does is in BendingData, what one of wind or fire does in the entity of its move. RETURNING_TIDE,
+ * HEALING_SPRING and SECOND_WIND are in BendingManager, the ones about heat in Heat. All trees have the
+ * same number of skills.
  */
 public enum Skill {
 	WATER_SENSE(Branch.SPRING, 0, 1, null),
@@ -54,7 +55,27 @@ public enum Skill {
 	QUICK_BREATH(Branch.BREATH, 2, 2, LONG_BREATH),
 	HOT_AIR(Branch.BREATH, 3, 2, QUICK_BREATH),
 	SECOND_WIND(Branch.BREATH, 4, 3, HOT_AIR),
-	CRASH_LANDING(Branch.BREATH, 5, 3, SECOND_WIND);
+	CRASH_LANDING(Branch.BREATH, 5, 3, SECOND_WIND),
+
+	FIRST_SPARK(Branch.STRIKE, 0, 1, null),
+
+	KINDLING(Branch.HEARTH, 1, 1, FIRST_SPARK),
+	SLOW_BURN(Branch.HEARTH, 2, 2, KINDLING),
+	BLUE_HEART(Branch.HEARTH, 3, 2, SLOW_BURN),
+	WARM_BLOOD(Branch.HEARTH, 4, 3, BLUE_HEART),
+	REKINDLE(Branch.HEARTH, 5, 3, WARM_BLOOD),
+
+	QUICK_SPARK(Branch.STRIKE, 1, 1, FIRST_SPARK),
+	LONG_REACH(Branch.STRIKE, 2, 2, QUICK_SPARK),
+	DEEP_LUNGS(Branch.STRIKE, 3, 2, LONG_REACH),
+	FLASH_FIRE(Branch.STRIKE, 4, 3, DEEP_LUNGS),
+	POWDER_KICK(Branch.STRIKE, 5, 3, FLASH_FIRE),
+
+	AFTERBURNER(Branch.BLAZE, 1, 1, FIRST_SPARK),
+	WIDE_FLAMES(Branch.BLAZE, 2, 2, AFTERBURNER),
+	MORE_FUEL(Branch.BLAZE, 3, 2, WIDE_FLAMES),
+	QUICK_SUNRISE(Branch.BLAZE, 4, 3, MORE_FUEL),
+	CORONA(Branch.BLAZE, 5, 3, QUICK_SUNRISE);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
@@ -113,11 +134,13 @@ public enum Skill {
 
 	/**
 	 * Three for each element. Water: less water per move, more water, and less waiting. Wind: the ball of air,
-	 * the shield and the silence, and the balloon with less waiting.
+	 * the shield and the silence, and the balloon with less waiting. Fire: heat and blue flames, fists and
+	 * breath with less waiting, and the jets, the wall and the sun.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
-		DRIFT(Element.WIND, 0), STILLNESS(Element.WIND, 1), BREATH(Element.WIND, 2);
+		DRIFT(Element.WIND, 0), STILLNESS(Element.WIND, 1), BREATH(Element.WIND, 2),
+		HEARTH(Element.FIRE, 0), STRIKE(Element.FIRE, 1), BLAZE(Element.FIRE, 2);
 
 		private final Element element;
 		private final int place;

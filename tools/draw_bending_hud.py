@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import fire_icons
+
 SPRITES = Path(__file__).resolve().parent.parent / "src/main/resources/assets/elementalmod/textures/gui/sprites"
 TAU = 2 * np.pi
 
@@ -30,6 +32,20 @@ WIND_RAMP = np.array([
 ], dtype=float)
 WIND_OUTLINE = (26, 22, 48)
 WIND_HOLLOW = ((42, 38, 72), (56, 52, 92))
+
+# Fire is embers to white heat. At full heat of the player it turns blue.
+FIRE_RAMP = np.array([
+    (58, 14, 20), (116, 26, 24), (182, 46, 22), (230, 88, 24),
+    (252, 146, 36), (255, 208, 96), (255, 250, 222),
+], dtype=float)
+FIRE_OUTLINE = (32, 9, 15)
+FIRE_HOLLOW = ((50, 16, 22), (74, 24, 24))
+BLUE_RAMP = np.array([
+    (14, 20, 70), (24, 40, 132), (34, 76, 206), (40, 126, 246),
+    (66, 180, 255), (152, 228, 255), (242, 254, 255),
+], dtype=float)
+BLUE_OUTLINE = (8, 10, 36)
+BLUE_HOLLOW = ((14, 20, 60), (20, 34, 88))
 
 
 def grid(width, height):
@@ -202,6 +218,50 @@ def wind_stream_frame(t, width=200, height=22):
         v = np.abs(y - middle)
         inside = v < thick
         paint_tone(image, inside, np.clip(tone + (y < middle) * 0.9, 0, 6), alpha)
+    return image
+
+
+def rising_noise(width, height, rows, t, cell, seed):
+    """Smooth noise from 0 to 1 that moves up by all of its rows in one loop."""
+    rng = np.random.default_rng(seed)
+    total = np.zeros((height, width))
+    for octave, share in ((1, 0.62), (2, 0.38)):
+        across, down = max(2, round(width / cell * octave) + 2), max(2, round(rows / (cell * 1.7) * octave))
+        points = rng.random((down, across))
+        x, y = grid(width, height)
+        u, v = x / cell * octave, np.mod((y + t * rows) / rows, 1.0) * down
+        i, j = np.floor(u).astype(int) % across, np.floor(v).astype(int) % down
+        fu, fv = u - np.floor(u), v - np.floor(v)
+        fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+        i2, j2 = (i + 1) % across, (j + 1) % down
+        total += share * ((points[j, i] * (1 - fu) + points[j, i2] * fu) * (1 - fv) + (points[j2, i] * (1 - fu) + points[j2, i2] * fu) * fv)
+    return np.clip((total - 0.5) * 1.7 + 0.5, 0, 1)
+
+
+def fire_stream_frame(t, width=200, height=22):
+    """A low line of flames, hot at the bottom, with tongues that lick up between the moves."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    end = np.clip((width - x) / 44, 0, 1) ** 0.7
+    noise = rising_noise(width, height, 32, t, 6.5, 4)
+    slow = rising_noise(width, height, 64, t / 2, 15, 9)
+    # 1 at the ground, 0 at the top edge.
+    low = y / height
+    heat = 1.42 * low + 0.72 * noise + 0.35 * slow - 0.88 - 1.7 * (1 - end)
+    tone = heat * 5.2
+    inside = heat > 0.17
+    paint_tone(image, inside, np.clip(tone, 0.6, 6), 235)
+    image[inside & (heat < 0.3), 3] = 175
+    return image
+
+
+def fire_orb_frame(t, size=30):
+    x, y = grid(size, size)
+    image = blank(size, size)
+    inside = np.hypot(x - size / 2, y - size / 2) <= size / 2
+    noise = rising_noise(size, size, 48, t, 7, 21)
+    tone = 1.0 + 3.6 * y / size + 3.4 * (noise - 0.42)
+    paint_tone(image, inside, np.clip(tone, 0.6, 6), 245)
     return image
 
 
@@ -1616,6 +1676,162 @@ def wind_sprites():
     return sprites
 
 
+def coal(size, is_open):
+    """A lump of charcoal. Within reach it glows from its cracks."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    edge = (size / 2 - 1.6) * (0.93 + 0.05 * np.sin(5 * angle + 0.6) + 0.035 * np.sin(9 * angle + 2))
+    light = -(dx + dy) / (np.maximum(r, 0.01) * np.sqrt(2))
+    image = blank(size, size)
+    paint(image, r <= edge, (14, 9, 14), 255)
+    body = r <= edge - 1.1
+    noise = rising_noise(size, size, 64, 0, 5.5, 31)
+    shades = np.array([(26, 19, 25), (38, 28, 34), (54, 41, 46), (78, 61, 64)])
+    index = np.clip(np.floor(1.2 + 2.2 * (noise - 0.5) + 1.3 * light * r / edge), 0, 3).astype(int)
+    image[body, :3] = shades[index][body]
+    if is_open:
+        crack = np.abs(np.sin(3 * angle + 1.8 * np.sin(r * 0.5) + 1.0)) < 0.85 / np.maximum(r * 0.32, 1)
+        glow = body & (r > edge * 0.62)
+        paint(image, glow & crack, FIRE_RAMP[4])
+        rim = body & (r > edge - 2.4)
+        image[rim, :3] = FIRE_RAMP[np.clip(np.floor(2.4 + 1.6 * noise), 2, 4).astype(int)][rim]
+        paint(image, rim & crack, FIRE_RAMP[5])
+    return image
+
+
+def burning_frame(t, size):
+    """A skill that has been learned: a dark heart in a wreath of flames that all strive upward."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2 - size * 0.06
+    r = np.hypot(dx, dy)
+    # Above the middle the flames reach further.
+    stretched = np.hypot(dx * np.where(dy < 0, 1 + 0.018 * -dy, 1), dy * np.where(dy < 0, 0.8, 1.06))
+    noise = rising_noise(size, size, 48, t, 5.2, 41)
+    inner = size * 0.3
+    reach = (stretched - inner) / (size * 0.47 - inner)
+    heat = 1.12 - reach + 0.95 * (noise - 0.5) * np.clip(reach * 1.6 + 0.2, 0, 1.3)
+    image = blank(size, size)
+    flames = heat > 0.12
+    paint_tone(image, flames, np.clip(1.2 + heat * 5.0, 1, 6), 255)
+    paint(image, r <= inner + 0.6, RAMP[2])
+    paint(image, r <= inner - 0.5, RAMP[0])
+    paint(image, (r <= inner - 0.5) & (dy > inner * 0.35), RAMP[1])
+    return image
+
+
+def spark_ring_frame(t, size):
+    """Sparks that chase each other around a skill that can be learned."""
+    r, _, phase = turning(size, t)
+    base = size / 2 - 3.8
+    image = blank(size, size)
+    band = (r >= base) & (r <= base + 0.4 + 3.0 * phase ** 1.8) & (phase > 0.25)
+    paint_tone(image, band, 1.8 + 4.9 * phase, 255)
+    return image
+
+
+def flame_puff(size):
+    """A small flame with a tip, white so that the screen can give it any heat."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    image = blank(size, size)
+    if size < 7:
+        inside = np.hypot(dx, dy) <= size / 2 + 0.1
+    else:
+        low = size * 0.62
+        ball = np.hypot(dx, y - low) <= size - low + 0.15
+        tip = (y <= low) & (np.abs(dx - 0.6 * np.sin(y * 0.9)) <= (size - low) * (y / low) ** 0.75 + 0.2)
+        inside = ball | tip
+    paint(image, inside, (255, 255, 255))
+    paint(image, inside & (dx + dy > size * 0.34), (232, 214, 210))
+    return image
+
+
+def ridge(width=256, height=48, seed=3, trees=True):
+    """Hills with pines against the glow, white so that the screen can give them any tone. The ends fit together."""
+    x, y = grid(width, height)
+    rng = np.random.default_rng(seed)
+    top = 24 + 6 * np.sin(TAU * x[0] / width + seed) + 4 * np.sin(TAU * 3 * x[0] / width + 1.7 * seed)
+    solid = y >= top
+    if trees:
+        for _ in range(38):
+            place, tall = rng.integers(0, width), rng.integers(9, 19)
+            root = top[place] + 2
+            away = np.abs(np.mod(x - place + width / 2, width) - width / 2)
+            up = root - y
+            layer = np.mod(up, 4) / 4
+            solid |= (up >= 0) & (up <= tall) & (away <= (tall - up) * 0.3 + 1.1 * (1 - layer))
+    image = blank(width, height)
+    paint(image, solid, (255, 255, 255))
+    return image
+
+
+def logs(width=150, height=34):
+    """The heap of logs and embers at the bottom of the bonfire."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    noise = rising_noise(width, height, 64, 0, 7, 12)
+    heap = y > 13 + 13 * np.abs((x - width / 2) / (width / 2)) ** 1.5 + 4 * (noise - 0.5)
+    heap &= np.abs(x - width / 2) < width * 0.46
+    image[heap, :3] = FIRE_RAMP[np.clip(np.floor(5.4 * noise ** 1.3), 0, 5).astype(int)][heap]
+    image[heap, 3] = 255
+    for middle, low, tilt, long in ((34, 25, -0.26, 27), (116, 25, 0.26, 27), (58, 18, 0.34, 25), (94, 18, -0.34, 25), (75, 28, 0.0, 33)):
+        along = (x - middle) * np.cos(tilt) + (y - low) * np.sin(tilt)
+        across = -(x - middle) * np.sin(tilt) + (y - low) * np.cos(tilt)
+        log = (np.abs(along) < long) & (np.abs(across) < 4.3)
+        paint(image, log, (18, 11, 15))
+        paint(image, log & (np.abs(across) < 3.3) & (np.abs(along) < long - 1), (44, 27, 28))
+        paint(image, log & (across > -3.3) & (across < -1.6) & (np.abs(along) < long - 1), (82, 48, 40))
+        paint(image, log & (np.abs(across - 0.6) < 0.6) & (np.sin(along * 0.8 + middle) > 0.15), FIRE_RAMP[3])
+        paint(image, log & (np.abs(across - 1.8) < 0.6) & (np.sin(along * 0.55 + low) > 0.6), FIRE_RAMP[5])
+    return image
+
+
+def fire_skill_sprites():
+    """The skill tree in the style of fire: charcoal, embers and a bonfire. Runs with the colors of fire already set."""
+    sprites = {f"skill/fire_{name}": [pixel_icon(rows)] for name, rows in fire_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/fire_node{suffix}"] = [coal(size, False)]
+        sprites[f"skill/fire_node_open{suffix}"] = [coal(size, True)]
+        sprites[f"skill/fire_node_full{suffix}"] = [burning_frame(i / 32, size) for i in range(32)]
+        sprites[f"skill/fire_ring{suffix}"] = [spark_ring_frame(i / 16, size + 8) for i in range(16)]
+    for size in (3, 5, 7, 9, 13, 19):
+        sprites[f"skill/fire_puff_{size}"] = [flame_puff(size)]
+    sprites["skill/fire_ridge_0"] = [ridge(seed=3)]
+    sprites["skill/fire_ridge_1"] = [ridge(seed=8)]
+    sprites["skill/fire_logs"] = [logs()]
+    return sprites
+
+
+def fire_sprites():
+    """The HUD for fire, and the same in blue. The orb shows how hot the player is."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    sprites = {}
+    for kind, colors in (("fire", (FIRE_RAMP, FIRE_OUTLINE, FIRE_HOLLOW)), ("blue", (BLUE_RAMP, BLUE_OUTLINE, BLUE_HOLLOW))):
+        RAMP, OUTLINE, HOLLOW = colors
+        ORB_HOLLOW = HOLLOW
+        sprites.update({
+            f"hud/{kind}_stream": [fire_stream_frame(i / 32) for i in range(32)],
+            f"hud/{kind}_bubble": [bubble()],
+            f"hud/{kind}_bubble_empty": [small_bubble()],
+            f"hud/{kind}_ring": [ring_frame(i / 16) for i in range(16)],
+            f"hud/{kind}_orb_back": [orb_back()],
+            f"hud/{kind}_orb_fill": [fire_orb_frame(i / 48) for i in range(48)],
+            f"hud/{kind}_orb_glass": [orb_glass()],
+        })
+        icons = {f"ability/{'' if kind == 'fire' else 'blue_'}{name}": [pixel_icon(rows)] for name, rows in fire_icons.MOVES.items()}
+        for name, frames in icons.items():
+            assert frames[0].shape == (16, 16, 4), name
+        sprites.update(icons)
+        if kind == "fire":
+            sprites.update(fire_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    for name in fire_icons.SKILLS:
+        assert sprites[f"skill/fire_{name}"][0].shape == (16, 16, 4), name
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -1624,7 +1840,7 @@ def draw_all():
         "hud/bubble_empty": [small_bubble()],
         "hud/ring": [ring_frame(i / 16) for i in range(16)],
         "hud/orb_back": [orb_back()],
-        "hud/orb_water": [orb_water_frame(i / 48) for i in range(48)],
+        "hud/orb_fill": [orb_water_frame(i / 48) for i in range(48)],
         "hud/orb_glass": [orb_glass()],
         "ability/water_shot": [pixel_icon(WATER_SHOT)],
         "ability/undertow": [pixel_icon(UNDERTOW)],
@@ -1639,6 +1855,7 @@ def draw_all():
     }
     sprites.update(skill_sprites())
     sprites.update(wind_sprites())
+    sprites.update(fire_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -1657,14 +1874,14 @@ def preview(sprites, out, scale=5, element=""):
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
         put(f"hud/{element}stream", 24, 20)
-        if not element:
-            put("hud/orb_back", 6, 5)
-            fill = sprites["hud/orb_water"]
+        if element != "wind_":
+            put(f"hud/{element}orb_back", 6, 5)
+            fill = sprites[f"hud/{element}orb_fill"]
             water = fill[moment % len(fill)].copy()
             water[:9] = 0
             canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
-            put("hud/orb_glass", 6, 5)
-        icons = ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+            put(f"hud/{element}orb_glass", 6, 5)
+        icons = [("blue_" if element == "blue_" else "") + name for name in fire_icons.MOVES] if element in ("fire_", "blue_") else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -1685,4 +1902,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        preview(drawn, out.replace(".png", "_wind.png"), element="wind_")
+        for kind in ("wind", "fire", "blue"):
+            preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

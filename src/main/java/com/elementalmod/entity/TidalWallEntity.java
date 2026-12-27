@@ -233,7 +233,7 @@ public class TidalWallEntity extends Entity {
 			}
 			((ServerLevel) level()).sendParticles(ParticleTypes.SPLASH, place.x, place.y, place.z, 24, 0.25, 0.25, 0.25, 0.2);
 			play(ModSounds.WATER_HIT, 0.8f, 1.2f);
-			if (shot instanceof AbstractHurtingProjectile) {
+			if (shot instanceof AbstractHurtingProjectile || shot instanceof BentFire) {
 				// Fireballs and the like would speed up again.
 				level().playSound(null, place.x, place.y, place.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6f, 1.2f);
 				shot.discard();

@@ -1,6 +1,6 @@
 # Bending (Minecraft 1.21.1, Fabric)
 
-Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
+Bending mod with water, wind and fire. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
 
 ## Design decisions (from the user)
 
@@ -8,6 +8,7 @@ Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmo
 - **Controls:** bending mode. One key toggles it; while on, number keys and mouse buttons use moves instead of items.
 - **Water:** a small meter that only counts away from water. Near water, in it or in rain, bending is free and the meter is hidden.
 - **Wind:** no meter at all, because air is everywhere. Only the waits between moves limit it.
+- **Fire:** no meter that runs out. Hits heat the bender up, and at full heat the flames turn blue.
 - **Progression:** an item or place unlocks bending, then using moves earns levels that unlock more.
 - **Balance:** survival first, with separate damage values against players.
 - **Scope:** finish water properly, keep the code open to other elements, aim for a public release.
@@ -54,6 +55,22 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 - **Look:** the user's reference is the BendersMC airbending video ("new airspout", the air scooter, the airburst). All wind is a crowd of soft, see-through pixel puffs, each in its own pale tone of mint, ice or cream (`WindPuffs`, texture from `tools/draw_wind_puff.py`). Packed close they are a cloud, like the Whirlball; apart they are rings and trails of small balls of air that race outward and shrink. The game's own `small_gust` sparks and, on a hard blow, the wind charge's `gust` go with them. Not white snowflake puffs, which that video shows as the old look, and no sword arcs. `WindFlecks` throws loose puffs, picks up bits in the color of the ground and draws the rings of an impact.
 - Wind is drawn after all entities, like the effects of water that surround somebody.
 
+## Fire as built
+
+Fire is the third element, and as original as wind.
+
+- **Heat** (`Heat`, on the server) is the opposite of a meter. Every hit with bent fire adds to it, at most 30 % each, fire that merely burns on adds nothing. After 6 seconds without a hit it fades. When it is full, the flames are blue for 12 seconds and deal 1.4 times the damage. `BendingSyncPayload` tells the player, and everyone else sees it from `BentFire.isBlue` of each entity.
+- Whatever is made of bent fire implements `BentFire`: `FireShotEntity` is the base for what flies (a `Projectile`, so Storm Eye catches it, Tidal Wall puts it out, and water does too), `FireEntity` for what lasts. Always hit with `Heat.strike`: it knows blue flames, players, wet targets who do not catch fire, and those at home in fire, who take half.
+- Bent fire never sets the world on fire. Dragon Breath only melts snow and ice and lights candles and campfires.
+- In the game now are five moves, in this order: `flame_fists`, `dragon_breath`, `fire_wall`, `fire_jets`, `little_sun`. **Four slots are still empty.**
+- `flame_fists`: the basic attack. Right, left, then a kick with a wide crescent. 3, 3 and 6 damage, 60 % against players, 14 blocks far, no longer waiting than 8 ticks.
+- `dragon_breath`: held, up to 3.5 seconds, 9 blocks far, 4 damage every half second. A tap is a short puff.
+- `fire_wall`: the shield of fire, also on the right mouse button. A bow of flames 3.4 blocks around the place where it was raised stands for 8 seconds, burns up what others shoot (tridents drop) and whoever walks in, 4 damage. The same key lets it burst outward by 4 blocks for 7 damage. From inside it is see-through.
+- `fire_jets`: a `RideEntity`. Flies where the rider looks for 10 seconds, jump goes up, sneak or the same key ends it. The jets sputter for the last 2 seconds, and the fall after it does not hurt. The body is laid into the flight by `FireJetsEffect.turnBody`; `NOZZLES` there has to fit `jets_stance`.
+- `little_sun`: grows above the head for 2.5 seconds, and is thrown when the key is let go. 7 to 20 damage within 2.8 to 6 blocks, half against players.
+- **Look:** `FirePuffs` draws all of it: flat, pixel-cut flames that shine by themselves, each a cool puff with a small hot one before it. The color is the heat of the puff, from white over yellow, orange and red to smoke, or the same in blue. `Flames` holds the loose ones, which rise, cool and shrink. A round `flame` for what flies, a `tongue` with a tip for what burns upward. The texture comes from `tools/draw_fire_puff.py`.
+- **HUD:** the orb shows the heat, without a number, and is always there. While the flames are blue, all of the HUD is (`BLUE_LOOK`, `hud/blue_*`, `ability/blue_*`). The icons are pixel maps in `tools/fire_icons.py`.
+
 ## Body movement as built
 
 - The movements are made in Blender: one JSON file with keys per clip in `art/player/clips`, turned into curves, elbows and knees by `tools/player_anim.py`. `art/player/BRIEF.md` lists every clip with its beats and the rules of the rig.
@@ -69,10 +86,11 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 
 ## Skill tree as built
 
-- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is a koi pond by moonlight seen from above (the user found the bubbles under water before it too plain): lily pads on which a lotus opens when a skill is learned, currents between them, and more koi the further a branch is learned, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch. A new element needs a class and sprites like these, not a recolored copy. **Every element also has skills, a level and points of its own** (the user's wish), so a new element needs its own in `Skill`, with icons and texts. **All trees always have the same number of skills** (the user's wish): whoever adds one adds one to every tree. Now it is 16 each.
+- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is a koi pond by moonlight seen from above (the user found the bubbles under water before it too plain): lily pads on which a lotus opens when a skill is learned, currents between them, and more koi the further a branch is learned, `FireSkillTree` a bonfire at night whose three tongues of flame are the branches, with charcoal for what is not learned and a fire that burns higher with every skill, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch. A new element needs a class and sprites like these, not a recolored copy. **Every element also has skills, a level and points of its own** (the user's wish), so a new element needs its own in `Skill`, with icons and texts. **All trees always have the same number of skills** (the user's wish): whoever adds one adds one to every tree. Now it is 16 each.
 - It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
 - `Skill` lists them all, `Skill.of(element)` one tree: a root and three branches of five, with the same costs in every tree. Water: Flow (cheaper, at the end a faster Water Surf), Spring (more water, at the end healing in water), Rhythm (shorter waits, at the end longer Octopus arms), numbers in `BendingData`.
 - Wind: Drift (Whirlball faster, soft landing, higher hop, a second hop in the air, Bowl Over knocks away without hurting), Stillness (Storm Eye reaches further and flings faster, Dead Air lasts longer and is larger, Storm Wall throws enemies back every 2 seconds), Breath (range, shorter waits, longer Balloon, Second Wind makes all wind moves ready after a kill, Crash Landing hurts who stands beside the landing). The numbers are in the entity of each move. What the client has to know is synched by the entity.
+- Fire: Hearth (more heat, that stays longer, longer blue flames, healing while they burn, more time for each defeated enemy), Strike (shorter waits, Flame Fists fly further, longer Dragon Breath, a kick that explodes), Blaze (faster and longer Fire Jets, a wider Wall of Flames, a faster Little Sun that leaves a ring of flames).
 - Saves from before this had one number of practice. It counts for every element, so nobody lost a level.
 - Practice is the cost of the moves of an element used, before discounts and also when they were free. Each level gives one point, and the last level, 34, pays for the whole tree. `/bending points <element> <amount>` gives points to whoever may use cheats (`BendingCommand`). Upkeep gives no practice, or standing still would earn levels.
 - Take water during a move with `BendingManager.pay` or `payUpkeep`, never by hand, so discounts apply. Use `data.costOf`, `cooldownOf` and `maxWater` instead of the raw numbers.
@@ -90,7 +108,7 @@ The user wants the visuals to be amazing. Look at real in-game screenshots and f
 ## Bending mode as built
 
 - `R` toggles it (`BendingMode`). Number keys cast that slot's move and select it, left click casts the selected move, the wheel selects.
-- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`. With the tentacles out it throws.
+- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`, with fire it raises and bursts `fire_wall`. With the tentacles out it throws.
 - The held item is hidden on your own screen, in first and third person. Other players still see it, because the server does not know about the mode yet.
 - `BendingHud` replaces the hotbar. Slots follow the registration order in `Abilities` until leveling decides what is unlocked.
 

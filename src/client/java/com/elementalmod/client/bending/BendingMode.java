@@ -141,7 +141,11 @@ public final class BendingMode {
 				ClientPlayNetworking.send(new TentaclesPayload(true));
 			} else {
 				// The defensive move of the element.
-				Ability shield = element == Element.WIND ? Abilities.STORM_EYE : Abilities.TIDAL_WALL;
+				Ability shield = switch (element) {
+					case WATER -> Abilities.TIDAL_WALL;
+					case WIND -> Abilities.STORM_EYE;
+					case FIRE -> Abilities.FIRE_WALL;
+				};
 				press(client, Abilities.of(element).indexOf(shield), client.options.keyUse);
 			}
 		}

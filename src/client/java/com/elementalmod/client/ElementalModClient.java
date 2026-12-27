@@ -10,9 +10,14 @@ import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.bending.CloudDragonEffect;
 import com.elementalmod.client.bending.CloudStepsEffect;
 import com.elementalmod.client.bending.DeadAirEffect;
+import com.elementalmod.client.bending.DragonBreathEffect;
+import com.elementalmod.client.bending.FireJetsEffect;
+import com.elementalmod.client.bending.FireWallEffect;
+import com.elementalmod.client.bending.FlameFistEffect;
 import com.elementalmod.client.bending.FrostEffect;
 import com.elementalmod.client.bending.HomewindEffect;
 import com.elementalmod.client.bending.KiteEffect;
+import com.elementalmod.client.bending.LittleSunEffect;
 import com.elementalmod.client.bending.MirrorEffect;
 import com.elementalmod.client.bending.OctopusEffect;
 import com.elementalmod.client.bending.PinballEffect;
@@ -30,6 +35,7 @@ import com.elementalmod.client.bending.WaterPrisonEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.bending.WhaleEffect;
 import com.elementalmod.client.bending.WhirlballEffect;
+import com.elementalmod.client.render.Flames;
 import com.elementalmod.client.render.FrozenRenderer;
 import com.elementalmod.client.render.VineGrabRenderer;
 import com.elementalmod.client.render.WaterDrops;
@@ -38,8 +44,12 @@ import com.elementalmod.client.render.WindFlecks;
 import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.DeadAirEntity;
+import com.elementalmod.entity.FireJetsEntity;
+import com.elementalmod.entity.FireWallEntity;
+import com.elementalmod.entity.FlameFistEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
+import com.elementalmod.entity.LittleSunEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.PinballEntity;
@@ -74,12 +84,23 @@ public class ElementalModClient implements ClientModInitializer {
 	private static BendingData bending = BendingData.DEFAULT;
 	private static float charge = BendingSyncPayload.NO_CHARGE;
 	private static boolean nearWater;
+	private static float heat;
+	private static boolean blue;
 
 	public static BendingData bending() {
 		return bending;
 	}
 
-	/** Whether moves of this element use up a meter right now. Wind never does, water only away from open water. */
+	/** How hot the player has become with fire, 0 to 1. While the flames are blue it shows how long that lasts. */
+	public static float heat() {
+		return heat;
+	}
+
+	public static boolean isBlue() {
+		return blue;
+	}
+
+	/** Whether moves of this element use up a meter right now. Wind and fire never do, water only away from open water. */
 	public static boolean hasMeter(Element element) {
 		return element.hasMeter() && !nearWater;
 	}
@@ -122,6 +143,11 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.VACUUM, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.TORNADO, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.CLOUD_DRAGON, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FLAME_FIST, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.DRAGON_BREATH, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FIRE_WALL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FIRE_JETS, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.LITTLE_SUN, NoopRenderer::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(BendingSyncPayload.TYPE,
 				(payload, context) -> {
@@ -131,6 +157,8 @@ public class ElementalModClient implements ClientModInitializer {
 					bending = payload.data();
 					charge = payload.charge();
 					nearWater = payload.nearWater();
+					heat = payload.heat();
+					blue = payload.blue();
 				});
 		ClientPlayNetworking.registerGlobalReceiver(BendingMotionPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null && context.client().level.getEntity(payload.player()) instanceof Player player) {
@@ -141,6 +169,8 @@ public class ElementalModClient implements ClientModInitializer {
 			bending = BendingData.DEFAULT;
 			charge = BendingSyncPayload.NO_CHARGE;
 			nearWater = false;
+			heat = 0.0f;
+			blue = false;
 			BendingMode.reset();
 			RechargeEffect.reset();
 			UndertowEffect.reset();
@@ -163,6 +193,11 @@ public class ElementalModClient implements ClientModInitializer {
 			Silence.reset();
 			RideMomentum.reset();
 			WindFlecks.reset();
+			FlameFistEffect.reset();
+			FireWallEffect.reset();
+			FireJetsEffect.reset();
+			LittleSunEffect.reset();
+			Flames.reset();
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
 		// Before everything else at the end of a tick, so it cannot undo a button that was let go there.
@@ -191,6 +226,11 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(VacuumEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(TornadoEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(CloudDragonEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FlameFistEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(DragonBreathEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FireWallEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FireJetsEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(LittleSunEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Silence::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(RideMomentum::beforeTick);
 		ClientTickEvents.END_CLIENT_TICK.register(RideMomentum::tick);
@@ -198,6 +238,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WindFlecks::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(Flames::tick);
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
 			if (entity instanceof WaterShotEntity shot) {
 				float size = shot.charge();
@@ -234,6 +275,14 @@ public class ElementalModClient implements ClientModInitializer {
 				TornadoEffect.onRemoved(tornado);
 			} else if (entity instanceof CloudDragonEntity dragon) {
 				CloudDragonEffect.onRemoved(dragon);
+			} else if (entity instanceof FlameFistEntity fist) {
+				FlameFistEffect.onRemoved(fist);
+			} else if (entity instanceof FireWallEntity flames) {
+				FireWallEffect.onRemoved(flames);
+			} else if (entity instanceof FireJetsEntity jets) {
+				FireJetsEffect.onRemoved(jets);
+			} else if (entity instanceof LittleSunEntity sun) {
+				LittleSunEffect.onRemoved(sun);
 			}
 		});
 		// After water blocks, so the stream shows in front of the lake it comes from.
@@ -260,5 +309,10 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(CloudDragonEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(PinballEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindFlecks::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireWallEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(LittleSunEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireJetsEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FlameFistEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(Flames::render);
 	}
 }

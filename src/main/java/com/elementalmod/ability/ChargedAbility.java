@@ -33,6 +33,11 @@ public abstract class ChargedAbility extends Ability {
 		return true;
 	}
 
+	/** Whether a sound tells that it begins to grow and that it is fully grown. */
+	public boolean isHeardGrowing() {
+		return true;
+	}
+
 	/** Runs on the server when the key goes down. Returns false if nothing can happen, which then costs nothing. */
 	public boolean begin(ServerPlayer player) {
 		return true;

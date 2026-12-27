@@ -282,5 +282,81 @@
   "skill_learn_wind": {
     "subtitle": "subtitles.elementalmod.skill_learn_wind",
     "sounds": [{ "name": "minecraft:entity.breeze.slide", "type": "event" }]
+  },
+  "fire_grow": {
+    "subtitle": "subtitles.elementalmod.fire_grow",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 0.7, "pitch": 0.6 }]
+  },
+  "fire_grown": {
+    "subtitle": "subtitles.elementalmod.fire_grown",
+    "sounds": [{ "name": "minecraft:block.respawn_anchor.charge", "type": "event", "volume": 0.8, "pitch": 1.3 }]
+  },
+  "blue_flames": {
+    "subtitle": "subtitles.elementalmod.blue_flames",
+    "sounds": [{ "name": "minecraft:entity.blaze.shoot", "type": "event", "volume": 1, "pitch": 0.6 }]
+  },
+  "blue_flames_end": {
+    "subtitle": "subtitles.elementalmod.blue_flames_end",
+    "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event", "volume": 0.7, "pitch": 0.8 }]
+  },
+  "flame_fist": {
+    "subtitle": "subtitles.elementalmod.flame_fist",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 0.7, "pitch": 1.3 }]
+  },
+  "flame_kick": {
+    "subtitle": "subtitles.elementalmod.flame_kick",
+    "sounds": [{ "name": "minecraft:entity.ghast.shoot", "type": "event", "volume": 0.7, "pitch": 0.9 }]
+  },
+  "flame_fist_hit": {
+    "subtitle": "subtitles.elementalmod.flame_fist_hit",
+    "sounds": [{ "name": "minecraft:entity.generic.burn", "type": "event", "volume": 0.8, "pitch": 1.2 }]
+  },
+  "dragon_breath_in": {
+    "subtitle": "subtitles.elementalmod.dragon_breath_in",
+    "sounds": [{ "name": "minecraft:entity.breeze.inhale", "type": "event", "volume": 0.8, "pitch": 1 }]
+  },
+  "dragon_breath": {
+    "subtitle": "subtitles.elementalmod.dragon_breath",
+    "sounds": [{ "name": "minecraft:entity.blaze.shoot", "type": "event", "volume": 0.5, "pitch": 0.7 }]
+  },
+  "fire_wall_rise": {
+    "subtitle": "subtitles.elementalmod.fire_wall_rise",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 1, "pitch": 0.6 }]
+  },
+  "fire_wall_burn": {
+    "subtitle": "subtitles.elementalmod.fire_wall_burn",
+    "sounds": [{ "name": "minecraft:block.fire.ambient", "type": "event", "volume": 1.6, "pitch": 0.9 }]
+  },
+  "fire_wall_burst": {
+    "subtitle": "subtitles.elementalmod.fire_wall_burst",
+    "sounds": [{ "name": "minecraft:entity.ghast.shoot", "type": "event", "volume": 1, "pitch": 0.6 }]
+  },
+  "fire_jets_start": {
+    "subtitle": "subtitles.elementalmod.fire_jets_start",
+    "sounds": [{ "name": "minecraft:entity.firework_rocket.launch", "type": "event", "volume": 1, "pitch": 0.7 }]
+  },
+  "fire_jets_fly": {
+    "subtitle": "subtitles.elementalmod.fire_jets_fly",
+    "sounds": [{ "name": "minecraft:block.blastfurnace.fire_crackle", "type": "event", "volume": 1.6, "pitch": 0.7 }]
+  },
+  "fire_jets_end": {
+    "subtitle": "subtitles.elementalmod.fire_jets_end",
+    "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event", "volume": 0.7, "pitch": 1 }]
+  },
+  "little_sun_rise": {
+    "subtitle": "subtitles.elementalmod.little_sun_rise",
+    "sounds": [{ "name": "minecraft:block.beacon.activate", "type": "event", "volume": 0.9, "pitch": 0.8 }]
+  },
+  "little_sun_throw": {
+    "subtitle": "subtitles.elementalmod.little_sun_throw",
+    "sounds": [{ "name": "minecraft:entity.ghast.shoot", "type": "event", "volume": 1, "pitch": 0.7 }]
+  },
+  "little_sun_burst": {
+    "subtitle": "subtitles.elementalmod.little_sun_burst",
+    "sounds": [{ "name": "minecraft:entity.generic.explode", "type": "event", "volume": 0.8, "pitch": 0.9 }]
+  },
+  "skill_learn_fire": {
+    "subtitle": "subtitles.elementalmod.skill_learn_fire",
+    "sounds": [{ "name": "minecraft:item.flintandsteel.use", "type": "event", "volume": 1, "pitch": 0.8 }]
   }
 }

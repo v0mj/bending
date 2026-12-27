@@ -68,6 +68,16 @@ public abstract class RideEntity extends Entity {
 		rising = newRising;
 	}
 
+	/** How much the rider steers ahead, from -1 to 1. */
+	protected float ahead() {
+		return forward;
+	}
+
+	/** How much the rider steers to the left, from -1 to 1. */
+	protected float leftward() {
+		return left;
+	}
+
 	/** Whether the rider holds jump. */
 	protected boolean isRising() {
 		return rising;

@@ -1,5 +1,6 @@
 package com.elementalmod.client.mixin;
 
+import com.elementalmod.client.bending.FireJetsEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.bending.WhirlballEffect;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,5 +18,6 @@ abstract class PlayerRendererMixin {
 			float partialTick, float scale, CallbackInfo info) {
 		WaterSurfEffect.turnBody(player, pose, bodyYaw, partialTick);
 		WhirlballEffect.turnBody(player, pose, partialTick);
+		FireJetsEffect.turnBody(player, pose, partialTick);
 	}
 }
