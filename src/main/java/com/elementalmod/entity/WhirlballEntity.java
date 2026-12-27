@@ -1,11 +1,7 @@
 package com.elementalmod.entity;
 
-import com.elementalmod.ability.Element;
-import com.elementalmod.bending.BendingManager;
-import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -32,21 +28,12 @@ public class WhirlballEntity extends RideEntity {
 	private static final double MAX_CLIMB_SPEED = 0.42;
 	private static final double LOOK_AHEAD_TICKS = 3.0;
 
-	private static final int UPKEEP_INTERVAL_TICKS = 10;
-	/** A little more than what comes back under the open sky. */
-	private static final int UPKEEP = 6;
-
 	public WhirlballEntity(EntityType<? extends WhirlballEntity> type, Level level) {
 		super(type, level);
 	}
 
 	public WhirlballEntity(Level level, LivingEntity rider) {
 		super(ModEntities.WHIRLBALL, level, rider);
-	}
-
-	@Override
-	protected boolean pay(ServerPlayer rider) {
-		return tickCount % UPKEEP_INTERVAL_TICKS != 0 || BendingManager.payUpkeep(rider, Element.WIND, UPKEEP, Skill.GLIDE);
 	}
 
 	@Override

@@ -24,12 +24,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** The server's authority over bending: stores the state, checks casts, refills the meters and syncs them. */
+/** The server's authority over bending: stores the state, checks casts, refills the meter and syncs it. */
 public final class BendingManager {
 	private static final int REGEN_INTERVAL_TICKS = 10;
 	private static final int REGEN_DRY = 1;
@@ -38,9 +39,9 @@ public final class BendingManager {
 	private static final int REGEN_DRY_SKILLED = 2;
 	private static final int REGEN_NEAR_WATER_SKILLED = 5;
 	private static final int REGEN_WET_SKILLED = 8;
-	/** Air comes back everywhere, and faster under the open sky. */
-	private static final int REGEN_AIR_INSIDE = 2;
-	private static final int REGEN_AIR_OUTSIDE = 5;
+	private static final int WATER_SEARCH_INTERVAL_TICKS = 5;
+	/** Water counts as near for this long after it was last seen, so the meter does not flicker at the edge. */
+	private static final int NEAR_WATER_TICKS = 10;
 	/** What Returning Tide gives back for each defeated target. */
 	private static final int TIDE_WATER = 20;
 	/** A key let go this quickly was only tapped, so the move does not grow yet. */
@@ -50,6 +51,8 @@ public final class BendingManager {
 	private static final Map<UUID, Charge> CHARGES = new HashMap<>();
 	/** Fractions of water that discounts leave over. They are paid as soon as they add up to a whole one. */
 	private static final Map<UUID, Float> OWED = new HashMap<>();
+	/** The players who have water around them. They bend it without using up their own. */
+	private static final Map<UUID, WaterNearby> NEAR_WATER = new HashMap<>();
 
 	private static final AttachmentType<BendingData> BENDING = AttachmentRegistry.<BendingData>builder()
 			.initializer(() -> BendingData.DEFAULT)
@@ -66,9 +69,13 @@ public final class BendingManager {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			CHARGES.remove(handler.getPlayer().getUUID());
 			OWED.remove(handler.getPlayer().getUUID());
+			NEAR_WATER.remove(handler.getPlayer().getUUID());
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> returnTide(source));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % WATER_SEARCH_INTERVAL_TICKS == 0) {
+				server.getPlayerList().getPlayers().forEach(BendingManager::lookForWater);
+			}
 			CHARGES.entrySet().removeIf(entry -> !grow(server, entry.getKey(), entry.getValue()));
 			if (server.getTickCount() % REGEN_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(BendingManager::regenerate);
@@ -91,6 +98,27 @@ public final class BendingManager {
 		}
 	}
 
+	/** Whether moves of this element take nothing from the meter: wind always, water while there is some around. */
+	public static boolean isFree(ServerPlayer player, Element element) {
+		return !element.hasMeter() || NEAR_WATER.containsKey(player.getUUID());
+	}
+
+	private static void lookForWater(ServerPlayer player) {
+		UUID id = player.getUUID();
+		WaterNearby before = NEAR_WATER.get(id);
+		int now = player.server.getTickCount();
+		BlockPos source = WaterSources.find(player, before == null ? null : before.source);
+		if (source != null || player.isInWaterRainOrBubble()) {
+			NEAR_WATER.put(id, new WaterNearby(source, now));
+			if (before == null) {
+				sync(player);
+			}
+		} else if (before != null && now - before.lastSeen >= NEAR_WATER_TICKS) {
+			NEAR_WATER.remove(id);
+			sync(player);
+		}
+	}
+
 	/**
 	 * Takes water for something a player does during a move, and counts it as practice. The amount is
 	 * without discounts. Returns false if there is not enough.
@@ -101,23 +129,22 @@ public final class BendingManager {
 
 	/** Takes water for keeping a move going. This is no practice, or waiting would earn levels. */
 	public static boolean payUpkeep(ServerPlayer player, int water, Skill halvedBy) {
-		return payUpkeep(player, Element.WATER, water, halvedBy);
-	}
-
-	/** The same for a move of any element. */
-	public static boolean payUpkeep(ServerPlayer player, Element element, int amount, Skill halvedBy) {
-		return pay(player, element, amount, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
+		return pay(player, Element.WATER, water, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
 	}
 
 	private static boolean pay(ServerPlayer player, Element element, int amount, float share, int practice) {
 		BendingData data = get(player);
+		if (isFree(player, element)) {
+			set(player, data.withPractice(practice));
+			return true;
+		}
 		float exact = amount * share * data.costShare() + OWED.getOrDefault(player.getUUID(), 0.0f);
 		int whole = (int) (exact + 0.001f);
-		if (data.amount(element) < whole) {
+		if (data.water() < whole) {
 			return false;
 		}
 		OWED.put(player.getUUID(), Math.max(0.0f, exact - whole));
-		set(player, data.with(element, data.amount(element) - whole).withPractice(practice));
+		set(player, data.withWater(data.water() - whole).withPractice(practice));
 		return true;
 	}
 
@@ -157,22 +184,21 @@ public final class BendingManager {
 
 		BendingData data = get(player);
 		long now = player.level().getGameTime();
-		int cost = data.costOf(ability);
-		Element element = ability.element();
-		if (data.amount(element) < cost || data.cooldownRemaining(abilityId, now) > 0) {
+		int cost = isFree(player, ability.element()) ? 0 : data.costOf(ability);
+		if (data.water() < cost || data.cooldownRemaining(abilityId, now) > 0) {
 			return false;
 		}
 
 		if (ability instanceof ChargedAbility charged) {
 			CHARGES.put(player.getUUID(), new Charge(charged, data.chargeTicksOf(charged)));
 			BendingMotion.CHARGE.play(player);
-			set(player, data.with(element, data.amount(element) - cost).withPractice(ability.cost()));
+			set(player, data.withWater(data.water() - cost).withPractice(ability.cost()));
 			return true;
 		}
 		if (!ability.cast(player)) {
 			return false;
 		}
-		set(player, data.with(element, data.amount(element) - cost).withPractice(ability.cost()).withCooldown(ability, now));
+		set(player, data.withWater(data.water() - cost).withPractice(ability.cost()).withCooldown(ability, now));
 		return true;
 	}
 
@@ -205,7 +231,7 @@ public final class BendingManager {
 		}
 		if (!player.isAlive() || player.isSpectator()) {
 			BendingMotion.CHARGE_END.play(player);
-			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), BendingSyncPayload.NO_CHARGE));
+			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), BendingSyncPayload.NO_CHARGE, NEAR_WATER.containsKey(id)));
 			return false;
 		}
 		ChargedAbility ability = charge.ability;
@@ -235,12 +261,9 @@ public final class BendingManager {
 
 	private static void regenerate(ServerPlayer player) {
 		BendingData data = get(player);
-		if (!player.isAlive() || data.water() >= data.maxWater() && data.air() >= BendingData.MAX_AIR) {
-			return;
+		if (player.isAlive() && data.water() < data.maxWater()) {
+			set(player, data.withWater(data.water() + regeneration(player, data)));
 		}
-		BendingData fuller = data.water() >= data.maxWater() ? data : data.withWater(data.water() + regeneration(player, data));
-		boolean outside = player.level().canSeeSky(BlockPos.containing(player.getEyePosition()));
-		set(player, fuller.with(Element.WIND, data.air() + (outside ? REGEN_AIR_OUTSIDE : REGEN_AIR_INSIDE)));
 	}
 
 	private static int regeneration(ServerPlayer player, BendingData data) {
@@ -248,7 +271,7 @@ public final class BendingManager {
 		if (player.isInWaterRainOrBubble()) {
 			return wellspring ? REGEN_WET_SKILLED : REGEN_WET;
 		}
-		if (WaterSources.find(player, null) != null) {
+		if (NEAR_WATER.containsKey(player.getUUID())) {
 			return wellspring ? REGEN_NEAR_WATER_SKILLED : REGEN_NEAR_WATER;
 		}
 		return data.has(Skill.MORNING_DEW) ? REGEN_DRY_SKILLED : REGEN_DRY;
@@ -256,8 +279,15 @@ public final class BendingManager {
 
 	private static void sync(ServerPlayer player) {
 		if (player.connection != null && ServerPlayNetworking.canSend(player, BendingSyncPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge(player)));
+			ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge(player), NEAR_WATER.containsKey(player.getUUID())));
 		}
+	}
+
+	/**
+	 * @param source   the open water that was found, or null if the player is in water or rain
+	 * @param lastSeen the server tick at which there was water for the last time
+	 */
+	private record WaterNearby(@Nullable BlockPos source, int lastSeen) {
 	}
 
 	private static final class Charge {

@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Something bent that carries one player. The player rides it like a boat: their client moves it, the
- * server checks the way and takes the water or air for it. It has the size of a player, so the rider
+ * server checks the way and takes the water for it, if it is made of water. It has the size of a player, so the rider
  * never ends up inside a wall.
  */
 public abstract class RideEntity extends Entity {
@@ -53,7 +53,9 @@ public abstract class RideEntity extends Entity {
 	protected abstract Vec3 glide(LivingEntity rider);
 
 	/** Called every tick on the server. Returns false when the rider cannot keep the ride going. */
-	protected abstract boolean pay(ServerPlayer rider);
+	protected boolean pay(ServerPlayer rider) {
+		return true;
+	}
 
 	protected abstract SoundEvent endSound();
 

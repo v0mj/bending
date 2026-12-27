@@ -165,14 +165,22 @@ public class SmokeTest implements ClientModInitializer {
 		at(100, () -> onServer(() -> BendingManager.set(player(), BendingManager.get(player()).withWater(4))));
 		at(125, () -> key(GLFW.GLFW_KEY_1));
 		at(128, () -> {
+			check(ElementalModClient.hasMeter(Element.WATER), "away from water the meter should count");
 			check(ElementalModClient.bending().water() < 10, "a move must not cast without enough water");
 			screenshot("6_too_low");
 		});
 
 		// The same HUD at another GUI scale.
 		at(135, () -> {
-			onServer(() -> BendingManager.set(player(), BendingManager.get(player()).withWater(60)));
+			onServer(() -> setWater(14));
 			setGuiScale(3);
+		});
+		at(138, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true));
+		at(160, () -> {
+			float charge = ElementalModClient.charge();
+			check(charge > 0.05f && charge < 0.5f, "too little water should stop the growth early, got " + charge);
+			hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), false);
+			onServer(() -> setWater(60));
 		});
 		at(165, () -> {
 			screenshot("7_scale_3");
@@ -206,12 +214,16 @@ public class SmokeTest implements ClientModInitializer {
 			digPond();
 			setWater(20);
 		}));
+		at(217, () -> screenshot("10_orb_leaving_a"));
+		at(220, () -> screenshot("10_orb_leaving_b"));
+		at(222, () -> screenshot("10_orb_leaving_c"));
 		at(224, () -> screenshot("10_stream_rising"));
 		at(236, () -> {
 			screenshot("10_stream");
 			onServer(() -> {
 				int water = BendingManager.get(player()).water();
 				check(water >= 26, "a pond nearby should refill about 6 water per second, got from 20 to " + water);
+				check(BendingManager.isFree(player(), Element.WATER), "near the pond, water should be free");
 				// The rest is at night, to see whether the water stays readable.
 				player().serverLevel().setDayTime(18000);
 				player().teleportTo(player().serverLevel(), 0.5, FLOOR_Y, 0.5, 170.0f, 5.0f);
@@ -264,7 +276,8 @@ public class SmokeTest implements ClientModInitializer {
 				player().getBoundingBox().inflate(40)).isEmpty(), "the vines should be gone afterwards")));
 
 		// The same move on a target that is already swimming, once the cooldown is over.
-		at(434, () -> onServer(() -> player().teleportTo(player().serverLevel(), 2.5, LAKE_Y, LAKE_Z - 7.5, 12.0f, 8.0f)));
+		// Early enough that the lake no longer counts as near.
+		at(424, () -> onServer(() -> player().teleportTo(player().serverLevel(), 2.5, LAKE_Y, LAKE_Z - 7.5, 12.0f, 8.0f)));
 		// Meanwhile, holding Water Shot grows it: first with plenty of water, then with too little.
 		at(438, () -> onServer(this::spawnDummy));
 		at(446, () -> hold(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_1), true));
@@ -394,6 +407,10 @@ public class SmokeTest implements ClientModInitializer {
 		at(842, () -> {
 			screenshot("72_surf_high");
 			check(client.player.getY() > LAKE_Y + 2.8, "holding jump should lift the surfer, is at " + client.player.position());
+			onServer(() -> {
+				int water = BendingManager.get(player()).water();
+				check(water < BendingData.MAX_WATER, "surfing over dry land should use up water, left are " + water);
+			});
 			hold(client.options.keyJump, false);
 			hold(client.options.keyUp, true);
 		});
@@ -428,8 +445,6 @@ public class SmokeTest implements ClientModInitializer {
 			screenshot("79_surf_curve");
 			hold(client.options.keyRight, false);
 			onServer(() -> {
-				int water = BendingManager.get(player()).water();
-				check(water < 85, "surfing over land should use up water, left are " + water);
 				check(player().getHealth() == player().getMaxHealth(), "surfing must not hurt the surfer, has " + player().getHealth());
 			});
 			key(GLFW.GLFW_KEY_4);
@@ -492,7 +507,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(1059, () -> screenshot("95_octopus_end"));
 		at(1070, () -> onServer(() -> {
 			check(OctopusEntity.around(player()) == null, "key 5 should drop the arms");
-			check(BendingManager.get(player()).water() < 85, "the arms should use water, left are " + BendingManager.get(player()).water());
+			check(BendingManager.get(player()).water() == BendingData.MAX_WATER, "at the shore the arms should be free, left are " + BendingManager.get(player()).water());
 		}));
 
 		// Tentacles: G brings them out, left click grabs, the target follows the view, right click throws.
@@ -561,6 +576,8 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> {
 				check(START_TICK > 0 || BendingManager.get(player()).level() > 0, "using the moves should have earned a level");
 				BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(5) + 90, Set.of()));
+				// Away from the lake, so that the moves cost something.
+				player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 9.5, 180.0f, 5.0f);
 			});
 		});
 		at(1206, () -> key(GLFW.GLFW_KEY_K));
@@ -656,6 +673,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 8, () -> screenshot("w0_switch"));
 		at(start + 14, () -> {
 			check(BendingMode.element() == Element.WIND, "V should switch to wind");
+			check(!ElementalModClient.hasMeter(Element.WIND), "wind should have no meter");
 			screenshot("w0_wind_on");
 		});
 
@@ -847,8 +865,7 @@ public class SmokeTest implements ClientModInitializer {
 			check(client.player.getVehicle() instanceof WhirlballEntity ball && ball.surfaceBelow(ball.position()) != null
 					&& ball.getY() - ball.surfaceBelow(ball.position()).y() < 2.5, "the ball should have landed, the rider is at " + client.player.position());
 			onServer(() -> {
-				int air = BendingManager.get(player()).air();
-				check(air < 85, "the ball should use up air, left are " + air);
+				check(BendingManager.get(player()).water() == BendingData.MAX_WATER, "wind must not touch the water, left are " + BendingManager.get(player()).water());
 				check(player().getHealth() == player().getMaxHealth(), "the ride must not hurt, health is " + player().getHealth());
 			});
 			key(GLFW.GLFW_KEY_1);

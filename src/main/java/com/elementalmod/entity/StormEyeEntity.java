@@ -1,9 +1,7 @@
 package com.elementalmod.entity;
 
 import com.elementalmod.ability.Abilities;
-import com.elementalmod.ability.Element;
 import com.elementalmod.bending.BendingManager;
-import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -37,7 +35,7 @@ import java.util.Map;
 
 /**
  * Wind that whirls around a player and drags along whatever is shot at them. Everything it catches rides
- * on this entity and circles until the owner flings it where they look, or the air runs out. That works
+ * on this entity and circles until the owner flings it where they look. That works
  * for every Projectile, of the game, of this mod and of others.
  */
 public class StormEyeEntity extends WindEntity {
@@ -52,9 +50,6 @@ public class StormEyeEntity extends WindEntity {
 	/** Fast projectiles are looked for this far away, because they fly several blocks in a tick. */
 	private static final double SEARCH = 8.0;
 	private static final int MOST_CAUGHT = 16;
-	private static final int UPKEEP_INTERVAL_TICKS = 10;
-	private static final int UPKEEP = 8;
-	private static final int CATCH_COST = 2;
 	/** Within one turn everything has passed the place from where it flies ahead. */
 	private static final int LONGEST_THROW_TICKS = 16;
 	private static final double AIM_RANGE = 48.0;
@@ -100,9 +95,7 @@ public class StormEyeEntity extends WindEntity {
 		if (level().isClientSide) {
 			return;
 		}
-		if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator() || player.isSleeping()
-				|| !isThrowing() && tickCount % UPKEEP_INTERVAL_TICKS == 0
-				&& !BendingManager.payUpkeep(player, Element.WIND, UPKEEP, Skill.LONG_EMBRACE)) {
+		if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator() || player.isSleeping()) {
 			end();
 		} else if (isThrowing()) {
 			throwAll(player);
@@ -138,7 +131,7 @@ public class StormEyeEntity extends WindEntity {
 	private void catchAll(ServerPlayer owner) {
 		for (Projectile projectile : level().getEntitiesOfClass(Projectile.class, owner.getBoundingBox().inflate(SEARCH))) {
 			Vec3 place = isCatchable(owner, projectile) ? entry(projectile) : null;
-			if (place == null || !BendingManager.payUpkeep(owner, Element.WIND, CATCH_COST, Skill.LONG_EMBRACE)) {
+			if (place == null) {
 				continue;
 			}
 			projectile.setPos(place);

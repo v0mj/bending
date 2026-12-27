@@ -22,8 +22,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The bending mode HUD: an orb that shows the meter, and a stream of the element with a bubble for each move.
- * It takes the place of the hotbar while bending mode is on. Art comes from tools/draw_bending_hud.py.
+ * The bending mode HUD: a stream of the element with a bubble for each move, and an orb that shows how much
+ * water is left. The orb is only there while a meter counts, so not for wind and not near water. It takes the place of the hotbar while bending mode is on. Art comes from tools/draw_bending_hud.py.
  */
 public final class BendingHud {
 	private static final Look WATER_LOOK = new Look("hud/", 0xBDEFFF, 0xB0EAFF, 0x5CC4F5);
@@ -35,16 +35,22 @@ public final class BendingHud {
 	/** Pixels over which the front of the stream is rounded while it pours out. */
 	private static final int STREAM_HEAD = 16;
 	private static final int STREAM_HEIGHT = 22;
+	/** Pixels over which the stream runs to a point where the orb would be. */
+	private static final int STREAM_TAIL = 20;
 	private static final int BUBBLE_SIZE = 20;
 	private static final int RING_SIZE = 28;
 	private static final int ICON_SIZE = 16;
 	private static final int ORB_SIZE = 36;
 	private static final int WATER_SIZE = 30;
+	private static final ResourceLocation ORB_BACK = ElementalMod.id("hud/orb_back");
+	private static final ResourceLocation ORB_FILL = ElementalMod.id("hud/orb_water");
+	private static final ResourceLocation ORB_GLASS = ElementalMod.id("hud/orb_glass");
 
 	private static final float TRANSITION_SECONDS = 0.55f;
 	/** Share of the transition in which the hotbar leaves. The stream arrives in the rest. */
 	private static final float HOTBAR_EXIT = 0.3f;
 	private static final float NAME_SECONDS = 2.0f;
+	private static final float ORB_SECONDS = 0.35f;
 	private static final float ALERT_SECONDS = 0.45f;
 	private static final float PRESS_SECONDS = 0.2f;
 	private static final float READY_SECONDS = 0.35f;
@@ -57,6 +63,9 @@ public final class BendingHud {
 
 	private static long lastFrame;
 	private static float transition;
+	/** How far the orb is there, 0 to 1. */
+	private static float orb;
+	private static boolean hadMeter;
 	private static float shownWater = BendingData.MAX_WATER;
 	private static int lastWater = BendingData.MAX_WATER;
 	private static float slosh;
@@ -81,10 +90,6 @@ public final class BendingHud {
 	public static void onElementChanged() {
 		sinceName = 0;
 		namesElement = true;
-		slosh = Math.max(slosh, 2.0f);
-		// The other meter may be lower, but nothing was spent.
-		lastWater = ElementalModClient.bending().amount(BendingMode.element());
-		splash(18);
 		Arrays.fill(coolingDown, false);
 	}
 
@@ -131,11 +136,20 @@ public final class BendingHud {
 		float direction = BendingMode.isActive() ? 1.0f : -1.0f;
 		transition = Mth.clamp(transition + direction * seconds / TRANSITION_SECONDS, 0.0f, 1.0f);
 
-		int water = ElementalModClient.bending().amount(BendingMode.element());
+		boolean hasMeter = ElementalModClient.hasMeter(BendingMode.element());
+		if (hasMeter != hadMeter && transition == 1.0f) {
+			slosh = Math.max(slosh, 2.0f);
+			splash(18);
+		}
+		hadMeter = hasMeter;
+		float change = transition == 0.0f ? 1.0f : seconds / ORB_SECONDS;
+		orb = Mth.clamp(orb + (hasMeter ? change : -change), 0.0f, 1.0f);
+
+		int water = ElementalModClient.bending().water();
 		int spent = lastWater - water;
 		if (spent > 2) {
 			slosh = Math.min(slosh + spent * 0.2f, 3.5f);
-			if (transition == 1.0f) {
+			if (transition == 1.0f && hasMeter) {
 				splash(Math.min(6 + spent / 2, 20));
 			}
 		}
@@ -168,33 +182,41 @@ public final class BendingHud {
 				drawSlot(graphics, delta, slot, left + 11 + slot * SLOT_SPACING, bottom - 13, pop);
 			}
 		}
-		drawOrb(graphics, left - 24, bottom - 20, popIn(Math.min(enter / 0.45f, 1.0f)));
+		float size = popIn(Math.min(enter / 0.45f, 1.0f)) * popIn(orb);
+		if (size > 0.0f) {
+			drawOrb(graphics, left - 24, bottom - 20, size);
+		}
 		DROPLETS.forEach(droplet -> droplet.draw(graphics, left - 24, bottom - 20));
 		drawMoveName(graphics);
 	}
 
-	/** The stream pours out of the orb behind a rounded, spraying front. */
+	/** The stream pours out behind a rounded, spraying front. Without the orb it starts in a point. */
 	private static void drawStream(GuiGraphics graphics, int x, int y, float enter) {
-		if (enter == 1.0f) {
-			graphics.blitSprite(look().stream, x, y, STREAM_WIDTH, STREAM_HEIGHT);
-			return;
-		}
 		int length = Math.round(STREAM_WIDTH * easeOut(enter));
-		int body = Math.max(0, length - STREAM_HEAD);
-		if (body > 0) {
-			graphics.blitSprite(look().stream, STREAM_WIDTH, STREAM_HEIGHT, 0, 0, x, y, body, STREAM_HEIGHT);
+		int bodyStart = orb == 1.0f ? 0 : Math.min(STREAM_TAIL, length);
+		int bodyEnd = enter == 1.0f ? length : Math.max(bodyStart, length - STREAM_HEAD);
+		if (bodyEnd > bodyStart) {
+			graphics.blitSprite(look().stream, STREAM_WIDTH, STREAM_HEIGHT, bodyStart, 0, x + bodyStart, y, bodyEnd - bodyStart, STREAM_HEIGHT);
 		}
-		for (int column = body; column < length; column++) {
-			float forward = (column - body + 1.0f) / STREAM_HEAD;
-			int inset = Math.round(STREAM_HEIGHT / 2.0f * (1.0f - (float) Math.pow(1.0f - forward, 0.65)));
-			int height = STREAM_HEIGHT - 2 * inset;
-			if (height > 0) {
-				graphics.blitSprite(look().stream, STREAM_WIDTH, STREAM_HEIGHT, column, inset, x + column, y + inset, 1, height);
-			}
+		for (int column = 0; column < bodyStart; column++) {
+			float thickness = (float) Math.pow((column + 0.5f) / STREAM_TAIL, 0.6);
+			drawColumn(graphics, x, y, column, Mth.lerp(orb, thickness, 1.0f));
+		}
+		for (int column = bodyEnd; column < length; column++) {
+			drawColumn(graphics, x, y, column, (float) Math.pow(1.0f - (column - bodyEnd + 1.0f) / STREAM_HEAD, 0.65));
 		}
 		if (BendingMode.isActive() && length < STREAM_WIDTH - STREAM_HEAD && RANDOM.nextInt(3) != 0) {
 			// Droplets are placed relative to the orb, whose center is 4 pixels left of the stream's start.
 			DROPLETS.add(new Droplet(length + 2.0f, 6.0f + RANDOM.nextFloat() * 6.0f, look()));
+		}
+	}
+
+	/** One column of the stream, cut off above and below. */
+	private static void drawColumn(GuiGraphics graphics, int x, int y, int column, float thickness) {
+		int inset = Math.round(STREAM_HEIGHT / 2.0f * (1.0f - thickness));
+		int height = STREAM_HEIGHT - 2 * inset;
+		if (height > 0) {
+			graphics.blitSprite(look().stream, STREAM_WIDTH, STREAM_HEIGHT, column, inset, x + column, y + inset, 1, height);
 		}
 	}
 
@@ -227,7 +249,7 @@ public final class BendingHud {
 	private static void drawIcon(GuiGraphics graphics, Ability move, float cooldown) {
 		ResourceLocation icon = move.id().withPrefix("ability/");
 		int half = ICON_SIZE / 2;
-		boolean affordable = ElementalModClient.bending().amount(move.element()) >= ElementalModClient.bending().costOf(move);
+		boolean affordable = ElementalModClient.canAfford(move);
 		int empty = Mth.ceil(ICON_SIZE * cooldown);
 
 		if (empty > 0 || !affordable) {
@@ -269,10 +291,10 @@ public final class BendingHud {
 		pose.translate(x + 2.5f * alert * Mth.sin(sinceAlert * 55.0f), y, 0.0f);
 		pose.scale(scale, scale, 1.0f);
 
-		centered(graphics, look().orbBack, ORB_SIZE);
+		centered(graphics, ORB_BACK, ORB_SIZE);
 		drawOrbWater(graphics);
 		graphics.setColor(1.0f, 1.0f - 0.65f * alert, 1.0f - 0.7f * alert, 1.0f);
-		centered(graphics, look().orbGlass, ORB_SIZE);
+		centered(graphics, ORB_GLASS, ORB_SIZE);
 		graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
 
 		String amount = Integer.toString(Math.round(shownWater));
@@ -284,7 +306,7 @@ public final class BendingHud {
 	}
 
 	private static void drawOrbWater(GuiGraphics graphics) {
-		float share = Math.min(1.0f, shownWater / ElementalModClient.bending().max(BendingMode.element()));
+		float share = Math.min(1.0f, shownWater / ElementalModClient.bending().maxWater());
 		float surface = WATER_SIZE - share * (WATER_SIZE - 3);
 		float height = (0.9f + slosh) * Math.min(1.0f, share * 6.0f);
 		float time = Util.getMillis() % 1_000_000L / 1000.0f;
@@ -324,7 +346,7 @@ public final class BendingHud {
 			if (column == WATER_SIZE || tops[column] != tops[start]) {
 				int top = tops[start];
 				if (top < WATER_SIZE) {
-					graphics.blitSprite(look().orbFill, WATER_SIZE, WATER_SIZE, start, top,
+					graphics.blitSprite(ORB_FILL, WATER_SIZE, WATER_SIZE, start, top,
 							start - half, top - half, column - start, WATER_SIZE - top);
 				}
 				start = column;
@@ -361,9 +383,9 @@ public final class BendingHud {
 	}
 
 	private static void splash(int count) {
-		float surface = WATER_SIZE / 2.0f - shownWater / ElementalModClient.bending().max(BendingMode.element()) * WATER_SIZE;
+		float surface = WATER_SIZE / 2.0f - shownWater / ElementalModClient.bending().maxWater() * WATER_SIZE;
 		for (int i = 0; i < count; i++) {
-			DROPLETS.add(new Droplet((RANDOM.nextFloat() - 0.5f) * 18.0f, Math.max(surface, -13.0f), look()));
+			DROPLETS.add(new Droplet((RANDOM.nextFloat() - 0.5f) * 18.0f, Math.max(surface, -13.0f)));
 		}
 	}
 
@@ -403,9 +425,6 @@ public final class BendingHud {
 		private final ResourceLocation bubble;
 		private final ResourceLocation bubbleEmpty;
 		private final ResourceLocation ring;
-		private final ResourceLocation orbBack;
-		private final ResourceLocation orbFill;
-		private final ResourceLocation orbGlass;
 		private final int nameColor;
 		private final int dropColor;
 		private final int darkDropColor;
@@ -415,9 +434,6 @@ public final class BendingHud {
 			bubble = ElementalMod.id(folder + "bubble");
 			bubbleEmpty = ElementalMod.id(folder + "bubble_empty");
 			ring = ElementalMod.id(folder + "ring");
-			orbBack = ElementalMod.id(folder + "orb_back");
-			orbFill = ElementalMod.id(folder + "orb_water");
-			orbGlass = ElementalMod.id(folder + "orb_glass");
 			this.nameColor = nameColor;
 			this.dropColor = dropColor;
 			this.darkDropColor = darkDropColor;

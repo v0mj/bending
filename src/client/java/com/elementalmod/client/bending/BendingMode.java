@@ -4,7 +4,6 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
-import com.elementalmod.bending.BendingData;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.hud.BendingHud;
 import com.elementalmod.client.hud.SkillTreeScreen;
@@ -215,8 +214,7 @@ public final class BendingMode {
 	}
 
 	private static boolean isReady(Minecraft client, Ability move) {
-		BendingData data = ElementalModClient.bending();
-		return data.amount(move.element()) >= data.costOf(move) && data.cooldownRemaining(move.id(), client.level.getGameTime()) == 0;
+		return ElementalModClient.canAfford(move) && ElementalModClient.bending().cooldownRemaining(move.id(), client.level.getGameTime()) == 0;
 	}
 
 	private static void cast(Minecraft client, int slot) {
@@ -225,7 +223,8 @@ public final class BendingMode {
 
 		if (!waiting) {
 			BendingHud.onCast(slot);
-		} else if (ElementalModClient.bending().amount(element) < ElementalModClient.bending().costOf(move)) {
+			RechargeEffect.onCast();
+		} else if (!ElementalModClient.canAfford(move)) {
 			BendingHud.onMeterTooLow();
 		}
 		// The HUD only guesses. The server gets every press and decides.

@@ -205,21 +205,6 @@ def wind_stream_frame(t, width=200, height=22):
     return image
 
 
-def wind_fill_frame(t, size=30):
-    """A whirl that turns inside of the orb."""
-    x, y = grid(size, size)
-    dx, dy = x - size / 2, y - size / 2
-    r = np.hypot(dx, dy)
-    angle = np.arctan2(dy, dx)
-    image = blank(size, size)
-    arms = np.sin(3 * angle + r * 0.62 - TAU * t)
-    fine = np.sin(5 * angle + r * 0.9 - TAU * 2 * t + 1.0)
-    tone = 2.1 + 1.5 * arms + 0.6 * fine - 0.045 * dy
-    tone = np.where(arms > 0.86, 5.6, tone)
-    paint_tone(image, r <= size / 2, np.clip(tone, 0.8, 6), 245)
-    return image
-
-
 def orb_glass(size=36):
     x, y = grid(size, size)
     dx, dy = x - size / 2, y - size / 2
@@ -791,7 +776,7 @@ def skill_sprites():
 
 
 def wind_sprites():
-    """The same HUD for wind: other colors, and gusts and a whirl in place of the water."""
+    """The same HUD for wind: other colors, and gusts in place of the water. It has no meter."""
     global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
     water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
     RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = WIND_RAMP, WIND_OUTLINE, WIND_HOLLOW, WIND_HOLLOW
@@ -800,9 +785,6 @@ def wind_sprites():
         "hud/wind_bubble": [bubble()],
         "hud/wind_bubble_empty": [small_bubble()],
         "hud/wind_ring": [ring_frame(i / 16) for i in range(16)],
-        "hud/wind_orb_back": [orb_back()],
-        "hud/wind_orb_water": [wind_fill_frame(i / 32) for i in range(32)],
-        "hud/wind_orb_glass": [orb_glass()],
         "ability/homewind": [homewind_icon()],
         "ability/kite": [kite_icon()],
         "ability/slipstream": [slipstream_icon()],
@@ -851,12 +833,13 @@ def preview(sprites, out, scale=5, element=""):
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
         put(f"hud/{element}stream", 24, 20)
-        put(f"hud/{element}orb_back", 6, 5)
-        fill = sprites[f"hud/{element}orb_water"]
-        water = fill[moment % len(fill)].copy()
-        water[:9] = 0
-        canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
-        put(f"hud/{element}orb_glass", 6, 5)
+        if not element:
+            put("hud/orb_back", 6, 5)
+            fill = sprites["hud/orb_water"]
+            water = fill[moment % len(fill)].copy()
+            water[:9] = 0
+            canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
+            put("hud/orb_glass", 6, 5)
         icons = ["whirlball", "storm_eye", "balloon", "homewind", "kite", "slipstream"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles"]
         for slot in range(9):
             x = 45 + 20 * slot

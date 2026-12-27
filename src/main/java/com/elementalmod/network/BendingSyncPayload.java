@@ -10,14 +10,16 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * Server to client: the player's own bending state, for the HUD and the water in the hand.
  *
- * @param charge how far the held move has grown, 0 to 1, or NO_CHARGE
+ * @param charge    how far the held move has grown, 0 to 1, or NO_CHARGE
+ * @param nearWater whether there is water around the player, so that bending it takes nothing from the meter
  */
-public record BendingSyncPayload(BendingData data, float charge) implements CustomPacketPayload {
+public record BendingSyncPayload(BendingData data, float charge, boolean nearWater) implements CustomPacketPayload {
 	public static final Type<BendingSyncPayload> TYPE = new Type<>(ElementalMod.id("bending_sync"));
 	public static final float NO_CHARGE = -1.0f;
 	public static final StreamCodec<ByteBuf, BendingSyncPayload> CODEC = StreamCodec.composite(
 			BendingData.STREAM_CODEC, BendingSyncPayload::data,
 			ByteBufCodecs.FLOAT, BendingSyncPayload::charge,
+			ByteBufCodecs.BOOL, BendingSyncPayload::nearWater,
 			BendingSyncPayload::new);
 
 	@Override

@@ -23,7 +23,7 @@ public abstract class Ability {
 		return Element.WATER;
 	}
 
-	/** Taken from the meter of the element. */
+	/** Taken from the meter, if the element has one. It is also the practice that a cast gives. */
 	public int cost() {
 		return cost;
 	}

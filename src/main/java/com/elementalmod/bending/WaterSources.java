@@ -10,8 +10,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Finds open water a bender can draw from. The server uses it for the refill speed and the client for
- * the stream it draws, so both agree without extra network traffic.
+ * Finds open water a bender can draw from. The server uses it to decide whether water is free,
+ * the client for the stream it draws.
  */
 public final class WaterSources {
 	private static final int REACH_SIDEWAYS = 6;

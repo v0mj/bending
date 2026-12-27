@@ -1,6 +1,8 @@
 package com.elementalmod.client;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.Ability;
+import com.elementalmod.ability.Element;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.client.bending.BalloonEffect;
 import com.elementalmod.client.bending.BendingAnimations;
@@ -52,9 +54,19 @@ public class ElementalModClient implements ClientModInitializer {
 	/** The last state the server sent. Only for display; the server never reads it back. */
 	private static BendingData bending = BendingData.DEFAULT;
 	private static float charge = BendingSyncPayload.NO_CHARGE;
+	private static boolean nearWater;
 
 	public static BendingData bending() {
 		return bending;
+	}
+
+	/** Whether moves of this element use up a meter right now. Wind never does, water only away from open water. */
+	public static boolean hasMeter(Element element) {
+		return element.hasMeter() && !nearWater;
+	}
+
+	public static boolean canAfford(Ability move) {
+		return !hasMeter(move.element()) || bending.water() >= bending.costOf(move);
 	}
 
 	/** How far the held move has grown, 0 to 1, or BendingSyncPayload.NO_CHARGE if none is held. */
@@ -87,6 +99,7 @@ public class ElementalModClient implements ClientModInitializer {
 					}
 					bending = payload.data();
 					charge = payload.charge();
+					nearWater = payload.nearWater();
 				});
 		ClientPlayNetworking.registerGlobalReceiver(BendingMotionPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null && context.client().level.getEntity(payload.player()) instanceof Player player) {
@@ -96,6 +109,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			bending = BendingData.DEFAULT;
 			charge = BendingSyncPayload.NO_CHARGE;
+			nearWater = false;
 			BendingMode.reset();
 			RechargeEffect.reset();
 			UndertowEffect.reset();

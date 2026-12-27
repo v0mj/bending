@@ -6,7 +6,8 @@ Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmo
 
 - **Style:** flowing martial arts. Body movements steer streams, whips and waves.
 - **Controls:** bending mode. One key toggles it; while on, number keys and mouse buttons use moves instead of items.
-- **Water:** a small meter that is always available. Nearby water, rain and a waterskin refill it or strengthen moves.
+- **Water:** a small meter that only counts away from water. Near water, in it or in rain, bending is free and the meter is hidden.
+- **Wind:** no meter at all, because air is everywhere. Only the waits between moves limit it.
 - **Progression:** an item or place unlocks bending, then using moves earns levels that unlock more.
 - **Balance:** survival first, with separate damage values against players.
 - **Scope:** finish water properly, keep the code open to other elements, aim for a public release.
@@ -16,7 +17,7 @@ Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmo
 
 `water_prison` works anywhere: water rises around the target, closes after 10 ticks (moving away in time escapes), lifts it and holds it for 4 seconds, 2.5 for players. Moves that hold someone aim with `Targeting`, and their entities implement `Holder`, so nobody is held twice.
 
-`water_surf` is the riding water spout from the reference video: a crest under the feet whose tail follows the way the rider came. The rider steers it with the movement keys, holds jump to go higher, and leaves with sneak or the same key. It is a vehicle (`WaterSurfEntity`) moved by the rider's client, like a boat. It is free on water and costs 6 water a second on land, before the refill.
+`water_surf` is the riding water spout from the reference video: a crest under the feet whose tail follows the way the rider came. The rider steers it with the movement keys, holds jump to go higher, and leaves with sneak or the same key. It is a vehicle (`WaterSurfEntity`) moved by the rider's client, like a boat. It is free near water and costs 6 water a second on dry land, before the refill.
 
 `octopus` is the octopus form from the reference video: a ring of water and eight arms that walk along with the player and strike whoever comes within 5 blocks, except teammates and the player's own pets. It lasts until the same key or an empty meter ends it. The server only sends whom a lash is aimed at (`OctopusEntity`); each client picks the arm.
 
@@ -26,14 +27,14 @@ Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmo
 
 Wind is the second element. It is fully original by the user's explicit wish: take nothing from their old Maxi mod.
 
-- `Element` says what a move bends; `Ability.element()` is water unless a move says otherwise. `V` switches the element in bending mode, and the slots, orb and stream follow (`hud/wind_*`).
-- Air has its own meter in `BendingData` (0 to 100). It comes back everywhere, 2 every half second indoors and 5 under open sky. `BendingData.amount`, `max` and `with` work for both elements. The level, general discounts and shorter waits of the skill tree count for wind too.
+- `Element` says what a move bends; `Ability.element()` is water unless a move says otherwise. `V` switches the element in bending mode, and the slots and stream follow (`hud/wind_*`).
+- Wind has no meter (`Element.hasMeter`). The cost of a wind move is only the practice it gives. The level and the shorter waits of the skill tree count for wind too, the discounts do not.
 - In the game now are `whirlball`, `storm_eye` and `balloon`. The user had `homewind`, `kite` and `slipstream` taken out for now, to be replaced by better ideas. Their code, sounds, clips and icons are still there, only their lines in `Abilities` are gone.
 - `homewind` (out): a wheel of wind that flies out, turns and comes home. It hits once on each way, pulls enemies back with it and brings items along. Held for 1.2 seconds it is larger, flies 18 instead of 10 blocks and deals 7 instead of 3 per hit.
 - `kite` (out): lifts a target into the sky on a string and flies it where the player looks, 4.2 seconds, 2.5 for players. The same key yanks the string and slams it down. The blow waits 5 ticks after the landing, because clients see the target that much later.
 - `slipstream` (out): a river of air up to 28 blocks long that stays for 8 seconds and carries everyone in it, friend or enemy, items and arrows. Who sneaks is left alone. Players are moved by their own client.
-- `whirlball`: a ball of whirling air to sit on, the user's idea after the show. It rides the same over land and water, 0.66 blocks a tick, hops with jump, floats down while jump is held and rolls up walls it is steered against. It costs 6 air every half second, a little more than the open sky gives back. Sneak or the same key ends it.
-- `storm_eye`: the wind shield, also on the right mouse button while wind is the element. Its pull catches every foreign `Projectile` within 2.9 blocks (arrows, water shots, fireballs, those of other mods), which then rides on `StormEyeEntity` as a passenger and circles until the same key flings all of it where the player looks. It costs 8 air every half second and 2 per catch. Server and client each move the circling things by themselves (`Orbit`). Caught water pulls a long tongue of water, everything that burns leaves a ring of flames. Fire moves that are `Projectile`s will work with it at once; a stream of fire will need its own way in.
+- `whirlball`: a ball of whirling air to sit on, the user's idea after the show. It rides the same over land and water, 0.66 blocks a tick, hops with jump, floats down while jump is held and rolls up walls it is steered against. Sneak or the same key ends it.
+- `storm_eye`: the wind shield, also on the right mouse button while wind is the element. Its pull catches every foreign `Projectile` within 2.9 blocks (arrows, water shots, fireballs, those of other mods), which then rides on `StormEyeEntity` as a passenger and circles until the same key flings all of it where the player looks. It stays until the player ends it. Server and client each move the circling things by themselves (`Orbit`). Caught water pulls a long tongue of water, everything that burns leaves a ring of flames. Fire moves that are `Projectile`s will work with it at once; a stream of fire will need its own way in.
 - `balloon`: three pumps blow a target up, it floats for 6 seconds, 2.5 for players. Any blow or the same key lets the air out: it whizzes around for 1.5 seconds, bumps for 2 and lands for 7 damage, 4 against players. Left alone it comes down unhurt. `SwellingBody` turns the belly into a ball of steps, `BalloonEffect` spreads arms and legs; models without a known belly swell as a whole.
 - `RideEntity` is what `WaterSurfEntity` and `WhirlballEntity` share: the rider's client moves it, the server takes the price.
 - **Look:** the user's reference is the BendersMC airbending video ("new airspout", the air scooter, the airburst). All wind is a crowd of soft, see-through pixel puffs, each in its own pale tone of mint, ice or cream (`WindPuffs`, texture from `tools/draw_wind_puff.py`). Packed close they are a cloud, like the Whirlball; apart they are rings and trails of small balls of air that race outward and shrink. The game's own `small_gust` sparks and, on a hard blow, the wind charge's `gust` go with them. Not white snowflake puffs, which that video shows as the old look, and no sword arcs. `WindFlecks` throws loose puffs, picks up bits in the color of the ground and draws the rings of an impact.
@@ -56,7 +57,7 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 
 - `K` opens it (`SkillTreeScreen`). It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
 - `Skill` lists the 13 skills in three branches: Flow (cheaper), Spring (more water), Rhythm (shorter waits). Their numbers are in `BendingData`.
-- Practice is the water spent on moves, before discounts. Each level gives one point, and the last level, 25, pays for the whole tree. Upkeep gives no practice, or standing still would earn levels.
+- Practice is the cost of the moves used, before discounts and also when they were free. Each level gives one point, and the last level, 25, pays for the whole tree. Upkeep gives no practice, or standing still would earn levels.
 - Take water during a move with `BendingManager.pay` or `payUpkeep`, never by hand, so discounts apply. Use `data.costOf`, `cooldownOf` and `maxWater` instead of the raw numbers.
 
 ## The look of water
@@ -78,8 +79,10 @@ The user wants the visuals to be amazing. Look at real in-game screenshots and f
 
 ## Recharging as built
 
-- Water refills every half second: 1 on dry land, 3 with open water in reach (`WaterSources`), 5 in water or rain.
-- `RechargeEffect` shows it while bending mode is on and the meter is not full: a stream from the open water, or small swarms out of the air, into a ball at the hand. Only the player themself sees it so far.
+- `BendingManager.isFree` decides whether a move takes anything from the meter. Every 5 ticks the server looks for open water around each player (`WaterSources`, 6 blocks sideways, in sight), and `BendingSyncPayload.nearWater` tells the client. There, ask `ElementalModClient.hasMeter` and `canAfford`.
+- The orb in the HUD bursts when no meter counts and comes back with it. The stream then starts in a point.
+- Water refills every half second, also while the meter is hidden: 1 on dry land, 3 with open water in reach (`WaterSources`), 5 in water or rain.
+- `RechargeEffect` shows it while bending mode is on and the meter is not full, and for a moment after a free move: a stream from the open water, or small swarms out of the air, into a ball at the hand. Only the player themself sees it so far.
 - A held move grows out of the same ball. Other players do not see it grow yet, only the shot that leaves.
 
 ## Rules

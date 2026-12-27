@@ -33,6 +33,7 @@ import java.util.function.Function;
 public final class RechargeEffect {
 	private static final int SEARCH_INTERVAL_TICKS = 5;
 	private static final int SWARM_INTERVAL_TICKS = 5;
+	private static final int DRAW_TICKS = 30;
 	private static final float RISE_SECONDS = 0.7f;
 	private static final float DRAIN_SECONDS = 0.5f;
 	private static final float FORM_SECONDS = 0.9f;
@@ -50,6 +51,8 @@ public final class RechargeEffect {
 	@Nullable
 	private static BlockPos source;
 	private static int ticks;
+	/** Ticks for which the hand still draws water after a move that took none from the meter. */
+	private static int drawing;
 	private static long lastFrame;
 	private static float time;
 	/** How far the ball in the hand has formed, 0 to 1. */
@@ -66,9 +69,15 @@ public final class RechargeEffect {
 		STREAMS.clear();
 		SWARMS.clear();
 		source = null;
+		drawing = 0;
 		formed = 0;
 		grown = 0;
 		ball = null;
+	}
+
+	/** Near water the meter stays full, but the water of a move still has to come from somewhere. */
+	public static void onCast() {
+		drawing = DRAW_TICKS;
 	}
 
 	/** The ball has left the hand. The next one forms from nothing. */
@@ -86,7 +95,8 @@ public final class RechargeEffect {
 		return BendingMode.isActive() && BendingMode.element() == Element.WATER && !WaterSurfEffect.isSurfing(Minecraft.getInstance().player)
 				&& !OctopusEffect.isAround(Minecraft.getInstance().player)
 				&& !TentaclesEffect.isOn(Minecraft.getInstance().player)
-				&& ElementalModClient.bending().water() < ElementalModClient.bending().maxWater();
+				&& (ElementalModClient.bending().water() < ElementalModClient.bending().maxWater()
+				|| !ElementalModClient.hasMeter(Element.WATER) && (drawing > 0 || isHolding()));
 	}
 
 	public static void tick(Minecraft client) {
@@ -95,6 +105,7 @@ public final class RechargeEffect {
 			return;
 		}
 		ticks++;
+		drawing = Math.max(0, drawing - 1);
 		boolean recharging = isRecharging();
 		if (!recharging || player.isInWater()) {
 			source = null;
