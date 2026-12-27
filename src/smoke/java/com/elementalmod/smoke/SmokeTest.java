@@ -845,8 +845,29 @@ public class SmokeTest implements ClientModInitializer {
 			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.WATER, "V should show the tree of water");
 			screenshot("t6_water");
 			client.screen.onClose();
-			onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of())));
+			onServer(() -> {
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+				testPointsCommand();
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+			});
 		});
+	}
+
+	/** The command gives points to one element, stops at the last level and is closed to who has no cheats. */
+	private void testPointsCommand() {
+		command(0, "bending points wind 10");
+		check(BendingManager.get(player()).points(Element.WIND) == 0, "without cheats nobody should get points");
+		command(2, "bending points wind 10");
+		BendingData some = BendingManager.get(player());
+		check(some.points(Element.WIND) == 10 && some.points(Element.WATER) == 0, "the command should give wind 10 points, got " + some);
+		command(2, "bending points wind 25");
+		command(2, "bending points wind 1");
+		check(BendingManager.get(player()).points(Element.WIND) == BendingData.MAX_LEVEL, "points should stop at the last level, got "
+				+ BendingManager.get(player()));
+	}
+
+	private void command(int permission, String command) {
+		player().getServer().getCommands().performPrefixedCommand(player().createCommandSourceStack().withPermission(permission), command);
 	}
 
 	/** What the skills of wind do, and that nobody loses speed when they get on the ball or off it. */

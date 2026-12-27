@@ -10,9 +10,9 @@ import java.util.Deque;
 import java.util.Iterator;
 
 /**
- * Keeps the speed of the player when they get on a ride and off it. The server sets them back to where it
- * last saw them each time, which would be a jerk and a stop, so this undoes it. Afterwards it lets them
- * fly on, because on their own players slow down very quickly.
+ * Keeps the speed of the player when they get on a ride and off it. The ride appears where the server last
+ * saw them, and getting off sets them back there. Both would be a jerk and a stop, so this undoes it.
+ * Afterwards it lets them fly on, because on their own players slow down very quickly.
  */
 public final class RideMomentum {
 	private static final int LONGEST_TICKS = 40;

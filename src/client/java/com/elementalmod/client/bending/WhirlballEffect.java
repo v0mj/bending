@@ -29,8 +29,9 @@ public final class WhirlballEffect {
 	private static final float RADIUS = 0.7f;
 	/** The flattest the ball gets, as height. */
 	private static final double MIN_HEIGHT = 0.55;
-	private static final int CORE_PUFFS = 16;
-	private static final int SKIN_PUFFS = 72;
+	private static final int PUFFS = 56;
+	/** How solid each puff is. Several lie over each other, and together they let about a quarter of the world through. */
+	private static final float PUFF_ALPHA = 0.54f;
 	private static final float FORM_TICKS = 8.0f;
 	/** Degrees the rider leans, at most: ahead at full speed, and into curves. */
 	private static final float FORWARD_LEAN = 11.0f;
@@ -188,18 +189,17 @@ public final class WhirlballEffect {
 			int seed = ball.getId() * 401;
 			WindPuffs wind = WindPuffs.at(buffers, feet);
 
-			// Small puffs fill it, large ones roll on its skin and make the uneven edge of a cloud.
-			wind.pale().alpha(1.0f);
-			for (int i = 0; i < CORE_PUFFS; i++) {
-				wind.puff(skin.rolled(WaterBlobs.onBall(i, CORE_PUFFS).scale(0.42)), 0.3f * formed, seed + i);
-			}
-			wind.mixed();
-			for (int i = 0; i < SKIN_PUFFS; i++) {
+			// Puffs roll on its skin and make the uneven edge of a cloud. Those on the far side fade out, or the
+			// ball would be too thick to look through.
+			Vec3 toCamera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(center).normalize();
+			for (int i = 0; i < PUFFS; i++) {
 				int id = seed + 100 + i;
 				double out = 0.7 + 0.16 * WaterBlobs.random(id, 12) + 0.05 * Mth.sin(time * 5.0f + i * 1.9f);
 				// Every third whirls around instead, even while the ball stands still.
-				Vec3 place = WaterBlobs.onBall(i, SKIN_PUFFS).yRot(i % 3 == 0 ? time * 7.0f : 0.0f).scale(out);
-				wind.puff(i % 3 == 0 ? skin.still(place) : skin.rolled(place), (0.2f + 0.16f * WaterBlobs.random(id, 13)) * formed, id);
+				Vec3 place = WaterBlobs.onBall(i, PUFFS).yRot(i % 3 == 0 ? time * 7.0f : 0.0f).scale(out);
+				Vec3 puff = i % 3 == 0 ? skin.still(place) : skin.rolled(place);
+				float facing = (float) puff.subtract(center).normalize().dot(toCamera);
+				wind.alpha(PUFF_ALPHA * BendingClip.smooth((facing + 0.4f) / 0.6f)).puff(puff, (0.2f + 0.16f * WaterBlobs.random(id, 13)) * formed, id);
 			}
 
 			// The draft that carries it runs outward over the ground.

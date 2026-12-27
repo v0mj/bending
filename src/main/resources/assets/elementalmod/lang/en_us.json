@@ -21,6 +21,8 @@
   "ability.elementalmod.tentacles": "Water Tentacles",
   "message.elementalmod.no_room": "No room for the wind here",
   "message.elementalmod.level_up": "%s Bending level %s! Press %s for the skill tree",
+  "commands.elementalmod.points.given": "Bending points given: %s for %s. Ready to spend: %s",
+  "commands.elementalmod.points.highest_level": "That element is already at the highest level",
   "message.elementalmod.no_target": "No one there to grab",
   "message.elementalmod.dead_air.no_place": "Look at the ground or at someone",
   "message.elementalmod.balloon.no_target": "No one there to blow up",
