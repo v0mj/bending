@@ -42,8 +42,10 @@ public final class WindPuffs {
 	private final Vec3 camera;
 	private final Vec3 right;
 	private final Vec3 up;
-	private final int light;
+	private int light;
 	private float alpha = 1.0f;
+	private int tint;
+	private float tintShare;
 	private int firstTone;
 	private int tones = TONES.length;
 
@@ -85,6 +87,19 @@ public final class WindPuffs {
 		return tones(0, TONES.length);
 	}
 
+	/** The following puffs take on this much of another color, for wind that carries water or fire. */
+	public WindPuffs tint(int color, float share) {
+		tint = color;
+		tintShare = share;
+		return this;
+	}
+
+	/** The following puffs shine by themselves. */
+	public WindPuffs glowing() {
+		light = LightTexture.FULL_BRIGHT;
+		return this;
+	}
+
 	private WindPuffs tones(int first, int count) {
 		firstTone = first;
 		tones = count;
@@ -101,7 +116,7 @@ public final class WindPuffs {
 		}
 		boolean mirrored = WaterBlobs.random(seed, 2) < 0.5f;
 		int shape = (int) (WaterBlobs.random(seed, 0) * PUFFS);
-		int tone = TONES[firstTone + (int) (WaterBlobs.random(seed, 1) * tones)];
+		int tone = FastColor.ARGB32.lerp(tintShare, TONES[firstTone + (int) (WaterBlobs.random(seed, 1) * tones)], tint);
 		quad(middle, size, (shape + (mirrored ? 1 : 0)) / (float) CELLS, (shape + (mirrored ? 0 : 1)) / (float) CELLS,
 				FastColor.ARGB32.color(Math.round(ALPHA * alpha), tone));
 	}

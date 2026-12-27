@@ -4,7 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin", "CapeLayerMixin", "ElytraLayerMixin", "GuiMixin", "HumanoidModelMixin", "ItemInHandLayerMixin",
-    "ItemInHandRendererMixin", "LivingEntityRendererMixin", "ModelPartMixin", "MouseHandlerMixin", "PlayerModelMixin", "PlayerRendererMixin",
+    "ItemInHandRendererMixin", "LivingEntityRendererMixin", "ModelPartMixin", "PlayerAccessor", "MouseHandlerMixin", "PlayerModelMixin", "PlayerRendererMixin",
     "QuadrupedModelAccessor", "SoundEngineMixin", "SubtitleOverlayMixin"
   ],
   "injectors": {

@@ -158,9 +158,7 @@ public final class RechargeEffect {
 		MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
 		if (BendingMode.element() == Element.WIND) {
 			ball = hand.position;
-			float size = hand.scale * Mth.lerp(grown, 0.17f, 0.62f) * formed;
-			Vec3 toCamera = client.gameRenderer.getMainCamera().getPosition().subtract(ball);
-			HomewindEffect.drawWheel(WindPuffs.at(buffers, ball), ball, toCamera, size, time, 77);
+			PinballEffect.drawBall(WindPuffs.at(buffers, ball), ball, hand.scale * Mth.lerp(grown, 0.15f, 0.42f) * formed, time, 77);
 			buffers.endBatch(WindPuffs.RENDER_TYPE);
 			return;
 		}

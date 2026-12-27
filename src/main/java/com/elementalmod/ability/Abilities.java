@@ -11,8 +11,13 @@ import com.elementalmod.ability.water.WaterShotAbility;
 import com.elementalmod.ability.water.WaterSurfAbility;
 import com.elementalmod.ability.water.WhaleAbility;
 import com.elementalmod.ability.wind.BalloonAbility;
+import com.elementalmod.ability.wind.CloudDragonAbility;
+import com.elementalmod.ability.wind.CloudStepsAbility;
 import com.elementalmod.ability.wind.DeadAirAbility;
+import com.elementalmod.ability.wind.PinballAbility;
 import com.elementalmod.ability.wind.StormEyeAbility;
+import com.elementalmod.ability.wind.TornadoAbility;
+import com.elementalmod.ability.wind.VacuumAbility;
 import com.elementalmod.ability.wind.WhirlballAbility;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -43,6 +48,11 @@ public final class Abilities {
 	public static final Ability STORM_EYE = register(new StormEyeAbility(ElementalMod.id("storm_eye")));
 	public static final Ability BALLOON = register(new BalloonAbility(ElementalMod.id("balloon")));
 	public static final Ability DEAD_AIR = register(new DeadAirAbility(ElementalMod.id("dead_air")));
+	public static final Ability PINBALL = register(new PinballAbility(ElementalMod.id("pinball")));
+	public static final Ability CLOUD_STEPS = register(new CloudStepsAbility(ElementalMod.id("cloud_steps")));
+	public static final Ability VACUUM = register(new VacuumAbility(ElementalMod.id("vacuum")));
+	public static final Ability TORNADO = register(new TornadoAbility(ElementalMod.id("tornado")));
+	public static final Ability CLOUD_DRAGON = register(new CloudDragonAbility(ElementalMod.id("cloud_dragon")));
 
 	private Abilities() {
 	}

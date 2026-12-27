@@ -2,6 +2,9 @@ package com.elementalmod.registry;
 
 import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.BalloonEntity;
+import com.elementalmod.entity.CloudDragonEntity;
+import com.elementalmod.entity.CloudEntity;
+import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.FrostEntity;
 import com.elementalmod.entity.FrozenEntity;
@@ -9,11 +12,14 @@ import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.PinballEntity;
 import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.SlipstreamEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
+import com.elementalmod.entity.TornadoEntity;
+import com.elementalmod.entity.VacuumEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
@@ -119,6 +125,14 @@ public final class ModEntities {
 	public static final EntityType<StormEyeEntity> STORM_EYE = registerWind("storm_eye", StormEyeEntity::new);
 	public static final EntityType<BalloonEntity> BALLOON = registerWind("balloon", BalloonEntity::new);
 	public static final EntityType<DeadAirEntity> DEAD_AIR = registerWind("dead_air", DeadAirEntity::new);
+	public static final EntityType<PinballEntity> PINBALL = registerWind("pinball", PinballEntity::new);
+	public static final EntityType<CloudStepsEntity> CLOUD_STEPS = registerWind("cloud_steps", CloudStepsEntity::new);
+	/** Its box carries whoever stands on it. */
+	public static final EntityType<CloudEntity> CLOUD = registerWind("cloud", CloudEntity::new, CloudEntity.WIDTH, CloudEntity.HEIGHT);
+	public static final EntityType<VacuumEntity> VACUUM = registerWind("vacuum", VacuumEntity::new);
+	public static final EntityType<TornadoEntity> TORNADO = registerWind("tornado", TornadoEntity::new);
+	/** High enough for its rider too, so they do not hit their head. */
+	public static final EntityType<CloudDragonEntity> CLOUD_DRAGON = registerWind("cloud_dragon", CloudDragonEntity::new, 1.3f, 3.1f);
 
 	private ModEntities() {
 	}
@@ -149,9 +163,13 @@ public final class ModEntities {
 	}
 
 	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory) {
+		return registerWind(name, factory, 1.0f, 1.0f);
+	}
+
+	private static <T extends WindEntity> EntityType<T> registerWind(String name, EntityType.EntityFactory<T> factory, float width, float height) {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
 				EntityType.Builder.of(factory, MobCategory.MISC)
-						.sized(1.0f, 1.0f)
+						.sized(width, height)
 						.clientTrackingRange(8)
 						.updateInterval(1)
 						.fireImmune()

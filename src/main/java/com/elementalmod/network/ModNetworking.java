@@ -1,6 +1,7 @@
 package com.elementalmod.network;
 
 import com.elementalmod.bending.BendingManager;
+import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -14,6 +15,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.playC2S().register(CastAbilityPayload.TYPE, CastAbilityPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ReleaseAbilityPayload.TYPE, ReleaseAbilityPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TentaclesPayload.TYPE, TentaclesPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(CloudStepPayload.TYPE, CloudStepPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(LearnSkillPayload.TYPE, LearnSkillPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(BendingSyncPayload.TYPE, BendingSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(BendingMotionPayload.TYPE, BendingMotionPayload.CODEC);
@@ -25,6 +27,12 @@ public final class ModNetworking {
 				(payload, context) -> BendingManager.release(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(TentaclesPayload.TYPE,
 				(payload, context) -> useTentacles(context.player(), payload.throwing()));
+		ServerPlayNetworking.registerGlobalReceiver(CloudStepPayload.TYPE, (payload, context) -> {
+			CloudStepsEntity steps = CloudStepsEntity.of(context.player());
+			if (steps != null) {
+				steps.step(context.player());
+			}
+		});
 		ServerPlayNetworking.registerGlobalReceiver(LearnSkillPayload.TYPE,
 				(payload, context) -> BendingManager.learn(context.player(), payload.skill()));
 	}

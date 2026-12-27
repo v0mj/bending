@@ -7,12 +7,15 @@ import com.elementalmod.bending.BendingData;
 import com.elementalmod.client.bending.BalloonEffect;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.bending.CloudDragonEffect;
+import com.elementalmod.client.bending.CloudStepsEffect;
 import com.elementalmod.client.bending.DeadAirEffect;
 import com.elementalmod.client.bending.FrostEffect;
 import com.elementalmod.client.bending.HomewindEffect;
 import com.elementalmod.client.bending.KiteEffect;
 import com.elementalmod.client.bending.MirrorEffect;
 import com.elementalmod.client.bending.OctopusEffect;
+import com.elementalmod.client.bending.PinballEffect;
 import com.elementalmod.client.bending.RechargeEffect;
 import com.elementalmod.client.bending.RideMomentum;
 import com.elementalmod.client.bending.Silence;
@@ -20,7 +23,9 @@ import com.elementalmod.client.bending.SlipstreamEffect;
 import com.elementalmod.client.bending.StormEyeEffect;
 import com.elementalmod.client.bending.TentaclesEffect;
 import com.elementalmod.client.bending.TidalWallEffect;
+import com.elementalmod.client.bending.TornadoEffect;
 import com.elementalmod.client.bending.UndertowEffect;
+import com.elementalmod.client.bending.VacuumEffect;
 import com.elementalmod.client.bending.WaterPrisonEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.bending.WhaleEffect;
@@ -31,14 +36,17 @@ import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WaterShotRenderer;
 import com.elementalmod.client.render.WindFlecks;
 import com.elementalmod.entity.BalloonEntity;
+import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
+import com.elementalmod.entity.PinballEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
+import com.elementalmod.entity.TornadoEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
@@ -108,6 +116,12 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.STORM_EYE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BALLOON, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DEAD_AIR, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PINBALL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CLOUD_STEPS, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CLOUD, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.VACUUM, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TORNADO, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CLOUD_DRAGON, NoopRenderer::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(BendingSyncPayload.TYPE,
 				(payload, context) -> {
@@ -142,6 +156,10 @@ public class ElementalModClient implements ClientModInitializer {
 			StormEyeEffect.reset();
 			BalloonEffect.reset();
 			DeadAirEffect.reset();
+			PinballEffect.reset();
+			CloudStepsEffect.reset();
+			TornadoEffect.reset();
+			CloudDragonEffect.reset();
 			Silence.reset();
 			RideMomentum.reset();
 			WindFlecks.reset();
@@ -167,6 +185,12 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(StormEyeEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BalloonEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(DeadAirEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(PinballEffect::tick);
+		ClientTickEvents.START_CLIENT_TICK.register(CloudStepsEffect::beforeTick);
+		ClientTickEvents.END_CLIENT_TICK.register(CloudStepsEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(VacuumEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(TornadoEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(CloudDragonEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Silence::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(RideMomentum::beforeTick);
 		ClientTickEvents.END_CLIENT_TICK.register(RideMomentum::tick);
@@ -204,6 +228,12 @@ public class ElementalModClient implements ClientModInitializer {
 				BalloonEffect.onRemoved(balloon);
 			} else if (entity instanceof DeadAirEntity air) {
 				DeadAirEffect.onRemoved(air);
+			} else if (entity instanceof PinballEntity ball) {
+				PinballEffect.onRemoved(ball);
+			} else if (entity instanceof TornadoEntity tornado) {
+				TornadoEffect.onRemoved(tornado);
+			} else if (entity instanceof CloudDragonEntity dragon) {
+				CloudDragonEffect.onRemoved(dragon);
 			}
 		});
 		// After water blocks, so the stream shows in front of the lake it comes from.
@@ -224,6 +254,11 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(BalloonEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(StormEyeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(DeadAirEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(TornadoEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(CloudStepsEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(VacuumEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(CloudDragonEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(PinballEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindFlecks::render);
 	}
 }

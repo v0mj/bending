@@ -187,6 +187,90 @@
     "subtitle": "subtitles.elementalmod.dead_air_end",
     "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event" }]
   },
+  "pinball_shoot": {
+    "subtitle": "subtitles.elementalmod.pinball_shoot",
+    "sounds": [{ "name": "minecraft:entity.breeze.shoot", "type": "event", "volume": 0.7, "pitch": 1.5 }]
+  },
+  "pinball_bounce": {
+    "subtitle": "subtitles.elementalmod.pinball_bounce",
+    "sounds": [{ "name": "minecraft:block.slime_block.fall", "type": "event", "volume": 0.8, "pitch": 1.5 }]
+  },
+  "pinball_hit": {
+    "subtitle": "subtitles.elementalmod.pinball_hit",
+    "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "volume": 0.7, "pitch": 1.5 }]
+  },
+  "cloud_steps_start": {
+    "subtitle": "subtitles.elementalmod.cloud_steps_start",
+    "sounds": [{ "name": "minecraft:entity.breeze.inhale", "type": "event", "volume": 0.6, "pitch": 1.4 }]
+  },
+  "cloud_step": {
+    "subtitle": "subtitles.elementalmod.cloud_step",
+    "sounds": [{ "name": "minecraft:block.wool.fall", "type": "event", "volume": 1.0, "pitch": 1.2 }]
+  },
+  "cloud_steps_end": {
+    "subtitle": "subtitles.elementalmod.cloud_steps_end",
+    "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event", "volume": 0.5, "pitch": 1.3 }]
+  },
+  "vacuum_clap": {
+    "subtitle": "subtitles.elementalmod.vacuum_clap",
+    "sounds": [{ "name": "minecraft:entity.breeze.charge", "type": "event", "volume": 0.6, "pitch": 1.3 }]
+  },
+  "vacuum_pull": {
+    "subtitle": "subtitles.elementalmod.vacuum_pull",
+    "sounds": [{ "name": "minecraft:entity.breeze.inhale", "type": "event", "volume": 1.0, "pitch": 0.8 }]
+  },
+  "vacuum_slam": {
+    "subtitle": "subtitles.elementalmod.vacuum_slam",
+    "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "tornado_start": {
+    "subtitle": "subtitles.elementalmod.tornado_start",
+    "sounds": [{ "name": "minecraft:entity.breeze.charge", "type": "event", "volume": 1.0, "pitch": 0.8 }]
+  },
+  "tornado_blow": {
+    "subtitle": "subtitles.elementalmod.tornado_blow",
+    "sounds": [{ "name": "minecraft:entity.breeze.idle_air", "type": "event", "volume": 1.0, "pitch": 0.6 }]
+  },
+  "tornado_catch": {
+    "subtitle": "subtitles.elementalmod.tornado_catch",
+    "sounds": [{ "name": "minecraft:entity.breeze.slide", "type": "event", "volume": 0.8, "pitch": 1.2 }]
+  },
+  "tornado_water": {
+    "subtitle": "subtitles.elementalmod.tornado_water",
+    "sounds": [{ "name": "minecraft:entity.player.splash.high_speed", "type": "event", "volume": 0.8, "pitch": 0.8 }]
+  },
+  "tornado_fire": {
+    "subtitle": "subtitles.elementalmod.tornado_fire",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "tornado_fling": {
+    "subtitle": "subtitles.elementalmod.tornado_fling",
+    "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "volume": 0.8, "pitch": 1.0 }]
+  },
+  "tornado_end": {
+    "subtitle": "subtitles.elementalmod.tornado_end",
+    "sounds": [{ "name": "minecraft:entity.breeze.land", "type": "event", "volume": 1.0, "pitch": 0.6 }]
+  },
+  "cloud_dragon_gather": {
+    "subtitle": "subtitles.elementalmod.cloud_dragon_gather",
+    "sounds": [{ "name": "minecraft:entity.breeze.inhale", "type": "event", "volume": 1.0, "pitch": 0.6 }]
+  },
+  "cloud_dragon_roar": {
+    "subtitle": "subtitles.elementalmod.cloud_dragon_roar",
+    "sounds": [{ "name": "minecraft:entity.ender_dragon.growl", "type": "event", "volume": 0.35, "pitch": 1.1 }]
+  },
+  "cloud_dragon_mount": {
+    "subtitle": "subtitles.elementalmod.cloud_dragon_mount",
+    "sounds": [{ "name": "minecraft:block.wool.fall", "type": "event", "volume": 1.0, "pitch": 0.9 }]
+  },
+  "cloud_dragon_strike": {
+    "subtitle": "subtitles.elementalmod.cloud_dragon_strike",
+    "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "volume": 1.0, "pitch": 0.8 }]
+  },
+  "cloud_dragon_end": {
+    "subtitle": "subtitles.elementalmod.cloud_dragon_end",
+    "sounds": [{ "name": "minecraft:entity.breeze.death", "type": "event", "volume": 0.6, "pitch": 0.8 }]
+  },
   "level_up": {
     "subtitle": "subtitles.elementalmod.level_up",
     "sounds": [{ "name": "minecraft:entity.player.levelup", "type": "event" }]

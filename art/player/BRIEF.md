@@ -36,6 +36,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `stream_stance` | 36 | Carried by a river of air: chest far ahead, arms and legs trailing behind. Aim 0 |
 | `storm_eye_stance` | 40 | Wide stance, the right palm ahead and the left one behind, both stirring the wind around the body. On the ball of air only the arms take part. Aim 0 |
 | `whirlball_stance` | 40 | Cross-legged on top of a ball of air, both hands low beside it to keep it whirling. The game leans the whole body. Aim 0 |
+| `steer_stance` | 40 | Steering something far away, the tornado or the dragon: the right hand points ahead at it and draws small curves, the left arm is far behind. Aim 0.8 |
 
 ## Moves
 
@@ -66,3 +67,9 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `balloon_prick` | 22 | One straight jab with the right hand by tick 2.5, held until 11, the other arm far behind. Aim 1 |
 | `dead_air` | 26 | Both hands reach out and close around the target from afar by tick 3.5, held until 15. Aim 0.9 |
 | `dead_air_plant` | 28 | Both arms high, by tick 5 they press the air down in a low stance, held until 16. Aim 0 |
+| `pinball` | 22 | Starts high beside the head. The right arm throws the ball overhand by tick 3, held until 10. Aim 0.9 |
+| `cloud_steps` | 26 | 0-3 gathers the air low, by tick 8 both arms are out like wings, held until 16. Aim 0 |
+| `cloud_step` | 13 | Only body and arms: both arms beat down like wings by tick 3, once for each jump. Aim 0 |
+| `vacuum` | 40 | 0-2.2 arms wide, the clap lands at tick 4 as the air vanishes. The hands stay shut and are drawn in until 21, by 23.4 they fly apart as the air slams back at 22, held until 29. Aim 0.6 |
+| `tornado` | 36 | 0-3 winds up low, by tick 10 the right hand whirls high above the head. While the key makes it grow, the clip waits at 13. By 16.5 the hand sends it off. Ends in `steer_stance`. Aim 0.2 |
+| `cloud_dragon` | 40 | 0-3.5 gathers low, by tick 9.5 both arms are up as the dragon rises. While the key makes it grow, the clip waits at 14. By 18 both hands are thrust ahead like jaws, held until 27. Ends in `steer_stance`. Aim 0.3 |

@@ -99,6 +99,12 @@ public final class BendingAnimations {
 			case BALLOON_PRICK -> "balloon_prick";
 			case DEAD_AIR -> "dead_air";
 			case DEAD_AIR_PLANT -> "dead_air_plant";
+			case PINBALL -> "pinball";
+			case CLOUD_STEPS -> "cloud_steps";
+			case CLOUD_STEP -> "cloud_step";
+			case VACUUM -> "vacuum";
+			case TORNADO -> "tornado";
+			case CLOUD_DRAGON -> "cloud_dragon";
 		};
 		if (clip != null) {
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL,
@@ -112,6 +118,8 @@ public final class BendingAnimations {
 			case TIDAL_WALL -> age -> age == 16 && TidalWallEffect.isGrowing(player);
 			// Low while the whale grows, and with the arms up until it is about to land.
 			case WHALE -> age -> age == 12 && WhaleEffect.isGrowing(player) || age == 38 && WhaleEffect.ticksToLanding(player) > 10;
+			case TORNADO -> age -> age == 13 && TornadoEffect.isGrowing(player);
+			case CLOUD_DRAGON -> age -> age == 14 && CloudDragonEffect.isGrowing(player);
 			default -> age -> false;
 		};
 	}
@@ -138,11 +146,16 @@ public final class BendingAnimations {
 		for (Player player : client.level.players()) {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
 					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
-					|| StormEyeEffect.isAround(player)) {
+					|| StormEyeEffect.isAround(player) || isSteering(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
 		BENDERS.values().removeIf(bender -> !bender.tick());
+	}
+
+	/** Whether a player leads a tornado or a dragon with the look. */
+	private static boolean isSteering(Player player) {
+		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
 	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly in a stream or sit on a ball of air. 0 for someone who walks. */
@@ -406,7 +419,8 @@ public final class BendingAnimations {
 		private static final int STREAMING = 6;
 		private static final int BALLING = 7;
 		private static final int WHIRLING = 8;
-		private static final int STANCES = 9;
+		private static final int STEERING = 9;
+		private static final int STANCES = 10;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -446,6 +460,7 @@ public final class BendingAnimations {
 			fade(KITING, KiteEffect.isFlying(player), STANCE_FADE);
 			fade(STREAMING, SlipstreamEffect.isRiding(player), STANCE_FADE);
 			fade(WHIRLING, StormEyeEffect.isAround(player), STANCE_FADE);
+			fade(STEERING, isSteering(player), STANCE_FADE);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
@@ -465,7 +480,7 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				sample.add(which == WHIRLING && stance[BALLING] > 0.0f ? pose.onlyArms() : pose, share);
+				sample.add((which == WHIRLING || which == STEERING) && stance[BALLING] > 0.0f ? pose.onlyArms() : pose, share);
 			}
 		}
 
@@ -474,6 +489,7 @@ public final class BendingAnimations {
 			PlayerPose sample = new PlayerPose();
 			addStance(sample, SURFING, "surf_stance", ticks, partialTick);
 			addStance(sample, BALLING, "whirlball_stance", ticks, partialTick);
+			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
 			addStance(sample, WHIRLING, "storm_eye_stance", ticks, partialTick);
 			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);
 			addStance(sample, TENTACLES, "tentacles_stance", ticks, partialTick);

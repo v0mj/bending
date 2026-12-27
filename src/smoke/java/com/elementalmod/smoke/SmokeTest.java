@@ -15,12 +15,17 @@ import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.bending.Silence;
 import com.elementalmod.client.hud.SkillTreeScreen;
 import com.elementalmod.entity.BalloonEntity;
+import com.elementalmod.entity.CloudDragonEntity;
+import com.elementalmod.entity.CloudEntity;
+import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
+import com.elementalmod.entity.TornadoEntity;
+import com.elementalmod.entity.VacuumEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
@@ -43,6 +48,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,6 +64,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -93,7 +100,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 4600;
+	private static final int TIMEOUT_TICKS = 5400;
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
@@ -104,6 +111,8 @@ public class SmokeTest implements ClientModInitializer {
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
 	private static final int NEW_WATER_TICK = 2870;
+	/** The five moves that fill the slots of wind. */
+	private static final int NEW_WIND_TICK = 3440;
 	private static final double FLOOR_Y = -60.0;
 	/** Ground level around the lake, and the z of its near shore. */
 	private static final int LAKE_Y = -49;
@@ -120,6 +129,7 @@ public class SmokeTest implements ClientModInitializer {
 	private Villager victim;
 	private Cow dummy;
 	private Mob hunter;
+	private final List<Husk> husks = new CopyOnWriteArrayList<>();
 
 	@Override
 	public void onInitializeClient() {
@@ -726,6 +736,7 @@ public class SmokeTest implements ClientModInitializer {
 		testHops(start + 950);
 		testWhirlball(start + 1254);
 		testNewWater(NEW_WATER_TICK);
+		testNewWind(NEW_WIND_TICK);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -1650,7 +1661,256 @@ public class SmokeTest implements ClientModInitializer {
 				check(hunter.getHealth() < 40.0f, "a full whale should reach 32 blocks and deal more, health is " + hunter.getHealth());
 				check(player().serverLevel().getEntitiesOfClass(WhaleEntity.class, player().getBoundingBox().inflate(90)).isEmpty(), "the full whale should be gone");
 			});
-			finish();
+		});
+	}
+
+	/** Pinball, Cloud Steps, Vacuum, Tornado and Cloud Dragon. */
+	private void testNewWind(int start) {
+		testPinball(start);
+		testCloudSteps(start + 110);
+		testVacuum(start + 220);
+		testTornado(start + 280);
+		testCloudDragon(start + 500);
+		// The bodies in all five movements side by side.
+		at(start + 716, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 20.5, 0.0f, 0.0f));
+		});
+		at(start + 726, () -> watchFrom(new Vec3(0.5, LAKE_Y + 1.6, LAKE_Z - 14.0), 0.0f, 6.0f));
+		showMotions(start + 728, "yf", BendingMotion.PINBALL, BendingMotion.CLOUD_STEPS, BendingMotion.VACUUM, BendingMotion.TORNADO, BendingMotion.CLOUD_DRAGON);
+		at(start + 766, this::finish);
+	}
+
+	/** The player with all moves ready, and husks that stand still at these places. */
+	private void placeHusks(double... places) {
+		ServerLevel level = player().serverLevel();
+		husks.forEach(Entity::discard);
+		husks.clear();
+		if (hunter != null) {
+			hunter.discard();
+		}
+		for (int i = 0; i < places.length; i += 2) {
+			Husk husk = EntityType.HUSK.create(level);
+			husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0);
+			husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+			husk.setHealth(60.0f);
+			husk.moveTo(places[i], FLOOR_Y, places[i + 1], 180.0f, 0.0f);
+			level.addFreshEntity(husk);
+			husks.add(husk);
+		}
+		BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+		player().setHealth(player().getMaxHealth());
+		player().getFoodData().setFoodLevel(20);
+		player().teleportTo(level, 90.5, FLOOR_Y, 40.0, 0.0f, 0.0f);
+	}
+
+	private void fill(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+		BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1).forEach(pos -> player().serverLevel().setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS));
+	}
+
+	/** On both sides, because the client says nothing about the view while the camera is somewhere else. */
+	private void look(float yaw, float pitch) {
+		client.player.setYRot(yaw);
+		client.player.setXRot(pitch);
+		onServer(() -> {
+			player().setYRot(yaw);
+			player().setYHeadRot(yaw);
+			player().setXRot(pitch);
+		});
+	}
+
+	private void shots(int from, String name, int first, int last, int step) {
+		for (int tick = first; tick <= last; tick += step) {
+			String shot = "%s_%02d".formatted(name, tick);
+			at(from + tick, () -> screenshot(shot));
+		}
+	}
+
+	private static InputConstants.Key numberKey(int number) {
+		return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_0 + number);
+	}
+
+	/** In a yard with walls on three sides. Both husks stand beside the way, so only a bounce can hit them. */
+	private void testPinball(int start) {
+		int floor = (int) FLOOR_Y;
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			if (BendingMode.element() != Element.WIND) {
+				key(GLFW.GLFW_KEY_V);
+			}
+			BuiltInRegistries.SOUND_EVENT.keySet().stream().filter(id -> id.getNamespace().equals(ElementalMod.MOD_ID))
+					.forEach(id -> check(client.getSoundManager().getSoundEvent(id) != null, "there should be a sound for " + id));
+			onServer(() -> {
+				placeHusks(87.0, 46.0, 94.6, 47.5);
+				player().serverLevel().setDayTime(6000);
+				fill(84, floor, 38, 84, floor + 3, 52, Blocks.STONE_BRICKS);
+				fill(97, floor, 38, 97, floor + 3, 52, Blocks.STONE_BRICKS);
+				fill(84, floor, 52, 97, floor + 3, 52, Blocks.STONE_BRICKS);
+			});
+			watchFrom(new Vec3(90.5, FLOOR_Y + 9.0, 36.5), 0.0f, 48.0f);
+		});
+		at(start + 4, () -> look(-14.0f, 3.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "ya_pinball", 1, 31, 2);
+		at(start + 46, () -> {
+			onServer(() -> {
+				for (Husk husk : husks) {
+					ElementalMod.LOGGER.info("(smoke) after the pinball a husk has {} health", husk.getHealth());
+				}
+				check(husks.stream().anyMatch(husk -> husk.getHealth() < 57.5f), "a pinball that bounced should hit a husk harder");
+				player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y, 40.0, 14.0f, 4.0f);
+			});
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 50, () -> hold(numberKey(5), true));
+		at(start + 62, () -> screenshot("ya_held_half"));
+		at(start + 76, () -> screenshot("ya_held_full"));
+		at(start + 78, () -> hold(numberKey(5), false));
+		shots(start + 78, "ya_held", 2, 22, 2);
+		at(start + 108, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the held pinball a husk has {} health", husk.getHealth()));
+			fill(84, floor, 38, 97, floor + 3, 52, Blocks.AIR);
+			placeHusks();
+		}));
+	}
+
+	/** Three steps up, and the last cloud has to carry the player. */
+	private void testCloudSteps(int start) {
+		at(start, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 4, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 4, "yb_steps_start", 3, 9, 3);
+		for (int jump = 0; jump < 4; jump++) {
+			at(start + 20 + 10 * jump, () -> hold(client.options.keyJump, true));
+			at(start + 22 + 10 * jump, () -> hold(client.options.keyJump, false));
+		}
+		shots(start + 20, "yb_steps", 5, 45, 4);
+		at(start + 72, () -> {
+			check(client.player.onGround() && client.player.getY() > FLOOR_Y + 3.0, "a cloud should carry the player, they are at " + client.player.position());
+			onServer(() -> {
+				int clouds = player().serverLevel().getEntitiesOfClass(CloudEntity.class, player().getBoundingBox().inflate(12)).size();
+				check(clouds == 3, "three jumps in mid-air should make three clouds, there are " + clouds);
+				check(player().onGround(), "the server should see the player stand on the cloud");
+			});
+			screenshot("yb_steps_stand");
+			view(CameraType.FIRST_PERSON);
+			client.player.setXRot(55.0f);
+		});
+		at(start + 75, () -> screenshot("yb_steps_own_eyes"));
+		at(start + 78, () -> key(GLFW.GLFW_KEY_6));
+		at(start + 84, () -> onServer(() -> check(CloudStepsEntity.of(player()) == null, "the same key should end the steps")));
+	}
+
+	private void testVacuum(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(87.0, 46.5, 94.0, 48.0, 90.5, 49.5));
+			watchFrom(new Vec3(100.5, FLOOR_Y + 4.5, 42.0), 56.0f, 17.0f);
+		});
+		at(start + 4, () -> look(0.0f, 10.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 9, "yc_vacuum", 1, 35, 2);
+		at(start + 29, () -> onServer(() -> {
+			Vec3 middle = player().serverLevel().getEntitiesOfClass(VacuumEntity.class, player().getBoundingBox().inflate(30)).getFirst().position();
+			husks.forEach(husk -> check(husk.getBoundingBox().getCenter().distanceTo(middle) < 2.6, "the vacuum should pull a husk in, it is "
+					+ husk.getBoundingBox().getCenter().distanceTo(middle) + " away"));
+		}));
+		at(start + 50, () -> onServer(() -> husks.forEach(husk -> {
+			check(husk.getHealth() < 54.0f, "the air should hurt when it slams back, health is " + husk.getHealth());
+			check(husk.distanceToSqr(90.5, FLOOR_Y, 49.5) > 9.0, "the air should throw a husk out, it is at " + husk.position());
+		})));
+	}
+
+	/** Grown to full size, then through water, then through fire. */
+	private void testTornado(int start) {
+		int floor = (int) FLOOR_Y;
+		boolean[] seen = new boolean[4];
+		at(start, () -> {
+			onServer(() -> {
+				placeHusks(90.5, 53.0, 101.0, 53.0);
+				fill(88, floor - 1, 46, 92, floor - 1, 49, Blocks.WATER);
+				fill(99, floor - 1, 48, 103, floor - 1, 51, Blocks.MAGMA_BLOCK);
+			});
+			watchFrom(new Vec3(109.0, FLOOR_Y + 5.5, 34.0), 48.0f, 4.0f);
+		});
+		at(start + 4, () -> look(0.0f, 6.5f));
+		at(start + 8, () -> hold(numberKey(8), true));
+		shots(start + 8, "yd_tornado_grow", 4, 40, 6);
+		at(start + 55, () -> {
+			onServer(() -> check(TornadoEntity.of(player()) != null && TornadoEntity.of(player()).size(1.0f) == 1.0f, "a held tornado should be fully grown"));
+			hold(numberKey(8), false);
+		});
+		shots(start + 56, "yd_tornado", 3, 135, 6);
+		at(start + 100, () -> look(-42.0f, 5.3f));
+		for (int tick = 59; tick < 195; tick += 4) {
+			at(start + tick + 3, () -> onServer(() -> {
+				TornadoEntity tornado = TornadoEntity.of(player());
+				if (tornado != null) {
+					seen[0] |= tornado.load() == TornadoEntity.Load.WATER;
+					seen[1] |= tornado.load() == TornadoEntity.Load.FIRE;
+				}
+				seen[2] |= Soaked.isWet(husks.get(0));
+				seen[3] |= husks.stream().anyMatch(Entity::isOnFire);
+			}));
+		}
+		at(start + 200, () -> key(GLFW.GLFW_KEY_8));
+		at(start + 206, () -> onServer(() -> {
+			check(seen[0], "the tornado should take up water");
+			check(seen[1], "the tornado should catch fire");
+			check(seen[2], "a tornado with water should soak whoever it carries");
+			check(seen[3], "a tornado with fire should burn whoever it carries");
+			check(husks.get(0).getHealth() < 56.0f, "the tornado should hurt, health is " + husks.get(0).getHealth());
+			check(TornadoEntity.of(player()) == null, "the same key should end the tornado");
+			fill(88, floor - 1, 46, 103, floor - 1, 51, Blocks.GRASS_BLOCK);
+		}));
+	}
+
+	/** Grown to full size it rams a husk, and then the player rides it. */
+	private void testCloudDragon(int start) {
+		at(start, () -> {
+			onServer(() -> placeHusks(90.5, 62.0));
+			watchFrom(new Vec3(103.0, FLOOR_Y + 4.0, 40.0), 90.0f, 3.0f);
+		});
+		at(start + 4, () -> look(0.0f, 1.5f));
+		at(start + 8, () -> hold(numberKey(9), true));
+		shots(start + 8, "ye_dragon_grow", 4, 40, 6);
+		at(start + 55, () -> {
+			onServer(() -> check(CloudDragonEntity.of(player()) != null && CloudDragonEntity.of(player()).size(1.0f) == 1.0f, "a held dragon should be fully grown"));
+			hold(numberKey(9), false);
+			watchFrom(new Vec3(107.0, FLOOR_Y + 5.0, 52.0), 90.0f, 4.0f);
+		});
+		shots(start + 56, "ye_dragon", 3, 39, 3);
+		at(start + 98, () -> {
+			onServer(() -> check(husks.getFirst().getHealth() < 50.0f, "the dragon should ram the husk, health is " + husks.getFirst().getHealth()));
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			client.player.setXRot(-14.0f);
+		});
+		at(start + 101, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 107, () -> check(client.player.getVehicle() instanceof CloudDragonEntity, "the same key should put the player on the dragon"));
+		shots(start + 107, "ye_ride", 1, 13, 3);
+		at(start + 122, () -> {
+			check(client.player.getY() > FLOOR_Y + 2.0, "the dragon should carry the player up, they are at " + client.player.position());
+			client.player.setYRot(50.0f);
+		});
+		shots(start + 122, "ye_ride_turn", 4, 16, 4);
+		at(start + 140, () -> {
+			view(CameraType.FIRST_PERSON);
+			client.player.setXRot(6.0f);
+		});
+		at(start + 144, () -> screenshot("ye_ride_own_eyes"));
+		at(start + 146, () -> {
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 149, () -> screenshot("ye_ride_front"));
+		at(start + 151, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 154, () -> screenshot("ye_ride_end"));
+		at(start + 210, () -> {
+			check(client.player.getVehicle() == null, "the same key should end the ride");
+			onServer(() -> {
+				check(player().onGround(), "the player should have landed, they are at " + player().position());
+				check(player().getHealth() == player().getMaxHealth(), "the fall from the dragon must not hurt, health is " + player().getHealth());
+			});
 		});
 	}
 
@@ -1927,7 +2187,9 @@ public class SmokeTest implements ClientModInitializer {
 	}
 
 	private void at(int tick, Runnable step) {
-		script.put(tick, step);
+		if (script.put(tick, step) != null) {
+			failures.add("two steps of the test share tick " + tick + ", the first one is lost");
+		}
 	}
 
 	private void tick(Minecraft minecraft) {
