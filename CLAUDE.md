@@ -23,10 +23,11 @@ Bending mod with water and wind. Mod id `elementalmod`, package `com.elementalmo
 
 `tentacles` is a mode of its own on `G` (also in its slot): four tentacles out of the back. While they are out, left click grabs whoever the player looks at (up to four), they are carried where the player looks, and right click throws them all. `TentaclesEntity` moves the targets, `TentaclesPayload` carries the clicks.
 
-The last three slots, 7 to 9, are `mirror`, `freeze` and `whale`. With them all nine slots of water are full, so a new move of water needs another way in (levels, a second page).
+The last three slots, 7 to 9, are `mirror`, `tidal_wall` and `whale`. With them all nine slots of water are full, so a new move of water needs another way in (levels, a second page).
 
 - `mirror`: the player dashes the way they were going, or backward from a stand, and their reflection stays behind for 8 seconds. It is a `LivingEntity` (`MirrorEntity`), because mobs can only go for those. Every mob that is after the player and closer to the reflection takes it for them. The first blow bursts it: 4 damage, 2.5 against players, and everybody close is soaked. The owner's own moves pass through it.
-- `freeze`: a ring of frost runs 10 blocks outward (`FrostEntity`) and freezes open water, enemies who are wet, and water that others bend. `Soaked` remembers for 8 seconds who was hit by bent water; whoever is in water, rain or a Water Prison is wet too. A frozen target (`FrozenEntity`) stands still for 5 seconds, 2 for players, and the next blow shatters the ice for 14 damage, 7 against players. The lake turns to frosted ice and always melts again after 12 seconds. Ice is solid, so it is drawn with the game's own ice blocks (`FrozenRenderer`).
+- `tidal_wall`: the shield of water, also on the right mouse button while water is the element. A wave 7 blocks wide rises 3.2 blocks ahead, stays for 8 seconds, swallows what others shoot (`Projectile`s, like Storm Eye) and pushes enemies out without hurting them. The owner's own shots pass. The same key sends it rolling 15 blocks over the ground: 7 damage, 4 against players, and it carries everyone along until it runs out or hits something higher than a block. Server and clients each move it (`TidalWallEntity`). It is see-through for the owner's own eyes.
+- `freeze` (out): the user wants ice as a **sub ability** of water, not as one of its moves. How it is reached is still open. The code, sounds, clip and icon are all there, only its line in `Abilities` is gone. A ring of frost runs 10 blocks outward (`FrostEntity`) and freezes open water, enemies who are wet, and water that others bend. `Soaked` remembers for 8 seconds who was hit by bent water; whoever is in water, rain or a Water Prison is wet too. A frozen target (`FrozenEntity`) stands still for 5 seconds, 2 for players, and the next blow shatters the ice for 14 damage, 7 against players. The lake turns to frosted ice and always melts again after 12 seconds. Ice is solid, so it is drawn with the game's own ice blocks (`FrozenRenderer`).
 - `whale`: costs 90 and waits 45 seconds. It breaks out behind the player at tick 14, leaps over them and lands where they look at tick 48, for 16 damage in the middle and half of it at the edge, 9 against players. The same key again puts the player on its back. Its way is a curve that only depends on the time, so server and clients each work it out (`WhaleEntity.spine`), and the body follows the head along it.
 
 ## Wind as built
@@ -83,7 +84,7 @@ The user wants the visuals to be amazing. Look at real in-game screenshots and f
 ## Bending mode as built
 
 - `R` toggles it (`BendingMode`). Number keys cast that slot's move and select it, left click casts the selected move, the wheel selects.
-- Right click is for defensive moves: with wind it raises and flings `storm_eye`. With the tentacles out it throws; otherwise water does not use it yet.
+- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`. With the tentacles out it throws.
 - The held item is hidden on your own screen, in first and third person. Other players still see it, because the server does not know about the mode yet.
 - `BendingHud` replaces the hotbar. Slots follow the registration order in `Abilities` until leveling decides what is unlocked.
 

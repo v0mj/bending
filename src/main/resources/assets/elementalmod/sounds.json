@@ -63,6 +63,14 @@
     "subtitle": "subtitles.elementalmod.freeze_shatter",
     "sounds": [{ "name": "minecraft:block.glass.break", "type": "event" }]
   },
+  "tidal_wall_rise": {
+    "subtitle": "subtitles.elementalmod.tidal_wall_rise",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_2", "type": "event" }]
+  },
+  "tidal_wall_roll": {
+    "subtitle": "subtitles.elementalmod.tidal_wall_roll",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_3", "type": "event" }]
+  },
   "whale_gather": {
     "subtitle": "subtitles.elementalmod.whale_gather",
     "sounds": [{ "name": "minecraft:ambient/underwater/additions/earth_crack", "attenuation_distance": 48 }]

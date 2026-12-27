@@ -197,7 +197,8 @@ public class WhaleEntity extends Entity {
 			player.setDeltaMovement(way.x, 0.35, way.z);
 			player.hurtMarked = true;
 			player.resetFallDistance();
-			player.currentImpulseImpactPos = player.position();
+			// The game only counts what somebody falls below this place, so it has to be below the landing.
+			player.currentImpulseImpactPos = new Vec3(player.getX(), Math.min(start().y, end().y) - 1.0, player.getZ());
 			player.setIgnoreFallDamageFromCurrentImpulse(true);
 		}
 	}

@@ -13,6 +13,7 @@ import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.SlipstreamEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
+import com.elementalmod.entity.TidalWallEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
@@ -109,6 +110,7 @@ public final class ModEntities {
 					.build());
 	public static final EntityType<FrostEntity> FROST = registerWater("frost", FrostEntity::new);
 	public static final EntityType<FrozenEntity> FROZEN = registerWater("frozen", FrozenEntity::new);
+	public static final EntityType<TidalWallEntity> TIDAL_WALL = registerWater("tidal_wall", TidalWallEntity::new);
 	public static final EntityType<WhaleEntity> WHALE = registerWater("whale", WhaleEntity::new);
 
 	public static final EntityType<HomewindEntity> HOMEWIND = registerWind("homewind", HomewindEntity::new);

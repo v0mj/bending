@@ -24,6 +24,8 @@ public final class ModSounds {
 	public static final SoundEvent FREEZE_START = register("freeze_start");
 	public static final SoundEvent FREEZE_CATCH = register("freeze_catch");
 	public static final SoundEvent FREEZE_SHATTER = register("freeze_shatter");
+	public static final SoundEvent TIDAL_WALL_RISE = register("tidal_wall_rise");
+	public static final SoundEvent TIDAL_WALL_ROLL = register("tidal_wall_roll");
 	public static final SoundEvent WHALE_GATHER = register("whale_gather");
 	public static final SoundEvent WHALE_RISE = register("whale_rise");
 	public static final SoundEvent WHALE_SONG = register("whale_song");

@@ -19,6 +19,7 @@ import com.elementalmod.client.bending.Silence;
 import com.elementalmod.client.bending.SlipstreamEffect;
 import com.elementalmod.client.bending.StormEyeEffect;
 import com.elementalmod.client.bending.TentaclesEffect;
+import com.elementalmod.client.bending.TidalWallEffect;
 import com.elementalmod.client.bending.UndertowEffect;
 import com.elementalmod.client.bending.WaterPrisonEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
@@ -37,6 +38,7 @@ import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
+import com.elementalmod.entity.TidalWallEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterPrisonEntity;
 import com.elementalmod.entity.WaterShotEntity;
@@ -93,6 +95,7 @@ public class ElementalModClient implements ClientModInitializer {
 		// Their effect classes draw these.
 		EntityRendererRegistry.register(ModEntities.MIRROR, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FROST, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TIDAL_WALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WHALE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.TENTACLES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.OCTOPUS, NoopRenderer::new);
@@ -155,6 +158,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(TentaclesEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(MirrorEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(FrostEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(TidalWallEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WhaleEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(HomewindEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(KiteEffect::tick);
@@ -186,6 +190,8 @@ public class ElementalModClient implements ClientModInitializer {
 				TentaclesEffect.onRemoved(tentacles);
 			} else if (entity instanceof MirrorEntity mirror) {
 				MirrorEffect.onRemoved(mirror);
+			} else if (entity instanceof TidalWallEntity wall) {
+				TidalWallEffect.onRemoved(wall);
 			} else if (entity instanceof HomewindEntity wheel) {
 				HomewindEffect.onRemoved(wheel);
 			} else if (entity instanceof KiteEntity kite) {
@@ -207,6 +213,7 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(TentaclesEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(MirrorEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FrostEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(TidalWallEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhaleEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(RechargeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterDrops::render);

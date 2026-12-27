@@ -84,6 +84,9 @@ public final class BendingAnimations {
 			case MIRROR -> "mirror";
 			case FREEZE -> "freeze";
 			case WHALE -> "whale";
+			case TIDAL_WALL -> "tidal_wall";
+			// The same push with both palms.
+			case TIDAL_WALL_ROLL -> "big_shot";
 			case HOMEWIND -> "homewind";
 			case KITE -> "kite";
 			case KITE_YANK -> "kite_yank";
