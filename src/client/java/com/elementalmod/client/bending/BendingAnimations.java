@@ -1,6 +1,7 @@
 package com.elementalmod.client.bending;
 
 import com.elementalmod.bending.BendingMotion;
+import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.render.BendableLimb;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -113,6 +114,13 @@ public final class BendingAnimations {
 			case FIRE_WALL_BURST -> "fire_wall_burst";
 			case FIRE_JETS -> "fire_jets";
 			case LITTLE_SUN -> "little_sun";
+			case BOULDER -> "boulder";
+			case STONE_JAWS -> "stone_jaws";
+			case BULWARK -> "bulwark";
+			case BULWARK_KICK -> "bulwark_kick";
+			case MOLE_DIVE -> "mole_dive";
+			case MOLE_BURST -> "mole_burst";
+			case TITAN_HAND -> "titan_hand";
 		};
 		if (clip != null) {
 			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
@@ -130,6 +138,8 @@ public final class BendingAnimations {
 			case TORNADO -> age -> age == 13 && TornadoEffect.isGrowing(player);
 			case CLOUD_DRAGON -> age -> age == 14 && CloudDragonEffect.isGrowing(player);
 			case LITTLE_SUN -> age -> age == 12 && LittleSunEffect.isGrowing(player);
+			case BOULDER -> age -> age == 5 && BoulderEffect.isGrowing(player);
+			case TITAN_HAND -> age -> age == 13 && TitanHandEffect.isGrowing(player);
 			default -> age -> false;
 		};
 	}
@@ -169,10 +179,10 @@ public final class BendingAnimations {
 		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly or sit on a ball of air. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly, dive into it or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
 		if (WaterSurfEffect.isSurfing(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
-				|| FireJetsEffect.isFlying(player)) {
+				|| FireJetsEffect.isFlying(player) || player.getVehicle() instanceof MoleEntity) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -272,6 +282,10 @@ public final class BendingAnimations {
 
 	/** Draws both arms in first person. Returns false when the game should draw its own arm, which is at rest. */
 	public static boolean renderFirstPerson(LocalPlayer player, PoseStack pose, MultiBufferSource.BufferSource buffers, int light, float partialTick) {
+		if (MoleEntity.isUnder(player)) {
+			// The hands are busy digging, below the ground.
+			return true;
+		}
 		PlayerPose sample = BendingMode.isActive() && !player.isInvisible() ? sample(player, partialTick) : null;
 		if (sample == null) {
 			return false;

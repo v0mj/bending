@@ -1,5 +1,6 @@
 package com.elementalmod.client.bending;
 
+import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.RideEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -93,7 +94,8 @@ public final class RideMomentum {
 		if (!PLACES.isEmpty() && !PLACES.getFirst().closerThan(player.position(), TELEPORT_DISTANCE)) {
 			PLACES.clear();
 		}
-		PLACES.addFirst(player.position());
+		// A mole gets out above the place where its feet are.
+		PLACES.addFirst(player.getVehicle() instanceof MoleEntity mole ? mole.position() : player.position());
 		if (PLACES.size() > REMEMBERED_TICKS) {
 			PLACES.removeLast();
 		}

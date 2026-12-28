@@ -274,6 +274,7 @@ public class WhaleEntity extends Entity {
 		super.removePassenger(passenger);
 		if (passenger instanceof ServerPlayer player) {
 			Vec3 way = end().subtract(start()).multiply(1.0, 0.0, 1.0).normalize().scale(0.5);
+			RideEntity.releaseKeys(player);
 			player.setDeltaMovement(way.x, 0.35, way.z);
 			player.hurtMarked = true;
 			player.resetFallDistance();

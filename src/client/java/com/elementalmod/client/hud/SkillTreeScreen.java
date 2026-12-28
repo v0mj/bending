@@ -195,7 +195,7 @@ public final class SkillTreeScreen extends Screen {
 
 		BendingHud.centered(graphics, look.sprite((open ? "node_open" : "node") + big), size);
 		if (full > 0.0f) {
-			look.drawFilling(graphics, look.sprite("node_full" + big), size, full);
+			look.drawFilling(graphics, look.fillingSprite(skill, big), size, full);
 		}
 		if (affordable) {
 			float pulse = 0.5f + 0.5f * Mth.sin(look.time * 4.0f);

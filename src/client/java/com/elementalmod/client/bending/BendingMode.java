@@ -154,6 +154,7 @@ public final class BendingMode {
 					case WATER -> Abilities.TIDAL_WALL;
 					case WIND -> Abilities.STORM_EYE;
 					case FIRE -> Abilities.FIRE_WALL;
+					case EARTH -> Abilities.BULWARK;
 				};
 				press(client, Abilities.of(element).indexOf(shield), client.options.keyUse);
 			}

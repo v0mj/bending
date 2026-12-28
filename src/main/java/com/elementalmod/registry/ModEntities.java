@@ -3,13 +3,14 @@ package com.elementalmod.registry;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.BalloonEntity;
 import com.elementalmod.entity.BentEntity;
+import com.elementalmod.entity.BoulderEntity;
+import com.elementalmod.entity.BulwarkEntity;
 import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.CloudEntity;
 import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.DragonBreathEntity;
 import com.elementalmod.entity.FireJetsEntity;
-import com.elementalmod.entity.FireShotEntity;
 import com.elementalmod.entity.FireWallEntity;
 import com.elementalmod.entity.FlameFistEntity;
 import com.elementalmod.entity.FrostEntity;
@@ -18,13 +19,16 @@ import com.elementalmod.entity.HomewindEntity;
 import com.elementalmod.entity.KiteEntity;
 import com.elementalmod.entity.LittleSunEntity;
 import com.elementalmod.entity.MirrorEntity;
+import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.PinballEntity;
 import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.SlipstreamEntity;
+import com.elementalmod.entity.StoneJawsEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
+import com.elementalmod.entity.TitanHandEntity;
 import com.elementalmod.entity.TornadoEntity;
 import com.elementalmod.entity.VacuumEntity;
 import com.elementalmod.entity.VineGrabEntity;
@@ -40,6 +44,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.projectile.Projectile;
 
 public final class ModEntities {
 	public static final EntityType<WaterShotEntity> WATER_SHOT = Registry.register(
@@ -147,6 +152,13 @@ public final class ModEntities {
 	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("fire_jets"), ride(FireJetsEntity::new));
 
+	public static final EntityType<BoulderEntity> BOULDER = registerShot("boulder", BoulderEntity::new);
+	public static final EntityType<StoneJawsEntity> STONE_JAWS = registerBent("stone_jaws", StoneJawsEntity::new);
+	public static final EntityType<BulwarkEntity> BULWARK = registerBent("bulwark", BulwarkEntity::new);
+	public static final EntityType<TitanHandEntity> TITAN_HAND = registerBent("titan_hand", TitanHandEntity::new);
+	public static final EntityType<MoleEntity> MOLE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("mole"), ride(MoleEntity::new));
+
 	private ModEntities() {
 	}
 
@@ -176,7 +188,7 @@ public final class ModEntities {
 	}
 
 	/** Things that fly by themselves. */
-	private static <T extends FireShotEntity> EntityType<T> registerShot(String name, EntityType.EntityFactory<T> factory) {
+	private static <T extends Projectile> EntityType<T> registerShot(String name, EntityType.EntityFactory<T> factory) {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id(name),
 				EntityType.Builder.of(factory, MobCategory.MISC)
 						.sized(0.5f, 0.5f)

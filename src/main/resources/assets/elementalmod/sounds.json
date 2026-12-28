@@ -358,5 +358,93 @@
   "skill_learn_fire": {
     "subtitle": "subtitles.elementalmod.skill_learn_fire",
     "sounds": [{ "name": "minecraft:item.flintandsteel.use", "type": "event", "volume": 1, "pitch": 0.8 }]
+  },
+  "earth_grow": {
+    "subtitle": "subtitles.elementalmod.earth_grow",
+    "sounds": [{ "name": "minecraft:block.rooted_dirt.break", "type": "event", "volume": 0.9, "pitch": 0.6 }]
+  },
+  "earth_grown": {
+    "subtitle": "subtitles.elementalmod.earth_grown",
+    "sounds": [{ "name": "minecraft:block.deepslate_bricks.break", "type": "event", "volume": 1.2, "pitch": 0.5 }]
+  },
+  "boulder_rise": {
+    "subtitle": "subtitles.elementalmod.boulder_rise",
+    "sounds": [{ "name": "minecraft:block.gravel.break", "type": "event", "volume": 1, "pitch": 0.7 }]
+  },
+  "boulder_punch": {
+    "subtitle": "subtitles.elementalmod.boulder_punch",
+    "sounds": [{ "name": "minecraft:item.mace.smash_air", "type": "event", "volume": 0.7, "pitch": 1 }]
+  },
+  "boulder_land": {
+    "subtitle": "subtitles.elementalmod.boulder_land",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground", "type": "event", "volume": 0.7, "pitch": 0.8 }]
+  },
+  "boulder_roll": {
+    "subtitle": "subtitles.elementalmod.boulder_roll",
+    "sounds": [{ "name": "minecraft:block.stone.step", "type": "event", "volume": 1.6, "pitch": 0.5 }]
+  },
+  "boulder_hit": {
+    "subtitle": "subtitles.elementalmod.boulder_hit",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground", "type": "event", "volume": 0.6, "pitch": 1.3 }]
+  },
+  "boulder_shatter": {
+    "subtitle": "subtitles.elementalmod.boulder_shatter",
+    "sounds": [{ "name": "minecraft:block.stone.break", "type": "event", "volume": 1.4, "pitch": 0.7 }]
+  },
+  "jaws_rise": {
+    "subtitle": "subtitles.elementalmod.jaws_rise",
+    "sounds": [{ "name": "minecraft:block.gravel.break", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "jaws_shut": {
+    "subtitle": "subtitles.elementalmod.jaws_shut",
+    "sounds": [{ "name": "minecraft:entity.evoker_fangs.attack", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "jaws_sink": {
+    "subtitle": "subtitles.elementalmod.jaws_sink",
+    "sounds": [{ "name": "minecraft:block.rooted_dirt.break", "type": "event", "volume": 1, "pitch": 0.7 }]
+  },
+  "bulwark_rise": {
+    "subtitle": "subtitles.elementalmod.bulwark_rise",
+    "sounds": [{ "name": "minecraft:block.piston.extend", "type": "event", "volume": 0.9, "pitch": 0.6 }]
+  },
+  "bulwark_block": {
+    "subtitle": "subtitles.elementalmod.bulwark_block",
+    "sounds": [{ "name": "minecraft:block.stone.hit", "type": "event", "volume": 1.4, "pitch": 0.8 }]
+  },
+  "bulwark_kick": {
+    "subtitle": "subtitles.elementalmod.bulwark_kick",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground", "type": "event", "volume": 0.9, "pitch": 0.9 }]
+  },
+  "bulwark_crumble": {
+    "subtitle": "subtitles.elementalmod.bulwark_crumble",
+    "sounds": [{ "name": "minecraft:block.deepslate.break", "type": "event", "volume": 1.2, "pitch": 0.7 }]
+  },
+  "mole_dive": {
+    "subtitle": "subtitles.elementalmod.mole_dive",
+    "sounds": [{ "name": "minecraft:block.rooted_dirt.break", "type": "event", "volume": 1.3, "pitch": 0.6 }]
+  },
+  "mole_dig": {
+    "subtitle": "subtitles.elementalmod.mole_dig",
+    "sounds": [{ "name": "minecraft:block.gravel.hit", "type": "event", "volume": 1.3, "pitch": 0.7 }]
+  },
+  "mole_burst": {
+    "subtitle": "subtitles.elementalmod.mole_burst",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground", "type": "event", "volume": 1, "pitch": 0.8 }]
+  },
+  "titan_rise": {
+    "subtitle": "subtitles.elementalmod.titan_rise",
+    "sounds": [{ "name": "minecraft:entity.warden.emerge", "type": "event", "volume": 0.7, "pitch": 1.2 }]
+  },
+  "titan_swing": {
+    "subtitle": "subtitles.elementalmod.titan_swing",
+    "sounds": [{ "name": "minecraft:item.mace.smash_air", "type": "event", "volume": 1, "pitch": 0.5 }]
+  },
+  "titan_land": {
+    "subtitle": "subtitles.elementalmod.titan_land",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground_heavy", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "skill_learn_earth": {
+    "subtitle": "subtitles.elementalmod.skill_learn_earth",
+    "sounds": [{ "name": "minecraft:block.amethyst_block.resonate", "type": "event", "volume": 1, "pitch": 0.8 }]
   }
 }

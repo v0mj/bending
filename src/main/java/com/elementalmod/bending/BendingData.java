@@ -169,6 +169,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 			case WATER -> (has(Skill.QUICK_HANDS) ? 0.15f : 0.0f) + (has(Skill.PERFECT_RHYTHM) ? 0.25f : 0.0f);
 			case WIND -> (has(Skill.FIRST_BREEZE) ? 0.1f : 0.0f) + (has(Skill.QUICK_BREATH) ? 0.2f : 0.0f);
 			case FIRE -> (has(Skill.QUICK_SPARK) ? 0.15f : 0.0f) + (has(Skill.FLASH_FIRE) ? 0.2f : 0.0f);
+			case EARTH -> (has(Skill.FIRM_STANCE) ? 0.1f : 0.0f) + (has(Skill.QUICK_STONE) ? 0.2f : 0.0f);
 		};
 		return Math.round(ability.cooldownTicks() * share);
 	}
@@ -179,6 +180,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 			case WATER -> has(Skill.SWIFT_CURRENT);
 			case WIND -> false;
 			case FIRE -> has(Skill.QUICK_SUNRISE);
+			case EARTH -> has(Skill.QUICK_DIG);
 		};
 		return Math.round(ability.chargeTicks() * (faster ? 0.65f : 1.0f));
 	}

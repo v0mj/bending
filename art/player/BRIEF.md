@@ -83,3 +83,10 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `fire_wall_burst` | 24 | Both palms push out ahead and to the sides by tick 3, held until 12. Aim 0.3 |
 | `fire_jets` | 12 | Crouched at tick 0, stretched out by tick 3 as the jets lift off. Ends in `jets_stance`. Aim 0 |
 | `little_sun` | 36 | 0-3 gathers low, by tick 9.5 both hands carry the sun above the head. While the key makes it grow, the clip waits at 12. By 15.5 both arms have thrown it down ahead, held until 24. Aim 0 |
+| `boulder` | 26 | 0-1 a stomp, both hands reach to the ground; by tick 5 the rock is up and the right fist is drawn back. While the key makes it grow, the clip waits at 5. The fist hits it at 7, held until 14. Aim 0.8 |
+| `stone_jaws` | 30 | 0-7 both arms open wide, the right one above and the left one below, like jaws. They snap shut ahead at tick 9, when the rock does, held until 18. Aim 0.7 |
+| `bulwark` | 30 | 0-2 squats low and wide with both hands at the ground, by tick 6 both arms heave the slabs up, held until 16. Aim 0 |
+| `bulwark_kick` | 24 | The knee comes up at tick 1, the right leg kicks straight ahead by tick 3, held until 10. Aim 0 |
+| `mole_dive` | 12 | Hands together overhead, by tick 3 a header into the ground, bent double at 7, when the player is gone. Aim 0 |
+| `mole_burst` | 24 | Out of the ground with the right fist straight up by tick 2.5, one knee raised, held until 14. The legs only join in on the ground. Aim 0 |
+| `titan_hand` | 44 | 0-3 the right hand reaches down, by tick 11 it is high up as the hand of rock rises. While the key makes it grow, the clip waits at 13. 14-19 draws back, slams down at 23, held until 31. Aim 0 |

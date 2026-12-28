@@ -5,6 +5,7 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.StormEyeEntity;
@@ -78,6 +79,7 @@ public final class BendingManager {
 			CHARGES.remove(handler.getPlayer().getUUID());
 			OWED.remove(handler.getPlayer().getUUID());
 			NEAR_WATER.remove(handler.getPlayer().getUUID());
+			Ground.forget(handler.getPlayer().getUUID());
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (isBentWater(source)) {
@@ -93,6 +95,7 @@ public final class BendingManager {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Soaked.reset();
 			Heat.reset();
+			Ground.reset();
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			returnTide(source);
@@ -104,6 +107,7 @@ public final class BendingManager {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Soaked.tick(server.getTickCount());
 			Heat.tick(server);
+			Ground.tick(server);
 			if (server.getTickCount() % WATER_SEARCH_INTERVAL_TICKS == 0) {
 				server.getPlayerList().getPlayers().forEach(BendingManager::lookForWater);
 			}
@@ -141,7 +145,7 @@ public final class BendingManager {
 		return bender instanceof ServerPlayer player && get(player).has(skill);
 	}
 
-	/** Whether moves of this element take nothing from the meter: wind always, water while there is some around. */
+	/** Whether moves of this element take nothing from the meter: water while there is some around, the others always. */
 	public static boolean isFree(ServerPlayer player, Element element) {
 		return !element.hasMeter() || NEAR_WATER.containsKey(player.getUUID());
 	}
@@ -206,7 +210,7 @@ public final class BendingManager {
 
 	private static boolean isBentWater(DamageSource source) {
 		Entity direct = source.getDirectEntity();
-		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentFire)
+		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentFire) && !(direct instanceof BentEarth)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
 	}
 
@@ -318,12 +322,14 @@ public final class BendingManager {
 				case WATER -> ModSounds.WATER_GROW;
 				case WIND -> ModSounds.WIND_GROW;
 				case FIRE -> ModSounds.FIRE_GROW;
+				case EARTH -> ModSounds.EARTH_GROW;
 			});
 		} else if (charge.grownTicks == charge.ticks && ability.isHeardGrowing()) {
 			play(player, switch (ability.element()) {
 				case WATER -> ModSounds.WATER_GROWN;
 				case WIND -> ModSounds.WIND_GROWN;
 				case FIRE -> ModSounds.FIRE_GROWN;
+				case EARTH -> ModSounds.EARTH_GROWN;
 			});
 		}
 		return true;

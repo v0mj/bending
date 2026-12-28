@@ -1,6 +1,7 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.BalloonEffect;
+import com.elementalmod.entity.MoleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,6 +19,14 @@ abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends Entit
 
 	@Shadow
 	protected M model;
+
+	/** Nobody sees who digs along under the ground, not even the name. */
+	@Inject(method = RENDER, at = @At("HEAD"), cancellable = true)
+	private void elementalmod$hideMole(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
+		if (MoleEntity.isUnder(entity)) {
+			info.cancel();
+		}
+	}
 
 	@Inject(method = RENDER, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
 			target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V"))

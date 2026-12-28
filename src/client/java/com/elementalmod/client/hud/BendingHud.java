@@ -4,6 +4,7 @@ import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.Element;
 import com.elementalmod.bending.BendingData;
+import com.elementalmod.bending.Ground;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingMode;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -15,6 +16,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
@@ -24,7 +27,7 @@ import java.util.List;
 /**
  * The bending mode HUD: a stream of the element with a bubble for each move, and an orb. For water the orb shows
  * how much is left, and is only there while the meter counts. For fire it shows how hot the player has become, and
- * at full heat everything turns blue. Wind has none. The HUD takes the place of the hotbar while bending mode is on.
+ * at full heat everything turns blue. For earth it shows the ground that would be used. Wind has none. The HUD takes the place of the hotbar while bending mode is on.
  * Art comes from tools/draw_bending_hud.py.
  */
 public final class BendingHud {
@@ -33,6 +36,9 @@ public final class BendingHud {
 	/** Sparks fly up instead of falling. */
 	private static final Look FIRE_LOOK = new Look("hud/fire_", 0xFFD58A, 0xFFE9A8, 0xFF8A2A, -40.0f);
 	private static final Look BLUE_LOOK = new Look("hud/blue_", 0xA9EBFF, 0xE6FCFF, 0x4AB4FF, -40.0f);
+
+	/** Crumbs that fall fast. */
+	private static final Look EARTH_LOOK = new Look("hud/earth_", 0xF2DEB4, 0xC79A62, 0x7C5A3A, 330.0f);
 
 	private static final int HOTBAR_WIDTH = 182;
 	private static final int SLOT_SPACING = 20;
@@ -105,11 +111,16 @@ public final class BendingHud {
 			case WATER -> WATER_LOOK;
 			case WIND -> WIND_LOOK;
 			case FIRE -> ElementalModClient.isBlue() ? BLUE_LOOK : FIRE_LOOK;
+			case EARTH -> EARTH_LOOK;
 		};
 	}
 
 	private static boolean isFire() {
 		return BendingMode.element() == Element.FIRE;
+	}
+
+	private static boolean isEarth() {
+		return BendingMode.element() == Element.EARTH;
 	}
 
 	/** How full the orb is, 0 to 1. */
@@ -157,7 +168,7 @@ public final class BendingHud {
 		transition = Mth.clamp(transition + direction * seconds / TRANSITION_SECONDS, 0.0f, 1.0f);
 
 		boolean hasMeter = ElementalModClient.hasMeter(BendingMode.element());
-		boolean hasOrb = hasMeter || isFire();
+		boolean hasOrb = hasMeter || isFire() || isEarth();
 		if (hasOrb != hadOrb && transition == 1.0f) {
 			slosh = Math.max(slosh, 2.0f);
 			splash(18);
@@ -334,12 +345,16 @@ public final class BendingHud {
 		pose.scale(scale, scale, 1.0f);
 
 		centered(graphics, look().orbBack, ORB_SIZE);
-		drawOrbFill(graphics);
+		if (isEarth()) {
+			drawGround(graphics);
+		} else {
+			drawOrbFill(graphics);
+		}
 		graphics.setColor(1.0f, 1.0f - 0.65f * alert, 1.0f - 0.7f * alert, 1.0f);
 		centered(graphics, look().orbGlass, ORB_SIZE);
 		graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-		if (!isFire()) {
+		if (!isFire() && !isEarth()) {
 			String amount = Integer.toString(Math.round(shownWater));
 			int color = alert > 0.0f ? 0xFFFF9A8C : 0xFFF2FCFF;
 			var font = Minecraft.getInstance().font;
@@ -347,6 +362,17 @@ public final class BendingHud {
 			RenderSystem.enableBlend();
 		}
 		pose.popPose();
+	}
+
+	/** The ground the moves would be made of right now. Nothing is there when it is out of reach. */
+	private static void drawGround(GuiGraphics graphics) {
+		BlockState ground = Ground.under(Minecraft.getInstance().player);
+		if (ground != null) {
+			graphics.renderItem(new ItemStack(ground.getBlock()), -8, -8);
+			RenderSystem.enableBlend();
+			// The game draws items far in front, and the glass has to lie over it.
+			graphics.pose().translate(0.0f, 0.0f, 180.0f);
+		}
 	}
 
 	/** Water with waves, or fire with tongues that lick up. */

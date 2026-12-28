@@ -20,7 +20,10 @@ import com.elementalmod.entity.CloudEntity;
 import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.DragonBreathEntity;
+import com.elementalmod.entity.BulwarkEntity;
 import com.elementalmod.entity.FireJetsEntity;
+import com.elementalmod.entity.StoneJawsEntity;
+import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.FireWallEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
@@ -53,6 +56,8 @@ import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -103,13 +108,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 6400;
+	private static final int TIMEOUT_TICKS = 7500;
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
 	private static final int REEL_TICK = 2000;
 	/** Starting here films the moves of wind for a video. */
-	private static final int FILM_TICK = 6000;
+	private static final int FILM_TICK = 7000;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -118,6 +123,8 @@ public class SmokeTest implements ClientModInitializer {
 	private static final int NEW_WIND_TICK = 3440;
 	/** The first five moves of fire, and its skill tree. */
 	private static final int FIRE_TICK = 4210;
+	/** The first five moves of earth, and its skill tree. */
+	private static final int EARTH_TICK = 5260;
 	private static final double FLOOR_Y = -60.0;
 	/** Ground level around the lake, and the z of its near shore. */
 	private static final int LAKE_Y = -49;
@@ -658,8 +665,8 @@ public class SmokeTest implements ClientModInitializer {
 			check(water >= 117 && water <= 122, "with two skills a tapped Water Shot should cost 8, left are " + water);
 			onServer(() -> {
 				BendingData data = new BendingData(150, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()));
-				check(data.points(Element.WATER) == 0 && data.points(Element.WIND) == 0 && data.points(Element.FIRE) == 0, "the last level should pay for a whole tree");
-				check(Skill.of(Element.WATER).size() == 16 && Skill.of(Element.WIND).size() == 16 && Skill.of(Element.FIRE).size() == 16, "all trees should have the same number of skills");
+				check(data.points(Element.WATER) == 0 && data.points(Element.WIND) == 0 && data.points(Element.FIRE) == 0 && data.points(Element.EARTH) == 0, "the last level should pay for a whole tree");
+				check(Skill.of(Element.WATER).size() == 16 && Skill.of(Element.WIND).size() == 16 && Skill.of(Element.FIRE).size() == 16 && Skill.of(Element.EARTH).size() == 16, "all trees should have the same number of skills");
 				BendingManager.set(player(), data);
 			});
 		});
@@ -743,6 +750,7 @@ public class SmokeTest implements ClientModInitializer {
 		testNewWater(NEW_WATER_TICK);
 		testNewWind(NEW_WIND_TICK);
 		testFire(FIRE_TICK);
+		testEarth(EARTH_TICK);
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -888,6 +896,8 @@ public class SmokeTest implements ClientModInitializer {
 			screenshot("t5_full");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
 			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.FIRE, "V should show the tree of fire");
+			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
+			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.EARTH, "V should show the tree of earth");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
 		});
 		at(start + 87, () -> {
@@ -1721,7 +1731,325 @@ public class SmokeTest implements ClientModInitializer {
 		testDanger(start + 4, Element.FIRE, Blocks.LAVA, "zz_lava");
 		testDanger(start + 84, Element.WATER, Blocks.WATER, "zz_deep");
 		testDanger(start + 164, Element.WIND, Blocks.STONE, "zz_stone");
-		at(start + 246, this::finish);
+	}
+
+	private void testEarth(int start) {
+		testBoulder(start);
+		testStoneJaws(start + 190);
+		testBulwark(start + 270);
+		testMole(start + 400);
+		testTitanHand(start + 520);
+		testEarthSkills(start + 680);
+		testEarthTree(start + 780);
+		at(start + 870, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 20.5, 0.0f, 0.0f));
+		});
+		at(start + 880, () -> watchFrom(new Vec3(0.5, LAKE_Y + 1.6, LAKE_Z - 14.0), 0.0f, 6.0f));
+		showMotions(start + 882, "zq", BendingMotion.BOULDER, BendingMotion.STONE_JAWS, BendingMotion.BULWARK, BendingMotion.BULWARK_KICK, BendingMotion.TITAN_HAND);
+		at(start + 920, this::finish);
+	}
+
+	/** Tapped it hits one husk. Held it rolls through three. In other places it is made of other ground. */
+	private void testBoulder(int start) {
+		at(start, () -> {
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				placeHusks(90.5, 49.0);
+				player().serverLevel().setDayTime(6000);
+			});
+		});
+		at(start + 2, () -> bend(Element.EARTH));
+		at(start + 4, () -> {
+			look(0.0f, 3.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 8, () -> {
+			check(BendingMode.element() == Element.EARTH, "V should reach earth");
+			check(!ElementalModClient.hasMeter(Element.EARTH), "earth should have no meter");
+			key(GLFW.GLFW_KEY_1);
+		});
+		shots(start + 8, "zi_tap", 1, 17, 2);
+		at(start + 30, () -> {
+			onServer(() -> check(husks.getFirst().getHealth() < 56.5f, "the boulder should hit, health is " + husks.getFirst().getHealth()));
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 32, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 32, "zi_eyes", 2, 12, 2);
+		at(start + 50, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.0, 47.0, 91.2, 51.0, 90.4, 55.0));
+		});
+		at(start + 54, () -> {
+			look(0.0f, 6.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 56, () -> hold(numberKey(1), true));
+		shots(start + 56, "zi_grow", 4, 28, 6);
+		at(start + 87, () -> hold(numberKey(1), false));
+		shots(start + 87, "zi_roll", 1, 31, 3);
+		at(start + 122, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the boulder a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 50.0f), "a grown boulder should roll through all three husks");
+		}));
+		Block[] grounds = {Blocks.SAND, Blocks.STONE, Blocks.NETHERRACK};
+		for (int i = 0; i < grounds.length; i++) {
+			Block ground = grounds[i];
+			String name = "zi_of_" + i;
+			at(start + 126 + 20 * i, () -> onServer(() -> {
+				fill(84, (int) FLOOR_Y - 1, 36, 98, (int) FLOOR_Y - 1, 60, ground);
+				placeHusks();
+			}));
+			at(start + 129 + 20 * i, () -> {
+				look(0.0f, 8.0f);
+				view(CameraType.THIRD_PERSON_BACK);
+				hold(numberKey(1), true);
+			});
+			at(start + 142 + 20 * i, () -> {
+				screenshot(name);
+				hold(numberKey(1), false);
+			});
+		}
+	}
+
+	private void testStoneJaws(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				fill(84, (int) FLOOR_Y - 1, 36, 98, (int) FLOOR_Y - 1, 60, Blocks.GRASS_BLOCK);
+				placeHusks(90.5, 47.0);
+			});
+		});
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			watchFrom(new Vec3(94.4, FLOOR_Y + 1.9, 42.6), 42.0f, 10.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 8, "zj_jaws", 1, 13, 1);
+		at(start + 36, () -> {
+			screenshot("zj_jaws_hold");
+			onServer(() -> {
+				Husk husk = husks.getFirst();
+				check(husk.getHealth() < 55.0f, "the jaws should bite, health is " + husk.getHealth());
+				check(player().serverLevel().getEntitiesOfClass(StoneJawsEntity.class, husk.getBoundingBox().inflate(2)).stream().anyMatch(jaws -> jaws.isHolding(husk)),
+						"the jaws should hold the husk");
+			});
+		});
+		at(start + 79, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(StoneJawsEntity.class, player().getBoundingBox().inflate(20)).stream()
+				.allMatch(StoneJawsEntity::isSinking), "after 3 seconds the jaws should let go")));
+	}
+
+	/** It stops arrows and bodies. The second click sends the slabs through two husks. */
+	private void testBulwark(int start) {
+		float[] health = new float[1];
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				placeHusks(89.6, 47.0, 92.4, 49.0);
+				player().serverLevel().getEntitiesOfClass(Projectile.class, player().getBoundingBox().inflate(30)).forEach(Entity::discard);
+				health[0] = player().getHealth();
+			});
+		});
+		at(start + 4, () -> {
+			look(0.0f, 14.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "zk_wall", 1, 11, 2);
+		at(start + 24, () -> onServer(() -> {
+			check(BulwarkEntity.of(player()) != null, "the right button should raise the slabs");
+			for (int angle = -12; angle <= 12; angle += 12) {
+				shoot(new Arrow(player().level(), 0.0, 0.0, 0.0, new ItemStack(Items.ARROW), null), angle, 1.8f);
+			}
+		}));
+		shots(start + 24, "zk_shots", 2, 8, 2);
+		at(start + 38, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				check(player().getHealth() >= health[0], "the slabs should stop what is shot at the player, health is " + player().getHealth());
+				check(player().serverLevel().getEntitiesOfClass(Projectile.class, player().getBoundingBox().inflate(12)).isEmpty(), "nothing should get through the slabs");
+			});
+		});
+		at(start + 42, () -> {
+			screenshot("zk_eyes");
+			view(CameraType.THIRD_PERSON_BACK);
+			watchFrom(new Vec3(99.0, FLOOR_Y + 4.0, 41.0), 65.0f, 14.0f);
+		});
+		at(start + 46, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 46, "zk_kick", 1, 21, 2);
+		at(start + 80, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the slabs a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f), "the kicked slabs should hit both husks");
+			check(BulwarkEntity.of(player()) == null, "after the kick there should be no wall");
+		}));
+	}
+
+	/** Under the ground nothing hurts, and coming out throws the husks up. */
+	private void testMole(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(89.4, 49.6, 91.8, 49.4));
+		});
+		at(start + 2, () -> bend(Element.EARTH));
+		at(start + 4, () -> {
+			look(0.0f, 6.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		shots(start + 8, "zl_dive", 1, 9, 1);
+		at(start + 20, () -> hold(client.options.keyUp, true));
+		at(start + 24, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			onServer(() -> {
+				check(MoleEntity.isUnder(player()), "the player should be under the ground");
+				double saved = player().saveWithoutId(new CompoundTag()).getList("Pos", Tag.TAG_DOUBLE).getDouble(1);
+				check(saved >= FLOOR_Y - 0.01, "a mole should be saved on top of the ground, not at " + saved);
+				player().hurt(player().damageSources().generic(), 4.0f);
+				check(player().getHealth() == player().getMaxHealth(), "nothing should reach a mole, health is " + player().getHealth());
+			});
+		});
+		at(start + 25, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 28, () -> screenshot("zl_dig_behind"));
+		at(start + 30, () -> view(CameraType.FIRST_PERSON));
+		at(start + 34, () -> {
+			screenshot("zl_dig_eyes");
+			view(CameraType.THIRD_PERSON_BACK);
+			watchFrom(new Vec3(97.0, FLOOR_Y + 3.0, 45.0), 50.0f, 14.0f);
+		});
+		at(start + 38, () -> screenshot("zl_dig_side"));
+		at(start + 40, () -> {
+			ElementalMod.LOGGER.info("(smoke) the mole is at {}", client.player.position());
+			hold(client.options.keyUp, false);
+			hold(client.options.keyJump, true);
+		});
+		shots(start + 40, "zl_burst", 1, 17, 2);
+		at(start + 60, () -> {
+			hold(client.options.keyJump, false);
+			check(!client.player.isPassenger(), "jump should end the mole");
+			check(client.player.getY() >= FLOOR_Y - 0.01, "the player should come out on top of the ground, they are at " + client.player.position());
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the mole a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().anyMatch(husk -> husk.getHealth() < 56.0f), "coming out should hurt who stands there");
+			});
+		});
+		// Falling is harmless with earth, and only then.
+		at(start + 80, () -> {
+			// The client only tells where it is while it looks through its own eyes.
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				placeHusks();
+				player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y + 9.0, 40.0, 0.0f, 0.0f);
+			});
+		});
+		at(start + 118, () -> onServer(() -> {
+			check(player().onGround(), "the player should have landed, and not jump on by themself");
+			check(player().getHealth() == player().getMaxHealth(), "a fall should not hurt with earth, health is " + player().getHealth());
+		}));
+	}
+
+	private void testTitanHand(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.0, 52.0, 91.6, 52.6));
+		});
+		at(start + 4, () -> {
+			look(0.0f, 8.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "zm_tap", 2, 26, 2);
+		at(start + 50, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the hand a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f), "the hand should hit both husks");
+			placeHusks(90.5, 58.0, 93.0, 59.0, 88.0, 59.0);
+		}));
+		at(start + 54, () -> {
+			look(0.0f, 4.0f);
+			watchFrom(new Vec3(100.5, FLOOR_Y + 4.0, 46.5), 58.0f, -8.0f);
+		});
+		at(start + 58, () -> hold(numberKey(5), true));
+		shots(start + 58, "zm_grow", 8, 48, 10);
+		at(start + 108, () -> hold(numberKey(5), false));
+		shots(start + 108, "zm_slam", 1, 17, 2);
+		at(start + 128, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the grown hand a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 50.0f), "the grown hand should hit all three husks");
+				BendingManager.set(player(), new BendingData(100, Map.of(), 0, Set.of()));
+			});
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 132, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 132, "zm_eyes", 8, 23, 5);
+	}
+
+	/** With all skills: seven slabs, a second pair of jaws, and a second blow of the hand. */
+	private void testEarthSkills(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				placeHusks(90.5, 47.0, 92.8, 48.0);
+				BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values())));
+			});
+		});
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			watchFrom(new Vec3(97.5, FLOOR_Y + 3.0, 41.5), 50.0f, 10.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 34, () -> {
+			screenshot("zn_second_bite");
+			onServer(() -> check(husks.stream().allMatch(husk -> husk.getHealth() < 55.0f), "Second Bite should hold both husks"));
+		});
+		at(start + 36, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		at(start + 48, () -> {
+			screenshot("zn_wide_wall");
+			onServer(() -> check(BulwarkEntity.of(player()) != null && BulwarkEntity.of(player()).count() == 7, "Wide Wall should have seven slabs"));
+			click(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		});
+		at(start + 50, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 50, "zn_second_blow", 24, 46, 11);
+	}
+
+	private void testEarthTree(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				placeHusks();
+				BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(5) + 90, Set.of()));
+			});
+		});
+		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 22, () -> {
+			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.EARTH, "K should open the tree of earth");
+			screenshot("zo_tree_locked");
+			clickSkill(Skill.FIRM_STANCE);
+		});
+		at(start + 29, () -> screenshot("zo_tree_learning"));
+		at(start + 38, () -> clickSkill(Skill.HEAVY_HANDS));
+		at(start + 41, () -> clickSkill(Skill.THICK_WALL));
+		at(start + 58, () -> hover(Skill.SWIFT_DIGGER));
+		at(start + 61, () -> {
+			screenshot("zo_tree_some");
+			check(ElementalModClient.bending().skills().equals(Set.of(Skill.FIRM_STANCE, Skill.HEAVY_HANDS, Skill.THICK_WALL)),
+					"clicks should learn in the tree of earth too, got " + ElementalModClient.bending().skills());
+			client.screen.onClose();
+			onServer(() -> BendingManager.set(player(),
+					new BendingData(100, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()))));
+		});
+		at(start + 64, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 84, () -> {
+			screenshot("zo_tree_full");
+			client.screen.onClose();
+		});
 	}
 
 	private void testDanger(int start, Element element, Block danger, String picture) {
@@ -2360,6 +2688,7 @@ public class SmokeTest implements ClientModInitializer {
 
 	/** First person as the user plays it, the rest without the HUD. */
 	private void view(CameraType camera) {
+		client.setCameraEntity(client.player);
 		client.options.setCameraType(camera);
 		client.options.hideGui = !camera.isFirstPerson();
 		client.options.fov().set(camera.isFirstPerson() ? 90 : 75);

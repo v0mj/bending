@@ -12,8 +12,8 @@ import java.util.Locale;
 
 /**
  * The skill trees, one for each element. They make bending better and never lock a move. What a skill of
- * water does is in BendingData, what one of wind or fire does in the entity of its move. RETURNING_TIDE,
- * HEALING_SPRING and SECOND_WIND are in BendingManager, the ones about heat in Heat. All trees have the
+ * water does is in BendingData, what one of wind, fire or earth does in the entity of its move. RETURNING_TIDE,
+ * HEALING_SPRING and SECOND_WIND are in BendingManager, the ones about heat in Heat, ROOTED in Ground. All trees have the
  * same number of skills.
  */
 public enum Skill {
@@ -75,7 +75,27 @@ public enum Skill {
 	WIDE_FLAMES(Branch.BLAZE, 2, 2, AFTERBURNER),
 	MORE_FUEL(Branch.BLAZE, 3, 2, WIDE_FLAMES),
 	QUICK_SUNRISE(Branch.BLAZE, 4, 3, MORE_FUEL),
-	CORONA(Branch.BLAZE, 5, 3, QUICK_SUNRISE);
+	CORONA(Branch.BLAZE, 5, 3, QUICK_SUNRISE),
+
+	FIRM_STANCE(Branch.WALL, 0, 1, null),
+
+	HEAVY_HANDS(Branch.ROCK, 1, 1, FIRM_STANCE),
+	QUICK_DIG(Branch.ROCK, 2, 2, HEAVY_HANDS),
+	SPLINTERS(Branch.ROCK, 3, 2, QUICK_DIG),
+	LANDSLIDE(Branch.ROCK, 4, 3, SPLINTERS),
+	SECOND_BLOW(Branch.ROCK, 5, 3, LANDSLIDE),
+
+	THICK_WALL(Branch.WALL, 1, 1, FIRM_STANCE),
+	QUICK_STONE(Branch.WALL, 2, 2, THICK_WALL),
+	TIGHT_GRIP(Branch.WALL, 3, 2, QUICK_STONE),
+	WIDE_WALL(Branch.WALL, 4, 3, TIGHT_GRIP),
+	SECOND_BITE(Branch.WALL, 5, 3, WIDE_WALL),
+
+	SWIFT_DIGGER(Branch.DEEP, 1, 1, FIRM_STANCE),
+	LONG_DIG(Branch.DEEP, 2, 2, SWIFT_DIGGER),
+	STONE_SKIN(Branch.DEEP, 3, 2, LONG_DIG),
+	EARTHQUAKE(Branch.DEEP, 4, 3, STONE_SKIN),
+	ROOTED(Branch.DEEP, 5, 3, EARTHQUAKE);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
@@ -135,12 +155,14 @@ public enum Skill {
 	/**
 	 * Three for each element. Water: less water per move, more water, and less waiting. Wind: the ball of air,
 	 * the shield and the silence, and the balloon with less waiting. Fire: heat and blue flames, fists and
-	 * breath with less waiting, and the jets, the wall and the sun.
+	 * breath with less waiting, and the jets, the wall and the sun. Earth: the boulder and the hand, the wall
+	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
 		DRIFT(Element.WIND, 0), STILLNESS(Element.WIND, 1), BREATH(Element.WIND, 2),
-		HEARTH(Element.FIRE, 0), STRIKE(Element.FIRE, 1), BLAZE(Element.FIRE, 2);
+		HEARTH(Element.FIRE, 0), STRIKE(Element.FIRE, 1), BLAZE(Element.FIRE, 2),
+		ROCK(Element.EARTH, 0), WALL(Element.EARTH, 1), DEEP(Element.EARTH, 2);
 
 		private final Element element;
 		private final int place;

@@ -245,6 +245,7 @@ public class CloudDragonEntity extends WindEntity {
 	protected void removePassenger(Entity passenger) {
 		super.removePassenger(passenger);
 		if (passenger instanceof ServerPlayer player) {
+			RideEntity.releaseKeys(player);
 			push(player, ahead.scale(SPEED).multiply(1.0, 0.3, 1.0).add(0.0, 0.25, 0.0));
 			player.resetFallDistance();
 			// The game only counts what somebody falls below this place, so it has to be below any ground.

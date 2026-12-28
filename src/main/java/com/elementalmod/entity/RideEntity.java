@@ -178,6 +178,19 @@ public abstract class RideEntity extends Entity {
 		if (!level().isClientSide) {
 			passenger.setDeltaMovement(momentum.x, Math.max(0.0, momentum.y) + 0.25, momentum.z);
 			passenger.hurtMarked = true;
+			releaseKeys(passenger);
+		}
+	}
+
+	/**
+	 * The client only tells which keys are held while it rides. Whoever gets off with jump held would jump
+	 * on for the server forever, and get hungry from it.
+	 */
+	static void releaseKeys(Entity passenger) {
+		if (passenger instanceof LivingEntity rider) {
+			rider.setJumping(false);
+			rider.xxa = 0.0f;
+			rider.zza = 0.0f;
 		}
 	}
 

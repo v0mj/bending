@@ -1,6 +1,11 @@
 package com.elementalmod.ability;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.earth.BoulderAbility;
+import com.elementalmod.ability.earth.BulwarkAbility;
+import com.elementalmod.ability.earth.MoleAbility;
+import com.elementalmod.ability.earth.StoneJawsAbility;
+import com.elementalmod.ability.earth.TitanHandAbility;
 import com.elementalmod.ability.fire.DragonBreathAbility;
 import com.elementalmod.ability.fire.FireJetsAbility;
 import com.elementalmod.ability.fire.FireWallAbility;
@@ -64,6 +69,12 @@ public final class Abilities {
 	public static final Ability FIRE_WALL = register(new FireWallAbility(ElementalMod.id("fire_wall")));
 	public static final Ability FIRE_JETS = register(new FireJetsAbility(ElementalMod.id("fire_jets")));
 	public static final Ability LITTLE_SUN = register(new LittleSunAbility(ElementalMod.id("little_sun")));
+
+	public static final Ability BOULDER = register(new BoulderAbility(ElementalMod.id("boulder")));
+	public static final Ability STONE_JAWS = register(new StoneJawsAbility(ElementalMod.id("stone_jaws")));
+	public static final Ability BULWARK = register(new BulwarkAbility(ElementalMod.id("bulwark")));
+	public static final Ability MOLE = register(new MoleAbility(ElementalMod.id("mole")));
+	public static final Ability TITAN_HAND = register(new TitanHandAbility(ElementalMod.id("titan_hand")));
 
 	private Abilities() {
 	}

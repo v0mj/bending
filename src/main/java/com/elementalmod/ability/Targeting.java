@@ -45,7 +45,8 @@ public final class Targeting {
 		return false;
 	}
 
-	private static boolean canHold(ServerPlayer player, LivingEntity target) {
+	/** Whether a move may hold someone who is not held yet. It spares bosses and teammates. */
+	public static boolean canHold(ServerPlayer player, LivingEntity target) {
 		return target != player && target.isAlive() && target.isAttackable() && !target.isInvulnerable()
 				&& !target.isSpectator() && !player.isAlliedTo(target) && !MirrorEntity.isOwn(player, target)
 				&& !target.getType().is(ConventionalEntityTypeTags.BOSSES)

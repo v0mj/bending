@@ -36,6 +36,7 @@ abstract class SkillTreeLook {
 			case WATER -> new WaterSkillTree();
 			case WIND -> new WindSkillTree();
 			case FIRE -> new FireSkillTree();
+			case EARTH -> new EarthSkillTree();
 		};
 	}
 
@@ -62,6 +63,11 @@ abstract class SkillTreeLook {
 
 	/** What fills a skill while it is being learned and afterwards, around the origin. */
 	abstract void drawFilling(GuiGraphics graphics, ResourceLocation sprite, int size, float full);
+
+	/** The sprite of a learned skill. */
+	ResourceLocation fillingSprite(Skill skill, String big) {
+		return sprite("node_full" + big);
+	}
 
 	/** How far a learned skill has drifted from its place. */
 	abstract Vec2 drift(Skill skill);

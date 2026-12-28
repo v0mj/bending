@@ -1,6 +1,6 @@
 # Bending (Minecraft 1.21.1, Fabric)
 
-Bending mod with water, wind and fire. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
+Bending mod with water, wind, fire and earth. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
 
 ## Design decisions (from the user)
 
@@ -9,6 +9,7 @@ Bending mod with water, wind and fire. Mod id `elementalmod`, package `com.eleme
 - **Water:** a small meter that only counts away from water. Near water, in it or in rain, bending is free and the meter is hidden.
 - **Wind:** no meter at all, because air is everywhere. Only the waits between moves limit it.
 - **Fire:** no meter that runs out. Hits heat the bender up, and at full heat the flames turn blue.
+- **Earth:** no meter and no number. It bends the real ground: every move is made of the blocks it stands on.
 - **Progression:** an item or place unlocks bending, then using moves earns levels that unlock more.
 - **Balance:** survival first, with separate damage values against players.
 - **Scope:** finish water properly, keep the code open to other elements, aim for a public release.
@@ -51,7 +52,7 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 - `tornado`: goes where the player looks, over the ground, for 7 to 12 seconds. Held for 2 seconds it grows from 5 to 11 blocks. It carries whoever it crosses for 3.5 seconds, 2 for players, and flings them away. Water it crosses soaks them, fire, lava or magma burns them (`TornadoEntity.Load`).
 - `cloud_dragon`: costs 90 or 100 and waits 35 seconds. The body follows the way the head flew, 10 to 20 blocks long. It flies where the player looks and rams for 7 to 12 damage. The same key puts the player on it, then again ends it; sneak gets off and it flies on. While it is ridden, the head is stretched low, and the ridge and the top of the mane are left out around the rider, or they would see nothing but puffs.
 - With the last two, the player steers in `steer_stance`.
-- `RideEntity` is what `WaterSurfEntity` and `WhirlballEntity` share: the rider's client moves it, the server takes the price. Nobody may lose speed when they get on or off (the user's wish): the server would set the player back both times. `ServerPlayerMixin` leaves that out when they get on, because the message could arrive a tick before the ride. `RideMomentum` (client) undoes the rest and lets them fly on afterwards. Measure this against the place of the tick before, not against `xo`, which follows the server.
+- `RideEntity` is what `WaterSurfEntity` and `WhirlballEntity` share: the rider's client moves it, the server takes the price. Nobody may lose speed when they get on or off (the user's wish): the server would set the player back both times. `ServerPlayerMixin` leaves that out when they get on, because the message could arrive a tick before the ride. `RideMomentum` (client) undoes the rest and lets them fly on afterwards. Measure this against the place of the tick before, not against `xo`, which follows the server. The server only hears about held keys while somebody rides, so every ride has to call `RideEntity.releaseKeys` when they get off, or it lets them jump on the spot forever.
 - **Look:** the user's reference is the BendersMC airbending video ("new airspout", the air scooter, the airburst). All wind is a crowd of soft, see-through pixel puffs, each in its own pale tone of mint, ice or cream (`WindPuffs`, texture from `tools/draw_wind_puff.py`). Packed close they are a cloud, like the Whirlball; apart they are rings and trails of small balls of air that race outward and shrink. The game's own `small_gust` sparks and, on a hard blow, the wind charge's `gust` go with them. Not white snowflake puffs, which that video shows as the old look, and no sword arcs. `WindFlecks` throws loose puffs, picks up bits in the color of the ground and draws the rings of an impact.
 - Wind is drawn after all entities, like the effects of water that surround somebody.
 
@@ -71,6 +72,21 @@ Fire is the third element, and as original as wind.
 - **Look:** `FirePuffs` draws all of it: flat, pixel-cut flames that shine by themselves, each a cool puff with a small hot one before it. The color is the heat of the puff, from white over yellow, orange and red to smoke, or the same in blue. `Flames` holds the loose ones, which rise, cool and shrink. A round `flame` for what flies, a `tongue` with a tip for what burns upward. The texture comes from `tools/draw_fire_puff.py`.
 - **HUD:** the orb shows the heat, without a number, and is always there. While the flames are blue, all of the HUD is (`BLUE_LOOK`, `hud/blue_*`, `ability/blue_*`). The icons are pixel maps in `tools/fire_icons.py`.
 
+## Earth as built
+
+Earth is the fourth element, and as original as the others.
+
+- **The ground is real.** `Ground.under` finds the block below the bender, at most 5 blocks down, and the whole move is made of it: turf on a meadow, sand in a desert, netherrack in the Nether. High in the air or over water there is nothing to bend, and the move says so. Hard ground (`Ground.isHard`) deals 1.2 times the damage, soft ground slows whoever it hits. Bent earth never changes blocks in the world.
+- Whatever is made of it implements `BentEarth`; `EarthEntity` is the base for what stays. Always hit with `Ground.strike`.
+- In the game now are five moves, in this order: `boulder`, `stone_jaws`, `bulwark`, `mole`, `titan_hand`. **Four slots are still empty.**
+- `boulder`: the basic attack. A stomp lifts a rock, a punch sends it off 2 ticks after the key is let go, 5 damage. Held for 1.3 seconds it is larger, rolls over the ground through everybody and deals up to 13. 60 % against players.
+- `stone_jaws`: two rows of teeth bite at tick 9 around whoever the player looks at, up to 18 blocks away, 7 damage, and hold them for 3 seconds, 1.8 for players (`Holder`).
+- `bulwark`: the shield of earth, also on the right mouse button. Five slabs stand for 9 seconds and stop what others shoot. The same key kicks them 14 blocks ahead for 9 damage. In first person their owner sees only the lower part of them, or they would hide everything.
+- `mole`: a `RideEntity` below the surface, 7 seconds. Nobody sees or finds who digs and nothing hurts them. Jump, sneak or the same key bursts out for 9 damage around. `CameraMixin` lifts the view above the turf.
+- `titan_hand`: an arm of rock slaps down where the player looks, 12 damage. Held for 2.2 seconds it is larger and deals 24.
+- **Look:** `EarthBlocks` draws boxes with the game's own block models and biome colors, and `Rubble` holds the loose pieces that fly, bounce or are heaved up. Dust has a pale tone of the ground (`Ground.dustColor`), never the white of the game.
+- **HUD:** the orb shows the block that would be bent right now, or nothing. The icons are pixel maps in `tools/earth_icons.py`.
+
 ## Body movement as built
 
 - The movements are made in Blender: one JSON file with keys per clip in `art/player/clips`, turned into curves, elbows and knees by `tools/player_anim.py`. `art/player/BRIEF.md` lists every clip with its beats and the rules of the rig.
@@ -86,11 +102,12 @@ Fire is the third element, and as original as wind.
 
 ## Skill tree as built
 
-- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is a koi pond by moonlight seen from above (the user found the bubbles under water before it too plain): lily pads on which a lotus opens when a skill is learned, currents between them, and more koi the further a branch is learned, `FireSkillTree` a bonfire at night whose three tongues of flame are the branches, with charcoal for what is not learned and a fire that burns higher with every skill, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch. A new element needs a class and sprites like these, not a recolored copy. **Every element also has skills, a level and points of its own** (the user's wish), so a new element needs its own in `Skill`, with icons and texts. **All trees always have the same number of skills** (the user's wish): whoever adds one adds one to every tree. Now it is 16 each.
+- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is a koi pond by moonlight seen from above (the user found the bubbles under water before it too plain): lily pads on which a lotus opens when a skill is learned, currents between them, and more koi the further a branch is learned, `FireSkillTree` a bonfire at night whose three tongues of flame are the branches, with charcoal for what is not learned and a fire that burns higher with every skill, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch, `EarthSkillTree` a cut through the ground that grows downward from the grass, with veins that lead to cut gems of amber, emerald and amethyst. A new element needs a class and sprites like these, not a recolored copy. **Every element also has skills, a level and points of its own** (the user's wish), so a new element needs its own in `Skill`, with icons and texts. **All trees always have the same number of skills** (the user's wish): whoever adds one adds one to every tree. Now it is 16 each.
 - It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
 - `Skill` lists them all, `Skill.of(element)` one tree: a root and three branches of five, with the same costs in every tree. Water: Flow (cheaper, at the end a faster Water Surf), Spring (more water, at the end healing in water), Rhythm (shorter waits, at the end longer Octopus arms), numbers in `BendingData`.
 - Wind: Drift (Whirlball faster, soft landing, higher hop, a second hop in the air, Bowl Over knocks away without hurting), Stillness (Storm Eye reaches further and flings faster, Dead Air lasts longer and is larger, Storm Wall throws enemies back every 2 seconds), Breath (range, shorter waits, longer Balloon, Second Wind makes all wind moves ready after a kill, Crash Landing hurts who stands beside the landing). The numbers are in the entity of each move. What the client has to know is synched by the entity.
 - Fire: Hearth (more heat, that stays longer, longer blue flames, healing while they burn, more time for each defeated enemy), Strike (shorter waits, Flame Fists fly further, longer Dragon Breath, a kick that explodes), Blaze (faster and longer Fire Jets, a wider Wall of Flames, a faster Little Sun that leaves a ring of flames).
+- Earth: Rock (heavier boulders, faster growing, splinters, a further roll, a second blow of the hand), Wall (longer and wider slabs, shorter waits, a longer grip, a second pair of jaws), Deep (faster and longer digging, less damage taken after a burst, a wider burst, healing while standing still).
 - Saves from before this had one number of practice. It counts for every element, so nobody lost a level.
 - Practice is the cost of the moves of an element used, before discounts and also when they were free. Each level gives one point, and the last level, 34, pays for the whole tree. `/bending points <element> <amount>` gives points to whoever may use cheats (`BendingCommand`). Upkeep gives no practice, or standing still would earn levels.
 - Take water during a move with `BendingManager.pay` or `payUpkeep`, never by hand, so discounts apply. Use `data.costOf`, `cooldownOf` and `maxWater` instead of the raw numbers.
@@ -108,8 +125,8 @@ The user wants the visuals to be amazing. Look at real in-game screenshots and f
 ## Bending mode as built
 
 - `R` toggles it (`BendingMode`). Number keys cast that slot's move and select it, left click casts the selected move, the wheel selects.
-- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`, with fire it raises and bursts `fire_wall`. With the tentacles out it throws.
-- The element in the slots protects the player from its own danger while the mode is on (the user's wish): fire does not burn them, lava included, water does not drown them, and with wind they do not suffocate in a wall. `AttunePayload` tells the server, `Attunement` knows it on both sides. Blows with bent elements still hurt, so `Heat.strike` asks the type of a target and not `fireImmune()`. A new element needs a protection of its own.
+- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`, with fire it raises and bursts `fire_wall`, with earth it raises and kicks `bulwark`. With the tentacles out it throws.
+- The element in the slots protects the player from its own danger while the mode is on (the user's wish): fire does not burn them, lava included, water does not drown them, with wind they do not suffocate in a wall, and with earth no fall hurts them. `AttunePayload` tells the server, `Attunement` knows it on both sides. Blows with bent elements still hurt, so `Heat.strike` asks the type of a target and not `fireImmune()`. A new element needs a protection of its own.
 - The held item is hidden on your own screen, in first and third person. Other players still see it, because they are not told about the mode yet.
 - `BendingHud` replaces the hotbar. Slots follow the registration order in `Abilities` until leveling decides what is unlocked.
 

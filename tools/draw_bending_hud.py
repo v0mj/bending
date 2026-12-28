@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import earth_icons
 import fire_icons
 
 SPRITES = Path(__file__).resolve().parent.parent / "src/main/resources/assets/elementalmod/textures/gui/sprites"
@@ -46,6 +47,21 @@ BLUE_RAMP = np.array([
 ], dtype=float)
 BLUE_OUTLINE = (8, 10, 36)
 BLUE_HOLLOW = ((14, 20, 60), (20, 34, 88))
+
+# Earth is brown ground with a warm light on it.
+EARTH_RAMP = np.array([
+    (34, 23, 18), (62, 43, 31), (98, 69, 46), (142, 103, 68),
+    (190, 146, 98), (230, 196, 144), (255, 243, 214),
+], dtype=float)
+EARTH_OUTLINE = (20, 13, 10)
+EARTH_HOLLOW = ((38, 28, 23), (56, 41, 32))
+# The gems in its skill tree, dark to light. Every branch has its own, and the root is a diamond.
+GEMS = {
+    "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
+    "amber": np.array([(112, 50, 12), (184, 96, 20), (242, 160, 44), (255, 208, 112), (255, 246, 214)], dtype=float),
+    "emerald": np.array([(10, 78, 50), (22, 136, 82), (54, 200, 124), (138, 242, 176), (232, 255, 236)], dtype=float),
+    "amethyst": np.array([(64, 32, 132), (112, 62, 196), (168, 112, 240), (214, 176, 255), (250, 240, 255)], dtype=float),
+}
 
 
 def grid(width, height):
@@ -1832,6 +1848,262 @@ def fire_sprites():
     return sprites
 
 
+def ground_noise(width, height, cell, seed):
+    """Smooth noise from 0 to 1 that repeats in both directions, so that a tile fits next to itself."""
+    rng = np.random.default_rng(seed)
+    total = np.zeros((height, width))
+    for octave, share in ((1, 0.6), (2, 0.4)):
+        across, down = max(2, round(width / cell * octave)), max(2, round(height / cell * octave))
+        points = rng.random((down, across))
+        x, y = grid(width, height)
+        u, v = x / width * across, y / height * down
+        i, j = np.floor(u).astype(int) % across, np.floor(v).astype(int) % down
+        fu, fv = u - np.floor(u), v - np.floor(v)
+        fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+        i2, j2 = (i + 1) % across, (j + 1) % down
+        total += share * ((points[j, i] * (1 - fu) + points[j, i2] * fu) * (1 - fv) + (points[j2, i] * (1 - fu) + points[j2, i2] * fu) * fv)
+    return np.clip((total - 0.5) * 1.8 + 0.5, 0, 1)
+
+
+def earth_stream_frame(t, width=200, height=22):
+    """A bank of ground: grass on top, stones in it, and crumbs that roll along its edge."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    end = np.clip((width - x) / 34, 0, 1) ** 0.6
+    top = 7.5 + 1.3 * np.sin(TAU * x / 57) + 0.9 * np.sin(TAU * x / 23 + 1) + 14 * (1 - end)
+    top = np.round(top)
+    inside = y > top
+    noise = ground_noise(width, height, 5, 2)
+    paint_tone(image, inside, np.clip(3.3 - 1.5 * (y - top) / height + 2.4 * (noise - 0.5), 1, 4), 240)
+    # Stones.
+    rng = np.random.default_rng(8)
+    for _ in range(15):
+        cx, cy, radius = rng.uniform(6, width - 30), rng.uniform(13, 20), rng.uniform(1.6, 3.2)
+        stone = inside & (np.hypot((x - cx) * 0.8, y - cy) <= radius)
+        paint(image, stone, (118, 112, 108), 245)
+        paint(image, stone & (x + y < cx + cy - 0.4), (160, 154, 146), 245)
+    # The grass, in the colors of the ground.
+    grass = inside & (y <= top + 2)
+    paint(image, grass, (94, 140, 62), 250)
+    paint(image, grass & (y <= top + 1), (138, 184, 84), 250)
+    tufts = (np.floor(x).astype(int) * 7 % 11 < 4) & (y > top + 2) & (y <= top + 3.2)
+    paint(image, tufts, (80, 120, 54), 245)
+    # Crumbs hop over it. Each runs a whole number of its own steps in one loop.
+    for i in range(9):
+        place = (i * 22 + 22 * t) % (width - 26) + 4
+        column = int(place)
+        hop = 2.6 * abs(np.sin(TAU * t + i * 1.3))
+        crumb = (np.abs(x - place) <= 0.9) & (np.abs(y - (top[0, column] - 0.6 - hop)) <= 0.9)
+        paint(image, crumb, EARTH_RAMP[4 + i % 2], 255)
+    grown = np.zeros_like(inside)
+    grown[:-1] |= inside[1:]
+    paint(image, grown & ~inside & (image[..., 3] == 0), OUTLINE, 150)
+    return image
+
+
+def rough_stone(size, is_open):
+    """A stone as it lies in the ground. Within reach it has a crack through which something shines."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    edge = (size / 2 - 1.4) * (0.9 + 0.1 * np.abs(np.cos(3.5 * angle + 0.4)) ** 0.5 - 0.03 * np.sin(5 * angle))
+    light = -(dx + dy) / (np.maximum(r, 0.01) * np.sqrt(2))
+    image = blank(size, size)
+    paint(image, r <= edge, (16, 11, 9), 255)
+    body = r <= edge - 1.1
+    noise = ground_noise(size, size, 5, 33)
+    shades = np.array([(58, 53, 52), (80, 75, 73), (106, 100, 97), (136, 130, 124), (168, 162, 152)] if is_open
+                      else [(38, 34, 34), (52, 48, 47), (68, 63, 62), (88, 82, 80), (108, 102, 98)])
+    # Flat sides like a broken rock.
+    side = np.round(light * 2.2) / 2.2
+    index = np.clip(np.floor(1.9 + 1.5 * (noise - 0.5) + 1.6 * side * np.clip(r / edge * 1.5 - 0.3, 0, 1)), 0, 4).astype(int)
+    image[body, :3] = shades[index][body]
+    if is_open:
+        rim = body & (r > edge - 2.2)
+        paint(image, rim & (light > 0.1), (214, 178, 120))
+        paint(image, rim & (light <= 0.1), (138, 104, 66))
+        crack = body & (r > edge * 0.6) & (np.abs(np.sin(2.5 * angle + 0.7 * np.sin(r * 0.9))) < 0.09)
+        paint(image, crack, (255, 226, 160))
+    return image
+
+
+def gem_frame(t, size, tones, sides):
+    """A cut gem in a rim of stone, with flat faces and a light that wanders over them."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx) + (np.pi / sides if sides % 2 == 0 else np.pi / 2)
+    # How far out a place lies in a shape with straight sides.
+    part = TAU / sides
+    face = np.floor(angle / part)
+    out = r * np.cos(np.mod(angle, part) - part / 2) / np.cos(part / 2)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, out <= edge * 0.99, (18, 12, 12), 255)
+    middle = (face + 0.5) * part - (np.pi / sides if sides % 2 == 0 else np.pi / 2)
+    shine = np.cos(middle + 2.35)
+    wander = 0.5 + 0.5 * np.cos(middle - TAU * t)
+    cut = out <= edge - 1.2
+    tone = 1.55 + 1.35 * shine + 1.1 * wander ** 3
+    index = np.clip(np.floor(tone), 0, 4).astype(int)
+    image[cut, :3] = tones[index][cut]
+    # The table in the middle is dark enough for the icon.
+    table = out <= edge * 0.66
+    paint(image, table, tones[0] * 0.62)
+    paint(image, table & (dx + dy < -size * 0.16), tones[0] * 0.95)
+    paint(image, (out <= edge * 0.66) & (out > edge * 0.66 - 1.0), tones[3])
+    # A glint runs across once in a loop.
+    glint = np.abs(dx + dy * 0.6 - (t * 3.2 - 1.1) * size) < 1.1
+    paint(image, cut & ~table & glint, tones[4])
+    corner = cut & (np.abs(np.mod(angle, part) - 0) < 0.05) & ~table
+    paint(image, corner, tones[4])
+    return image
+
+
+def glint_ring_frame(t, size):
+    """Splinters of light that chase each other around a stone that can be opened."""
+    r, angle, phase = turning(size, t)
+    base = size / 2 - 3.6
+    image = blank(size, size)
+    band = (r >= base) & (r <= base + 0.6 + 2.6 * phase ** 1.6) & (phase > 0.3) & (np.mod(np.floor(angle / TAU * 28), 2) == 0)
+    paint_tone(image, band, 2.6 + 4.2 * phase, 255)
+    return image
+
+
+def shard(size):
+    """A splinter with one light and one dark side, so that the screen can give it any color."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    image = blank(size, size)
+    if size < 5:
+        paint(image, np.abs(dx) + np.abs(dy) <= size / 2 + 0.1, (255, 255, 255))
+        return image
+    inside = np.abs(dx) * 1.25 + np.abs(dy) * 0.98 <= size / 2 + 0.1
+    paint(image, inside, (196, 190, 206))
+    paint(image, inside & (dx < 0.3), (255, 255, 255))
+    paint(image, inside & (dy > np.abs(dx) * 0.6 + size * 0.12), (158, 150, 170))
+    return image
+
+
+def crystals(tones, small):
+    """A group of crystals that grows out of the rock."""
+    x, y = grid(24, 24)
+    image = blank(24, 24)
+    points = ((12, 21, -0.5, 9, 2.0), (12, 21, 0.55, 8, 1.9), (12, 21, 0.05, 13, 2.4)) if small else (
+        (12, 22, -0.95, 10, 1.9), (12, 22, 0.9, 11, 2.1), (12, 22, -0.42, 15, 2.6), (12, 22, 0.4, 14, 2.4), (12, 22, 0.0, 19, 3.0))
+    for cx, cy, tilt, tall, wide in points:
+        up = (x - cx) * np.sin(tilt) - (y - cy) * np.cos(tilt)
+        side = (x - cx) * np.cos(tilt) + (y - cy) * np.sin(tilt)
+        width = np.where(up > tall - 4, wide * (tall - up) / 4, wide)
+        body = (up >= 0) & (up <= tall) & (np.abs(side) <= width)
+        outline = (up >= -1) & (up <= tall + 1) & (np.abs(side) <= width + 1) & ~body
+        paint(image, outline, tones[0] * 0.4, 255)
+        paint(image, body, tones[1])
+        paint(image, body & (side < 0.1), tones[2])
+        paint(image, body & (side < -wide * 0.45), tones[3])
+        paint(image, body & (up > tall - 3.4) & (side < 0.4), tones[4])
+    foot = (np.hypot((x - 12) * 0.6, y - 22.5) <= 3.6) & (y < 24)
+    paint(image, foot, (54, 48, 48))
+    paint(image, foot & (y < 21.5), (84, 77, 75))
+    return image
+
+
+def ground_tile(shades, seed, cell, stones, size=64):
+    """One kind of ground. Large flat pieces, a few cracks and stones, and no seam."""
+    x, y = grid(size, size)
+    image = blank(size, size)
+    large, fine = ground_noise(size, size, cell, seed), ground_noise(size, size, 3.4, seed + 1)
+    index = np.clip(np.floor(1.5 + 2.6 * (large - 0.5) + 1.2 * (fine - 0.5)), 0, len(shades) - 1).astype(int)
+    image[..., :3] = np.array(shades)[index]
+    image[..., 3] = 255
+    rng = np.random.default_rng(seed + 2)
+    for _ in range(stones):
+        cx, cy, radius, flat = rng.uniform(0, size), rng.uniform(0, size), rng.uniform(2, 5), rng.uniform(1.1, 1.8)
+        dx = np.mod(x - cx + size / 2, size) - size / 2
+        dy = np.mod(y - cy + size / 2, size) - size / 2
+        r = np.hypot(dx / flat, dy)
+        paint(image, (r <= radius) & (r > radius - 1), np.array(shades[0]) * 0.72)
+        paint(image, r <= radius - 1, shades[-1])
+        paint(image, (r <= radius - 1) & (dx + dy > 0.4), shades[-2])
+    return image
+
+
+def ragged_edge(width, height, seed, fill, low, high):
+    """The teeth of one kind of ground in the next one."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    noise = ground_noise(width, height, 9, seed)[0]
+    line = np.round(height * 0.3 + (height * 0.55) * noise)
+    inside = y <= line
+    image[inside, :3] = fill[:height, :width, :3][inside]
+    image[inside, 3] = 255
+    paint(image, inside & (y > line - 1), low)
+    paint(image, inside & (y > line - 2) & (y <= line - 1), high)
+    return image
+
+
+def grass_edge(width=256, height=18):
+    """The grass on top, with blades above and roots below. The ends fit together."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    noise = ground_noise(width, height, 6, 51)[0]
+    column = np.floor(x).astype(int)
+    blades = 6 - np.array([0, 2, 1, 3, 1, 0, 2, 4, 1, 2, 0, 3, 1])[column * 5 % 13]
+    low = np.round(10 + 5 * noise)
+    inside = (y > blades) & (y <= low)
+    paint(image, inside, (92, 138, 58))
+    paint(image, inside & (y <= blades + 2), (142, 190, 86))
+    paint(image, inside & (y > low - 2), (62, 98, 44))
+    paint(image, (y > low) & (y <= low + 1), (38, 26, 20), 200)
+    return image
+
+
+def earth_skill_sprites():
+    """The skill tree in the style of earth: stones and gems in a cut through the ground. Runs with the colors of earth already set."""
+    sprites = {f"skill/earth_{name}": [pixel_icon(rows)] for name, rows in earth_icons.SKILLS.items()}
+    shapes = {"root": 8, "amber": 6, "emerald": 8, "amethyst": 5}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/earth_node{suffix}"] = [rough_stone(size, False)]
+        sprites[f"skill/earth_node_open{suffix}"] = [rough_stone(size, True)]
+        sprites[f"skill/earth_ring{suffix}"] = [glint_ring_frame(i / 16, size + 8) for i in range(16)]
+        for name, tones in GEMS.items():
+            if name != "root" or suffix:
+                sprites[f"skill/earth_node_full_{name}{suffix}"] = [gem_frame(i / 40, size, tones, shapes[name]) for i in range(40)]
+    for size in (3, 5, 7, 9, 13):
+        sprites[f"skill/earth_puff_{size}"] = [shard(size)]
+    sprites["skill/earth_puff_19"] = [lumpy(19, ((0.5, 0.5, 0.48),))]
+    for name in ("amber", "emerald", "amethyst"):
+        sprites[f"skill/earth_cluster_{name}"] = [crystals(GEMS[name], False)]
+        sprites[f"skill/earth_cluster_{name}_small"] = [crystals(GEMS[name], True)]
+    dirt = ground_tile([(58, 40, 29), (72, 51, 36), (86, 62, 44), (102, 75, 54)], 61, 9, 5)
+    stone = ground_tile([(56, 53, 54), (66, 63, 64), (77, 74, 74), (90, 87, 85)], 71, 13, 4)
+    deep = ground_tile([(25, 24, 31), (31, 30, 38), (38, 37, 46), (47, 46, 56)], 81, 15, 3)
+    sprites.update({"skill/earth_dirt": [dirt], "skill/earth_stone": [stone], "skill/earth_deep": [deep], "skill/earth_grass": [grass_edge()]})
+    sprites["skill/earth_stone_edge"] = [ragged_edge(256, 18, 62, np.tile(dirt, (1, 4, 1)), (34, 23, 17), (92, 67, 48))]
+    sprites["skill/earth_deep_edge"] = [ragged_edge(256, 18, 72, np.tile(stone, (1, 4, 1)), (22, 21, 24), (84, 81, 80))]
+    return sprites
+
+
+def earth_sprites():
+    """The HUD for earth. The orb shows the ground under the player, which the game draws itself."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = EARTH_RAMP, EARTH_OUTLINE, EARTH_HOLLOW, EARTH_HOLLOW
+    sprites = {
+        "hud/earth_stream": [earth_stream_frame(i / 32) for i in range(32)],
+        "hud/earth_bubble": [bubble()],
+        "hud/earth_bubble_empty": [small_bubble()],
+        "hud/earth_ring": [ring_frame(i / 16) for i in range(16)],
+        "hud/earth_orb_back": [orb_back()],
+        "hud/earth_orb_glass": [orb_glass()],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in earth_icons.MOVES.items()})
+    sprites.update(earth_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    for name, icon in [*((f"ability/{name}", name) for name in earth_icons.MOVES), *((f"skill/earth_{name}", name) for name in earth_icons.SKILLS)]:
+        assert sprites[name][0].shape == (16, 16, 4), icon
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -1856,6 +2128,7 @@ def draw_all():
     sprites.update(skill_sprites())
     sprites.update(wind_sprites())
     sprites.update(fire_sprites())
+    sprites.update(earth_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -1876,12 +2149,13 @@ def preview(sprites, out, scale=5, element=""):
         put(f"hud/{element}stream", 24, 20)
         if element != "wind_":
             put(f"hud/{element}orb_back", 6, 5)
-            fill = sprites[f"hud/{element}orb_fill"]
-            water = fill[moment % len(fill)].copy()
-            water[:9] = 0
-            canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
+            if element != "earth_":
+                fill = sprites[f"hud/{element}orb_fill"]
+                water = fill[moment % len(fill)].copy()
+                water[:9] = 0
+                canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = [("blue_" if element == "blue_" else "") + name for name in fire_icons.MOVES] if element in ("fire_", "blue_") else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = [("blue_" if element == "blue_" else "") + name for name in fire_icons.MOVES] if element in ("fire_", "blue_") else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -1902,5 +2176,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "blue"):
+        for kind in ("wind", "fire", "blue", "earth"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")
