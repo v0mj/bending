@@ -89,17 +89,17 @@ public final class PhoenixEffect {
 			float along = 0.2f + 0.8f * Flames.chance();
 			Vec3 place = dives ? frame.at(Flames.spread(0.6), Flames.spread(0.6), Flames.spread(1.6)) : frame.wing(side, along).add(frame.ahead.scale(-0.5 * frame.scale));
 			Flames.flame(place, frame.ahead.scale(dives ? 0.12 : 0.04).add(0.0, -0.015, 0.0), (dives ? 0.42f : 0.2f) * frame.scale * (0.6f + 0.6f * Flames.chance()),
-					9 + (int) (9 * Flames.chance()), phoenix.isBlue());
+					9 + (int) (9 * Flames.chance()));
 		}
 		if (Flames.chance() < 0.6f) {
-			Flames.spark(frame.at(Flames.spread(3.0), 0.0, -0.6), new Vec3(Flames.spread(0.06), 0.0, Flames.spread(0.06)), phoenix.isBlue());
+			Flames.spark(frame.at(Flames.spread(3.0), 0.0, -0.6), new Vec3(Flames.spread(0.06), 0.0, Flames.spread(0.06)));
 		}
 		if (phoenix.isHeld()) {
 			// It grows out of the fire that is drawn to it.
 			for (int i = 0; i < 4; i++) {
 				Vec3 out = WaterBlobs.onBall((int) (Flames.chance() * 50), 50);
 				Vec3 from = frame.middle.add(out.scale(1.8 * frame.scale));
-				Flames.flame(from, frame.middle.subtract(from).scale(0.1), 0.2f, 8, phoenix.isBlue());
+				Flames.flame(from, frame.middle.subtract(from).scale(0.1), 0.2f, 8);
 			}
 		}
 	}
@@ -107,17 +107,16 @@ public final class PhoenixEffect {
 	private static void burst(ClientLevel level, PhoenixEntity phoenix) {
 		float size = phoenix.size(1.0f);
 		Vec3 end = phoenix.end();
-		boolean blue = phoenix.isBlue();
 		float radius = (float) PhoenixEntity.burst(size);
-		Flames.burst(level, end.add(0.0, 0.4, 0.0), 150 + Math.round(120 * size), radius * 0.95f, blue);
-		Flames.ring(end.add(0.0, 0.25, 0.0), new Vec3(0.0, 1.0, 0.0), radius * 1.25f, 54 + Math.round(20 * size), blue);
-		Flames.ring(end.add(0.0, 0.6, 0.0), new Vec3(0.0, 1.0, 0.0), radius * 0.8f, 40, blue);
+		Flames.burst(level, end.add(0.0, 0.4, 0.0), 150 + Math.round(120 * size), radius * 0.95f);
+		Flames.ring(end.add(0.0, 0.25, 0.0), new Vec3(0.0, 1.0, 0.0), radius * 1.25f, 54 + Math.round(20 * size));
+		Flames.ring(end.add(0.0, 0.6, 0.0), new Vec3(0.0, 1.0, 0.0), radius * 0.8f, 40);
 		// Its feathers fly up once more, like two wings.
 		for (int i = 0; i < 90; i++) {
 			int side = i % 2 == 0 ? 1 : -1;
 			double along = Flames.chance();
 			Vec3 out = new Vec3(side * (0.15 + 0.5 * along), 0.55 * Math.sin(along * Math.PI * 0.75) + 0.1, 0.0).yRot(-phoenix.getId());
-			Flames.flame(end.add(0.0, 0.5, 0.0), out.scale(radius * 0.2 * (0.7 + 0.5 * Flames.chance())), 0.26f + 0.3f * Flames.chance(), 14 + (int) (12 * Flames.chance()), blue);
+			Flames.flame(end.add(0.0, 0.5, 0.0), out.scale(radius * 0.2 * (0.7 + 0.5 * Flames.chance())), 0.26f + 0.3f * Flames.chance(), 14 + (int) (12 * Flames.chance()));
 		}
 		for (int i = 0; i < 30; i++) {
 			Flames.smoke(end.add(Flames.spread(radius * 1.2), 0.4 + 1.6 * Flames.chance(), Flames.spread(radius * 1.2)), new Vec3(0.0, 0.08, 0.0), 0.7f);
@@ -130,16 +129,15 @@ public final class PhoenixEffect {
 	/** The fire of the bird winds up around its owner. */
 	private static void rebirth(ClientLevel level, PhoenixEntity phoenix) {
 		Vec3 end = phoenix.end();
-		boolean blue = phoenix.isBlue();
 		for (int i = 0; i < 110; i++) {
 			float share = i / 110.0f;
 			double angle = share * 21.0 + (i % 2) * Math.PI;
 			Vec3 out = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
 			Flames.flame(end.add(out.scale(0.95 - 0.3 * share)).add(0.0, 2.6 * share, 0.0), out.yRot(1.2f).scale(0.16).add(0.0, 0.1 + 0.12 * share, 0.0),
-					0.15f + 0.14f * Flames.chance(), 9 + (int) (12 * share), blue);
+					0.15f + 0.14f * Flames.chance(), 9 + (int) (12 * share));
 		}
-		Flames.ring(end.add(0.0, 0.2, 0.0), new Vec3(0.0, 1.0, 0.0), 5.0f, 60, blue);
-		Flames.ring(end.add(0.0, 1.1, 0.0), new Vec3(0.0, 1.0, 0.0), 3.6f, 44, blue);
+		Flames.ring(end.add(0.0, 0.2, 0.0), new Vec3(0.0, 1.0, 0.0), 5.0f, 60);
+		Flames.ring(end.add(0.0, 1.1, 0.0), new Vec3(0.0, 1.0, 0.0), 3.6f, 44);
 		for (int side = -1; side <= 1; side += 2) {
 			// Its wings open once behind them, with long feathers that hang down from the arm.
 			for (int feather = 0; feather < 15; feather++) {
@@ -148,11 +146,11 @@ public final class PhoenixEffect {
 				for (int i = 0; i < 7; i++) {
 					float down = i / 6.0f;
 					Vec3 place = new Vec3(side * (0.35 + 3.0 * along + 0.7 * along * down), 1.5 + 1.7 * Math.sin(along * 2.0) - length * down, -0.55).yRot(-phoenix.owner().yBodyRot * Mth.DEG_TO_RAD);
-					Flames.flame(end.add(place), new Vec3(0.0, 0.018 + 0.02 * along, 0.0), 0.36f - 0.17f * down, 17 + (int) (9 * Flames.chance()) - Math.round(6 * down), blue);
+					Flames.flame(end.add(place), new Vec3(0.0, 0.018 + 0.02 * along, 0.0), 0.36f - 0.17f * down, 17 + (int) (9 * Flames.chance()) - Math.round(6 * down));
 				}
 			}
 		}
-		Flames.burst(level, end.add(0.0, 0.6, 0.0), 24, 2.4f, blue);
+		Flames.burst(level, end.add(0.0, 0.6, 0.0), 24, 2.4f);
 	}
 
 	public static void onRemoved(PhoenixEntity phoenix) {
@@ -164,7 +162,7 @@ public final class PhoenixEffect {
 		Frame frame = new Frame(phoenix, bird, 1.0f);
 		for (int i = 0; i < 70; i++) {
 			int side = i % 2 == 0 ? 1 : -1;
-			Flames.flame(frame.wing(side, Flames.chance()), Flames.spread3(0.05).add(0.0, 0.03, 0.0), 0.24f * frame.scale, 10 + (int) (14 * Flames.chance()), phoenix.isBlue());
+			Flames.flame(frame.wing(side, Flames.chance()), Flames.spread3(0.05).add(0.0, 0.03, 0.0), 0.24f * frame.scale, 10 + (int) (14 * Flames.chance()));
 		}
 		Flames.smoke(frame.middle, new Vec3(0.0, 0.04, 0.0), 0.9f);
 	}
@@ -179,7 +177,7 @@ public final class PhoenixEffect {
 		BIRDS.forEach((phoenix, bird) -> {
 			if (!isOver(phoenix.state()) && bird.way.size() > 1) {
 				Frame frame = new Frame(phoenix, bird, partialTick);
-				fire.blue(phoenix.isBlue()).alpha(1.0f);
+				fire.alpha(1.0f);
 				drawTail(fire, frame, bird, partialTick);
 				drawWing(fire, frame, -1);
 				drawWing(fire, frame, 1);

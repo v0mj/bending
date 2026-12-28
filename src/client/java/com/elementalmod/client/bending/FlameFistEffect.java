@@ -44,7 +44,7 @@ public final class FlameFistEffect {
 				TAILS.put(fist, tail);
 				// The flash where it leaves the fist or the foot.
 				Vec3 way = fist.getDeltaMovement().normalize();
-				Flames.ring(fist.position(), way, fist.isKick() ? 1.1f : 0.6f, fist.isKick() ? 14 : 9, fist.isBlue());
+				Flames.ring(fist.position(), way, fist.isKick() ? 1.1f : 0.6f, fist.isKick() ? 14 : 9);
 			}
 			Vec3 middle = middle(fist, 1.0f);
 			tail.addFirst(middle);
@@ -57,17 +57,17 @@ public final class FlameFistEffect {
 			for (int i = 0; i < loose; i++) {
 				double beside = fist.isKick() ? Flames.spread(2.0) : Flames.spread(0.25);
 				Flames.flame(middle.add(side.scale(beside)).add(way.scale(-(i + Flames.chance()) / loose)).add(0.0, Flames.spread(0.2), 0.0),
-						way.scale(0.18).add(Flames.spread3(0.05)), (fist.isKick() ? 0.16f : 0.1f) + 0.14f * Flames.chance(), 7 + (int) (6 * Flames.chance()), fist.isBlue());
+						way.scale(0.18).add(Flames.spread3(0.05)), (fist.isKick() ? 0.16f : 0.1f) + 0.14f * Flames.chance(), 7 + (int) (6 * Flames.chance()));
 			}
 			if (Flames.chance() < 0.6f) {
-				Flames.spark(middle, way.scale(0.35).add(Flames.spread3(0.16)), fist.isBlue());
+				Flames.spark(middle, way.scale(0.35).add(Flames.spread3(0.16)));
 			}
 		}
 	}
 
 	public static void onRemoved(FlameFistEntity fist) {
 		if (TAILS.remove(fist) != null && Minecraft.getInstance().level != null) {
-			Flames.burst(Minecraft.getInstance().level, middle(fist, 1.0f), fist.isKick() ? 44 : 20, fist.isKick() ? 2.0f : 1.15f, fist.isBlue());
+			Flames.burst(Minecraft.getInstance().level, middle(fist, 1.0f), fist.isKick() ? 44 : 20, fist.isKick() ? 2.0f : 1.15f);
 		}
 	}
 
@@ -88,7 +88,7 @@ public final class FlameFistEffect {
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 		FirePuffs fire = FirePuffs.in(buffers);
 		TAILS.forEach((fist, tail) -> {
-			fire.blue(fist.isBlue()).alpha(1.0f);
+			fire.alpha(1.0f);
 			Vec3 center = middle(fist, partialTick);
 			int seed = fist.getId() * 71 + (int) ((fist.tickCount + partialTick) * 0.8f) * 13;
 			if (fist.isKick()) {

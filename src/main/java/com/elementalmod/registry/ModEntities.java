@@ -16,7 +16,6 @@ import com.elementalmod.entity.FissureEntity;
 import com.elementalmod.entity.GolemEntity;
 import com.elementalmod.entity.HotPotatoEntity;
 import com.elementalmod.entity.LaunchPadEntity;
-import com.elementalmod.entity.LightningEntity;
 import com.elementalmod.entity.PhoenixEntity;
 import com.elementalmod.entity.StoneArmorEntity;
 import com.elementalmod.entity.StoneShardEntity;
@@ -160,7 +159,6 @@ public final class ModEntities {
 	public static final EntityType<FireWallEntity> FIRE_WALL = registerBent("fire_wall", FireWallEntity::new);
 	public static final EntityType<HotPotatoEntity> HOT_POTATO = registerBent("hot_potato", HotPotatoEntity::new);
 	public static final EntityType<FirefliesEntity> FIREFLIES = registerBent("fireflies", FirefliesEntity::new);
-	public static final EntityType<LightningEntity> LIGHTNING = registerBent("lightning", LightningEntity::new);
 	public static final EntityType<PhoenixEntity> PHOENIX = registerBent("phoenix", PhoenixEntity::new);
 	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("fire_jets"), ride(FireJetsEntity::new));

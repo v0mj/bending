@@ -374,7 +374,7 @@ public final class BendingManager {
 
 	private static void send(ServerPlayer player, float charge) {
 		UUID id = player.getUUID();
-		ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge, NEAR_WATER.containsKey(id), Heat.of(id), Heat.blue(id)));
+		ServerPlayNetworking.send(player, new BendingSyncPayload(get(player), charge, NEAR_WATER.containsKey(id), Heat.of(id), Heat.fierce(id)));
 	}
 
 	/**

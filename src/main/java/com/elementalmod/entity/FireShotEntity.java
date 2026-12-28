@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Fire that flies. It is a Projectile, so shields of every kind can deal with it. Water puts it out. */
 public abstract class FireShotEntity extends ThrowableProjectile implements BentFire {
-	private static final EntityDataAccessor<Boolean> BLUE =
+	private static final EntityDataAccessor<Boolean> FIERCE =
 			SynchedEntityData.defineId(FireShotEntity.class, EntityDataSerializers.BOOLEAN);
 
 	/** Time in which wind carries it around somebody does not count. */
@@ -34,12 +34,12 @@ public abstract class FireShotEntity extends ThrowableProjectile implements Bent
 
 	protected FireShotEntity(EntityType<? extends FireShotEntity> type, LivingEntity owner) {
 		super(type, owner, owner.level());
-		entityData.set(BLUE, Heat.isBlue(owner));
+		entityData.set(FIERCE, Heat.isFierce(owner));
 	}
 
 	@Override
-	public boolean isBlue() {
-		return entityData.get(BLUE);
+	public boolean isFierce() {
+		return entityData.get(FIERCE);
 	}
 
 	/** How far beside its path it hits, in blocks. */
@@ -97,6 +97,6 @@ public abstract class FireShotEntity extends ThrowableProjectile implements Bent
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(BLUE, false);
+		builder.define(FIERCE, false);
 	}
 }

@@ -8,9 +8,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
-/** Bent fire that lasts for a while. It turns blue together with its owner. */
+/** Bent fire that lasts for a while. It gets fiercer together with its owner. */
 public abstract class FireEntity extends BentEntity implements BentFire {
-	private static final EntityDataAccessor<Boolean> BLUE =
+	private static final EntityDataAccessor<Boolean> FIERCE =
 			SynchedEntityData.defineId(FireEntity.class, EntityDataSerializers.BOOLEAN);
 
 	protected FireEntity(EntityType<? extends FireEntity> type, Level level) {
@@ -20,25 +20,25 @@ public abstract class FireEntity extends BentEntity implements BentFire {
 	protected FireEntity(EntityType<? extends FireEntity> type, LivingEntity owner) {
 		this(type, owner.level());
 		setOwner(owner);
-		entityData.set(BLUE, Heat.isBlue(owner));
+		entityData.set(FIERCE, Heat.isFierce(owner));
 	}
 
 	@Override
-	public boolean isBlue() {
-		return entityData.get(BLUE);
+	public boolean isFierce() {
+		return entityData.get(FIERCE);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
 		if (!level().isClientSide) {
-			entityData.set(BLUE, Heat.isBlue(owner()));
+			entityData.set(FIERCE, Heat.isFierce(owner()));
 		}
 	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(BLUE, false);
+		builder.define(FIERCE, false);
 	}
 }

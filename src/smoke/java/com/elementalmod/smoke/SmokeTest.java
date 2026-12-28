@@ -774,13 +774,11 @@ public class SmokeTest implements ClientModInitializer {
 			});
 		});
 		at(start + 2, () -> bend(Element.FIRE));
-		// First of all, as long as the flames are not blue.
 		testPhoenix(start + 10);
 		testRebirth(start + 200);
 		testHotPotato(start + 270);
 		testFireflies(start + 410);
-		testLightning(start + 530);
-		int earth = start + 660;
+		int earth = start + 540;
 		at(earth - 4, () -> bend(Element.EARTH));
 		testLaunchPad(earth);
 		testFissure(earth + 130);
@@ -845,53 +843,18 @@ public class SmokeTest implements ClientModInitializer {
 		});
 	}
 
-	private void testLightning(int start) {
-		at(start, () -> onServer(() -> placeHusks(90.5, 52.0, 94.0, 54.5, 90.8, 58.0)));
-		at(start + 4, () -> {
-			look(0.0f, 2.0f);
-			view(CameraType.THIRD_PERSON_BACK);
-		});
-		at(start + 8, () -> key(GLFW.GLFW_KEY_8));
-		shots(start + 8, "yc_tap", 1, 10, 1);
-		at(start + 30, () -> {
-			onServer(() -> {
-				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after small lightning a husk has {} health", husk.getHealth()));
-				placeHusks(90.5, 52.0, 94.0, 54.5, 90.8, 58.0);
-			});
-			view(CameraType.THIRD_PERSON_FRONT);
-		});
-		at(start + 34, () -> hold(numberKey(8), true));
-		shots(start + 34, "yc_gather", 6, 36, 5);
-		at(start + 72, () -> watchFrom(new Vec3(82.0, FLOOR_Y + 4.0, 44.0), -58.0f, 12.0f));
-		at(start + 78, () -> hold(numberKey(8), false));
-		shots(start + 78, "yc_strike", 1, 11, 1);
-		at(start + 96, () -> onServer(() -> {
-			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after grown lightning a husk has {} health", husk.getHealth()));
-			check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f), "lightning should leap to all three husks");
-			placeHusks(90.5, 52.0);
-		}));
-		at(start + 98, () -> {
-			watchFrom(null, 0.0f, 0.0f);
-			view(CameraType.FIRST_PERSON);
-		});
-		at(start + 100, () -> hold(numberKey(8), true));
-		at(start + 112, () -> screenshot("yc_eyes_gather"));
-		at(start + 114, () -> hold(numberKey(8), false));
-		shots(start + 114, "yc_eyes", 1, 4, 1);
-	}
-
 	private void testPhoenix(int start) {
 		at(start, () -> onServer(() -> placeHusks(90.0, 54.0, 92.0, 55.0)));
 		at(start + 4, () -> {
 			look(0.0f, 2.0f);
 			watchFrom(new Vec3(90.5, FLOOR_Y + 3.0, 26.0), 0.0f, -15.0f);
 		});
-		at(start + 8, () -> hold(numberKey(9), true));
+		at(start + 8, () -> hold(numberKey(8), true));
 		shots(start + 8, "yd_rise", 6, 46, 8);
-		at(start + 58, () -> hold(numberKey(9), false));
+		at(start + 58, () -> hold(numberKey(8), false));
 		shots(start + 58, "yd_circle", 10, 60, 5);
 		at(start + 122, () -> watchFrom(new Vec3(101.0, FLOOR_Y + 4.0, 47.0), 70.0f, 0.0f));
-		at(start + 126, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 126, () -> key(GLFW.GLFW_KEY_8));
 		shots(start + 126, "yd_dive", 2, 40, 2);
 		at(start + 172, () -> onServer(() -> {
 			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the phoenix a husk has {} health at {}", husk.getHealth(), husk.position()));
@@ -906,7 +869,7 @@ public class SmokeTest implements ClientModInitializer {
 			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.THIRD_PERSON_FRONT);
 		});
-		at(start + 4, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 4, () -> key(GLFW.GLFW_KEY_8));
 		at(start + 36, () -> onServer(() -> {
 			player().invulnerableTime = 0;
 			player().hurt(player().damageSources().generic(), 1000.0f);
@@ -2049,7 +2012,7 @@ public class SmokeTest implements ClientModInitializer {
 		testDragonBreath(start + 76);
 		testFireWall(start + 170);
 		testLittleSun(start + 282);
-		testBlueFlames(start + 396);
+		testFullHeat(start + 396);
 		testFireJets(start + 450);
 		testFireSkills(start + 566);
 		testFireTree(start + 650);
@@ -2542,7 +2505,7 @@ public class SmokeTest implements ClientModInitializer {
 		}));
 	}
 
-	/** Grown to full size over four husks, which is enough heat for blue flames. */
+	/** Grown to full size over four husks, which is enough for full heat. */
 	private void testLittleSun(int start) {
 		at(start, () -> {
 			view(CameraType.THIRD_PERSON_BACK);
@@ -2568,11 +2531,11 @@ public class SmokeTest implements ClientModInitializer {
 				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the sun a husk has {} health", husk.getHealth()));
 				check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f) && husks.stream().anyMatch(husk -> husk.getHealth() < 44.0f), "the sun should hurt all four husks");
 			});
-			check(ElementalModClient.isBlue(), "that many hits should turn the flames blue, heat is " + ElementalModClient.heat());
+			check(ElementalModClient.isFierce(), "that many hits should lead to full heat, the heat is " + ElementalModClient.heat());
 		});
 	}
 
-	private void testBlueFlames(int start) {
+	private void testFullHeat(int start) {
 		at(start, () -> {
 			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.FIRST_PERSON);
@@ -2580,18 +2543,18 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 3, () -> look(0.0f, 4.0f));
 		at(start + 5, () -> key(GLFW.GLFW_KEY_1));
-		at(start + 7, () -> screenshot("ze_blue_fist"));
+		at(start + 7, () -> screenshot("ze_full_heat_fist"));
 		at(start + 14, () -> hold(numberKey(2), true));
-		at(start + 24, () -> screenshot("ze_blue_breath"));
+		at(start + 24, () -> screenshot("ze_full_heat_breath"));
 		at(start + 30, () -> {
 			view(CameraType.THIRD_PERSON_BACK);
 			watchFrom(new Vec3(97.0, FLOOR_Y + 2.6, 40.0), 60.0f, 8.0f);
 		});
-		at(start + 34, () -> screenshot("ze_blue_breath_side"));
+		at(start + 34, () -> screenshot("ze_full_heat_breath_side"));
 		at(start + 36, () -> hold(numberKey(2), false));
 	}
 
-	/** Still blue. Up, ahead, around a curve and down again without being hurt. */
+	/** Up, ahead, around a curve and down again without being hurt. */
 	private void testFireJets(int start) {
 		Vec3[] before = new Vec3[1];
 		at(start, () -> {

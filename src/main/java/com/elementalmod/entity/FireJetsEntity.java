@@ -22,7 +22,7 @@ public class FireJetsEntity extends RideEntity implements BentFire {
 	/** Blocks per tick. */
 	public static final double SPEED = 0.78;
 	private static final double AFTERBURNER_SPEED = 0.94;
-	private static final double BLUE_SPEED_SHARE = 1.15;
+	private static final double FIERCE_SPEED_SHARE = 1.15;
 	private static final double SIDEWAYS_SHARE = 0.55;
 	private static final double CLIMB = 0.5;
 	private static final double LIFT_OFF = 0.62;
@@ -33,7 +33,7 @@ public class FireJetsEntity extends RideEntity implements BentFire {
 	/** From here on they sputter, so that nobody falls out of the sky without a warning. */
 	private static final int SPUTTER_TICKS = 40;
 
-	private static final EntityDataAccessor<Boolean> BLUE = SynchedEntityData.defineId(FireJetsEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> FIERCE = SynchedEntityData.defineId(FireJetsEntity.class, EntityDataSerializers.BOOLEAN);
 	/** What the rider has learned. Their client moves the jets, so it has to know. */
 	private static final EntityDataAccessor<Boolean> FASTER = SynchedEntityData.defineId(FireJetsEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> SPUTTERING = SynchedEntityData.defineId(FireJetsEntity.class, EntityDataSerializers.BOOLEAN);
@@ -47,12 +47,12 @@ public class FireJetsEntity extends RideEntity implements BentFire {
 	public FireJetsEntity(LivingEntity rider) {
 		super(ModEntities.FIRE_JETS, rider.level(), rider);
 		entityData.set(FASTER, BendingManager.has(rider, Skill.AFTERBURNER));
-		entityData.set(BLUE, Heat.isBlue(rider));
+		entityData.set(FIERCE, Heat.isFierce(rider));
 	}
 
 	@Override
-	public boolean isBlue() {
-		return entityData.get(BLUE);
+	public boolean isFierce() {
+		return entityData.get(FIERCE);
 	}
 
 	/** Whether the fuel is almost gone. */
@@ -67,7 +67,7 @@ public class FireJetsEntity extends RideEntity implements BentFire {
 
 	@Override
 	protected Vec3 glide(LivingEntity rider) {
-		double speed = (entityData.get(FASTER) ? AFTERBURNER_SPEED : SPEED) * (isBlue() ? BLUE_SPEED_SHARE : 1.0);
+		double speed = (entityData.get(FASTER) ? AFTERBURNER_SPEED : SPEED) * (isFierce() ? FIERCE_SPEED_SHARE : 1.0);
 		Vec3 look = rider.getLookAngle();
 		Vec3 flat = Vec3.directionFromRotation(0.0f, rider.getYRot());
 		Vec3 wish = ahead() >= 0.0f ? look.scale(ahead() * speed) : flat.scale(ahead() * speed * 0.35);
@@ -95,7 +95,7 @@ public class FireJetsEntity extends RideEntity implements BentFire {
 	@Override
 	protected boolean pay(ServerPlayer rider) {
 		int fuel = BendingManager.has(rider, Skill.MORE_FUEL) ? MORE_FUEL_TICKS : FUEL_TICKS;
-		entityData.set(BLUE, Heat.isBlue(rider));
+		entityData.set(FIERCE, Heat.isFierce(rider));
 		entityData.set(SPUTTERING, tickCount > fuel - SPUTTER_TICKS);
 		return tickCount < fuel && !isInWater();
 	}
@@ -115,7 +115,7 @@ public class FireJetsEntity extends RideEntity implements BentFire {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(BLUE, false);
+		builder.define(FIERCE, false);
 		builder.define(FASTER, false);
 		builder.define(SPUTTERING, false);
 	}

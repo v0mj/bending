@@ -12,14 +12,12 @@ import com.elementalmod.client.bending.FissureEffect;
 import com.elementalmod.client.bending.GolemEffect;
 import com.elementalmod.client.bending.HotPotatoEffect;
 import com.elementalmod.client.bending.LaunchPadEffect;
-import com.elementalmod.client.bending.LightningEffect;
 import com.elementalmod.client.bending.PhoenixEffect;
 import com.elementalmod.client.bending.StoneArmorEffect;
 import com.elementalmod.client.render.GhostLights;
 import com.elementalmod.entity.FirefliesEntity;
 import com.elementalmod.entity.GolemEntity;
 import com.elementalmod.entity.HotPotatoEntity;
-import com.elementalmod.entity.LightningEntity;
 import com.elementalmod.entity.PhoenixEntity;
 import com.elementalmod.entity.StoneArmorEntity;
 import com.elementalmod.client.bending.BulwarkEffect;
@@ -114,19 +112,19 @@ public class ElementalModClient implements ClientModInitializer {
 	private static float charge = BendingSyncPayload.NO_CHARGE;
 	private static boolean nearWater;
 	private static float heat;
-	private static boolean blue;
+	private static boolean fierce;
 
 	public static BendingData bending() {
 		return bending;
 	}
 
-	/** How hot the player has become with fire, 0 to 1. While the flames are blue it shows how long that lasts. */
+	/** How hot the player has become with fire, 0 to 1. At full heat it shows how long that lasts. */
 	public static float heat() {
 		return heat;
 	}
 
-	public static boolean isBlue() {
-		return blue;
+	public static boolean isFierce() {
+		return fierce;
 	}
 
 	/** Whether moves of this element use up a meter right now. Only water does, and only away from open water. */
@@ -179,7 +177,6 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.LITTLE_SUN, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOT_POTATO, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.LIGHTNING, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);
 		// Stone Armor is a layer of the player instead.
 		EntityRendererRegistry.register(ModEntities.STONE_ARMOR, NoopRenderer::new);
@@ -207,7 +204,7 @@ public class ElementalModClient implements ClientModInitializer {
 					charge = payload.charge();
 					nearWater = payload.nearWater();
 					heat = payload.heat();
-					blue = payload.blue();
+					fierce = payload.fierce();
 				});
 		ClientPlayNetworking.registerGlobalReceiver(BendingMotionPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null && context.client().level.getEntity(payload.player()) instanceof Player player) {
@@ -219,7 +216,7 @@ public class ElementalModClient implements ClientModInitializer {
 			charge = BendingSyncPayload.NO_CHARGE;
 			nearWater = false;
 			heat = 0.0f;
-			blue = false;
+			fierce = false;
 			BendingMode.reset();
 			RechargeEffect.reset();
 			UndertowEffect.reset();
@@ -248,8 +245,7 @@ public class ElementalModClient implements ClientModInitializer {
 			LittleSunEffect.reset();
 			HotPotatoEffect.reset();
 			FirefliesEffect.reset();
-			LightningEffect.reset();
-			PhoenixEffect.reset();
+				PhoenixEffect.reset();
 			GhostLights.reset();
 			Flames.reset();
 			BoulderEffect.reset();
@@ -295,7 +291,6 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(LittleSunEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(HotPotatoEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(FirefliesEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(LightningEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(PhoenixEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BoulderEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StoneJawsEffect::tick);
@@ -373,8 +368,6 @@ public class ElementalModClient implements ClientModInitializer {
 				HotPotatoEffect.onRemoved(coal);
 			} else if (entity instanceof FirefliesEntity swarm) {
 				FirefliesEffect.onRemoved(swarm);
-			} else if (entity instanceof LightningEntity bolt) {
-				LightningEffect.onRemoved(bolt);
 			} else if (entity instanceof PhoenixEntity phoenix) {
 				PhoenixEffect.onRemoved(phoenix);
 			} else if (entity instanceof StoneArmorEntity armor) {
@@ -416,7 +409,6 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HotPotatoEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FirefliesEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(PhoenixEffect::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(LightningEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(Flames::render);
 	}
 }

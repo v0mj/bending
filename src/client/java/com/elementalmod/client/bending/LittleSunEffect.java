@@ -60,7 +60,7 @@ public final class LittleSunEffect {
 					for (int i = 0; i < 3; i++) {
 						Vec3 out = new Vec3(Flames.spread(2.0), Flames.spread(2.0), Flames.spread(2.0)).normalize();
 						Vec3 from = middle.add(out.scale(radius * 2.4 + 0.5));
-						Flames.flame(from, middle.subtract(from).scale(0.11).add(out.cross(new Vec3(0.0, 0.12, 0.0))), 0.12f + 0.08f * radius, 9, sun.isBlue());
+						Flames.flame(from, middle.subtract(from).scale(0.11).add(out.cross(new Vec3(0.0, 0.12, 0.0))), 0.12f + 0.08f * radius, 9);
 					}
 				}
 			} else {
@@ -68,14 +68,14 @@ public final class LittleSunEffect {
 				for (int i = 0; i < 6; i++) {
 					Vec3 out = new Vec3(Flames.spread(2.0), Flames.spread(2.0), Flames.spread(2.0)).normalize();
 					Flames.flame(middle.add(out.scale(radius * 0.8)).subtract(way.scale(Flames.chance())), way.scale(0.25).add(out.scale(0.02)),
-							radius * (0.35f + 0.25f * Flames.chance()), 9 + (int) (9 * Flames.chance()), sun.isBlue());
+							radius * (0.35f + 0.25f * Flames.chance()), 9 + (int) (9 * Flames.chance()));
 				}
 				if (sun.tickCount % 2 == 0) {
 					Flames.smoke(middle.subtract(way), way.scale(0.1), radius * 0.6f);
 				}
 			}
 			if (Flames.chance() < 0.4f) {
-				Flames.spark(middle.add(0.0, -radius * 0.6, 0.0), Flames.spread3(0.14), sun.isBlue());
+				Flames.spark(middle.add(0.0, -radius * 0.6, 0.0), Flames.spread3(0.14));
 			}
 		}
 	}
@@ -87,19 +87,18 @@ public final class LittleSunEffect {
 		}
 		float size = sun.size(1.0f);
 		Vec3 middle = middle(sun, 1.0f);
-		boolean blue = sun.isBlue();
 		if (sun.isCarried()) {
-			Flames.burst(level, middle, 26, 1.4f, blue);
+			Flames.burst(level, middle, 26, 1.4f);
 			return;
 		}
 		float radius = (float) LittleSunEntity.burst(size);
-		Flames.burst(level, middle, 90 + Math.round(170 * size), radius * 0.95f, blue);
-		Flames.ring(middle.add(0.0, 0.15, 0.0), new Vec3(0.0, 1.0, 0.0), radius * 1.25f, 34 + Math.round(40 * size), blue);
+		Flames.burst(level, middle, 90 + Math.round(170 * size), radius * 0.95f);
+		Flames.ring(middle.add(0.0, 0.15, 0.0), new Vec3(0.0, 1.0, 0.0), radius * 1.25f, 34 + Math.round(40 * size));
 		// A pillar of fire and smoke over the place.
 		for (int i = 0; i < 24 + 40 * size; i++) {
 			double up = Flames.chance() * radius * 0.17;
 			Flames.flame(middle.add(Flames.spread(radius * 0.4), 0.0, Flames.spread(radius * 0.4)), new Vec3(Flames.spread(0.08), up, Flames.spread(0.08)),
-					radius * (0.13f + 0.1f * Flames.chance()), 14 + (int) (14 * Flames.chance()), blue);
+					radius * (0.13f + 0.1f * Flames.chance()), 14 + (int) (14 * Flames.chance()));
 			if (i % 3 == 0) {
 				Flames.smoke(middle.add(Flames.spread(radius * 0.7), Flames.chance() * radius * 0.6, Flames.spread(radius * 0.7)), new Vec3(0.0, 0.07 + up * 0.4, 0.0), radius * 0.16f);
 			}
@@ -121,7 +120,7 @@ public final class LittleSunEffect {
 			float formed = BendingClip.smooth(ticks / 8.0f);
 			// Fully grown it strains to be let go.
 			float radius = LittleSunEntity.radius(sun.size(partialTick)) * formed * (1.0f + 0.03f * Mth.sin(ticks * 0.7f));
-			draw(fire.blue(sun.isBlue()).alpha(1.0f), middle(sun, partialTick), radius, ticks / 20.0f, sun.getId() * 211);
+			draw(fire.alpha(1.0f), middle(sun, partialTick), radius, ticks / 20.0f, sun.getId() * 211);
 		}
 		buffers.endBatch(FirePuffs.RENDER_TYPE);
 	}

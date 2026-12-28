@@ -44,13 +44,13 @@ public final class HotPotatoEffect {
 			boolean flies = coal.leapt(1.0f) < 1.0f;
 			for (int i = 0; i < (flies ? 5 : 1); i++) {
 				Vec3 at = flies ? coal.place(Flames.chance()) : place;
-				Flames.flame(at.add(Flames.spread3(0.14)), new Vec3(Flames.spread(0.03), 0.03, Flames.spread(0.03)), 0.12f + 0.1f * Flames.chance(), 7 + (int) (6 * Flames.chance()), coal.isBlue());
+				Flames.flame(at.add(Flames.spread3(0.14)), new Vec3(Flames.spread(0.03), 0.03, Flames.spread(0.03)), 0.12f + 0.1f * Flames.chance(), 7 + (int) (6 * Flames.chance()));
 			}
 			if (Flames.chance() < 0.25f + 0.6f * coal.burnt(1.0f)) {
-				Flames.spark(place, new Vec3(Flames.spread(0.2), 0.08 + 0.12 * Flames.chance(), Flames.spread(0.2)), coal.isBlue());
+				Flames.spark(place, new Vec3(Flames.spread(0.2), 0.08 + 0.12 * Flames.chance(), Flames.spread(0.2)));
 			}
 			if (coal.leapt(0.0f) < 1.0f && coal.leapt(1.0f) >= 1.0f) {
-				Flames.burst(client.level, place, 14, 0.9f, coal.isBlue());
+				Flames.burst(client.level, place, 14, 0.9f);
 			}
 		}
 	}
@@ -63,13 +63,13 @@ public final class HotPotatoEffect {
 		Vec3 place = coal.place(1.0f);
 		if (coal.burnt(1.0f) < 0.9f && coal.carrier() != null && coal.carrier().isAlive()) {
 			// Its owner is gone, so it only burns out.
-			Flames.burst(level, place, 12, 0.7f, coal.isBlue());
+			Flames.burst(level, place, 12, 0.7f);
 			return;
 		}
 		float radius = (float) HotPotatoEntity.RADIUS;
-		Flames.burst(level, place, 110, radius, coal.isBlue());
-		Flames.ring(place, new Vec3(0.0, 1.0, 0.0), radius * 1.2f, 34, coal.isBlue());
-		Flames.ring(place, new Vec3(Flames.spread(1.0), 0.3, Flames.spread(1.0)).normalize(), radius * 0.9f, 22, coal.isBlue());
+		Flames.burst(level, place, 110, radius);
+		Flames.ring(place, new Vec3(0.0, 1.0, 0.0), radius * 1.2f, 34);
+		Flames.ring(place, new Vec3(Flames.spread(1.0), 0.3, Flames.spread(1.0)).normalize(), radius * 0.9f, 22);
 		for (int i = 0; i < 14; i++) {
 			level.addParticle(ParticleTypes.LAVA, place.x, place.y, place.z, 0.0, 0.0, 0.0);
 		}
@@ -89,7 +89,7 @@ public final class HotPotatoEffect {
 			float beat = 0.5f + 0.5f * Mth.sin(ticks * 0.25f + 0.0042f * ticks * ticks);
 			float radius = Mth.lerp(burnt, RADIUS, RADIUS_BURNT) * (1.0f + 0.22f * beat * (0.4f + burnt));
 			Vec3 place = coal.place(partialTick);
-			fire.blue(coal.isBlue()).alpha(0.32f);
+			fire.alpha(0.32f);
 			fire.puff(place, radius * (2.1f + 0.5f * beat), 0.5f + 0.2f * beat, coal.getId());
 			fire.alpha(1.0f);
 			for (int i = 0; i < CRUST; i++) {

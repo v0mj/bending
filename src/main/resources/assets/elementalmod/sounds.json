@@ -291,12 +291,12 @@
     "subtitle": "subtitles.elementalmod.fire_grown",
     "sounds": [{ "name": "minecraft:block.respawn_anchor.charge", "type": "event", "volume": 0.8, "pitch": 1.3 }]
   },
-  "blue_flames": {
-    "subtitle": "subtitles.elementalmod.blue_flames",
+  "full_heat": {
+    "subtitle": "subtitles.elementalmod.full_heat",
     "sounds": [{ "name": "minecraft:entity.blaze.shoot", "type": "event", "volume": 1, "pitch": 0.6 }]
   },
-  "blue_flames_end": {
-    "subtitle": "subtitles.elementalmod.blue_flames_end",
+  "full_heat_end": {
+    "subtitle": "subtitles.elementalmod.full_heat_end",
     "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event", "volume": 0.7, "pitch": 0.8 }]
   },
   "flame_fist": {
@@ -478,18 +478,6 @@
   "fireflies_end": {
     "subtitle": "subtitles.elementalmod.fireflies_end",
     "sounds": [{ "name": "minecraft:block.candle.extinguish", "type": "event", "volume": 1.2, "pitch": 1 }]
-  },
-  "lightning_charge": {
-    "subtitle": "subtitles.elementalmod.lightning_charge",
-    "sounds": [{ "name": "minecraft:block.redstone_torch.burnout", "type": "event", "volume": 0.8, "pitch": 1.6 }]
-  },
-  "lightning_strike": {
-    "subtitle": "subtitles.elementalmod.lightning_strike",
-    "sounds": [{ "name": "minecraft:entity.lightning_bolt.impact", "type": "event", "volume": 1, "pitch": 1.3 }]
-  },
-  "lightning_hit": {
-    "subtitle": "subtitles.elementalmod.lightning_hit",
-    "sounds": [{ "name": "minecraft:item.trident.thunder", "type": "event", "volume": 0.7, "pitch": 1.6 }]
   },
   "phoenix_rise": {
     "subtitle": "subtitles.elementalmod.phoenix_rise",

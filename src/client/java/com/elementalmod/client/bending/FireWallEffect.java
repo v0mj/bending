@@ -51,7 +51,7 @@ public final class FireWallEffect {
 		for (Vec3 foot : wall.feet) {
 			for (int i = 0; i < 3; i++) {
 				Flames.flame(foot.add(Flames.spread(0.3), entity.height() * 0.6 * Flames.chance(), Flames.spread(0.3)), new Vec3(0.0, 0.05 + 0.08 * Flames.chance(), 0.0),
-						0.3f, 8 + (int) (10 * Flames.chance()), entity.isBlue());
+						0.3f, 8 + (int) (10 * Flames.chance()));
 			}
 			Flames.smoke(foot.add(0.0, 0.8 + Flames.chance(), 0.0), new Vec3(0.0, 0.06, 0.0), 0.3f);
 		}
@@ -106,9 +106,9 @@ public final class FireWallEffect {
 			for (int i = 0; i < feet.length; i++) {
 				float risen = risen(i, 0.0f);
 				if (risen > 0.0f && risen < 1.0f || entity.isBursting() && Flames.chance() < 0.5f) {
-					Flames.spark(feet[i].add(0.0, 0.2, 0.0), new Vec3(Flames.spread(0.2), 0.12 + 0.15 * Flames.chance(), Flames.spread(0.2)), entity.isBlue());
+					Flames.spark(feet[i].add(0.0, 0.2, 0.0), new Vec3(Flames.spread(0.2), 0.12 + 0.15 * Flames.chance(), Flames.spread(0.2)));
 				} else if (Flames.chance() < 0.035f) {
-					Flames.spark(feet[i].add(0.0, entity.height() * Flames.chance(), 0.0), new Vec3(Flames.spread(0.08), 0.16, Flames.spread(0.08)), entity.isBlue());
+					Flames.spark(feet[i].add(0.0, entity.height() * Flames.chance(), 0.0), new Vec3(Flames.spread(0.08), 0.16, Flames.spread(0.08)));
 				} else if (Flames.chance() < 0.02f) {
 					Flames.smoke(feet[i].add(0.0, entity.height(), 0.0), new Vec3(0.0, 0.05, 0.0), 0.25f);
 				}
@@ -127,7 +127,6 @@ public final class FireWallEffect {
 			Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 			boolean fromInside = !entity.isCorona() && camera.subtract(entity.position()).horizontalDistance() < entity.radius(partialTick) - 0.3
 					&& Math.abs(camera.y - entity.getY()) < entity.height();
-			fire.blue(entity.isBlue());
 			for (int i = 0; i < feet.length; i++) {
 				float risen = BendingClip.smooth(risen(i, partialTick));
 				if (risen == 0.0f) {

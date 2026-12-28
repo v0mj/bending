@@ -42,9 +42,9 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 	private static final Codec<Map<Element, Integer>> PRACTICE_CODEC = Codec.either(Codec.INT, Codec.unboundedMap(Element.CODEC, Codec.INT))
 			.xmap(either -> either.map(BendingData::inAll, Function.identity()), Either::right);
 
-	/** Skills that no longer exist are skipped, so an old save still loads. */
+	/** Skills that no longer exist are skipped, so an old save still loads. Long Blaze once had another name. */
 	private static final Codec<Set<Skill>> SKILLS_CODEC = Codec.STRING.listOf().xmap(
-			names -> Arrays.stream(Skill.values()).filter(skill -> names.contains(skill.id())).collect(Collectors.toSet()),
+			names -> Arrays.stream(Skill.values()).filter(skill -> names.contains(skill.id()) || skill == Skill.LONG_BLAZE && names.contains("blue_heart")).collect(Collectors.toSet()),
 			skills -> List.copyOf(skills.stream().map(Skill::id).toList()));
 	private static final StreamCodec<ByteBuf, Set<Skill>> SKILLS_STREAM_CODEC =
 			Skill.STREAM_CODEC.apply(ByteBufCodecs.collection(HashSet::new));

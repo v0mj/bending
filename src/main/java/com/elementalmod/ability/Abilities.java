@@ -17,7 +17,6 @@ import com.elementalmod.ability.fire.FlameFistsAbility;
 import com.elementalmod.ability.fire.LittleSunAbility;
 import com.elementalmod.ability.fire.FirefliesAbility;
 import com.elementalmod.ability.fire.HotPotatoAbility;
-import com.elementalmod.ability.fire.LightningAbility;
 import com.elementalmod.ability.fire.PhoenixAbility;
 import com.elementalmod.ability.water.MirrorAbility;
 import com.elementalmod.ability.water.OctopusAbility;
@@ -79,7 +78,6 @@ public final class Abilities {
 	public static final Ability LITTLE_SUN = register(new LittleSunAbility(ElementalMod.id("little_sun")));
 	public static final Ability HOT_POTATO = register(new HotPotatoAbility(ElementalMod.id("hot_potato")));
 	public static final Ability FIREFLIES = register(new FirefliesAbility(ElementalMod.id("fireflies")));
-	public static final Ability LIGHTNING = register(new LightningAbility(ElementalMod.id("lightning")));
 	public static final Ability PHOENIX = register(new PhoenixAbility(ElementalMod.id("phoenix")));
 
 	public static final Ability BOULDER = register(new BoulderAbility(ElementalMod.id("boulder")));

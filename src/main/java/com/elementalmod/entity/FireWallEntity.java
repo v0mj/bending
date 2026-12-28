@@ -194,7 +194,7 @@ public class FireWallEntity extends FireEntity {
 				continue;
 			}
 			ServerLevel level = (ServerLevel) level();
-			level.sendParticles(isBlue() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, place.x, place.y, place.z, 10, 0.15, 0.15, 0.15, 0.05);
+			level.sendParticles(ParticleTypes.FLAME, place.x, place.y, place.z, 10, 0.15, 0.15, 0.15, 0.05);
 			level.sendParticles(shot instanceof WaterShotEntity ? ParticleTypes.CLOUD : ParticleTypes.LARGE_SMOKE, place.x, place.y, place.z, 8, 0.2, 0.2, 0.2, 0.02);
 			level.playSound(null, place.x, place.y, place.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
 			if (shot instanceof ThrownTrident) {

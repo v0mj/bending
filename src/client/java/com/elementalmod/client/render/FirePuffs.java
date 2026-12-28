@@ -16,8 +16,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws fire as a crowd of flat, pixel-cut puffs that face the camera and shine by themselves. The color
- * of each is its heat: nearly white, yellow, orange, red, and at last the gray of smoke. At full heat of
- * the bender it is blue instead. All fire in the mod looks like this.
+ * of each is its heat: nearly white, yellow, orange, red, and at last the gray of smoke.
+ * All fire in the mod looks like this.
  */
 public final class FirePuffs {
 	public static final ResourceLocation TEXTURE = ElementalMod.id("textures/effect/fire_puff.png");
@@ -34,14 +34,12 @@ public final class FirePuffs {
 	private static final double NEAREST = 0.35;
 	/** From smoke to the hottest. */
 	private static final int[] FIRE = {0x3E2A2C, 0x7E2219, 0xC93416, 0xF05C18, 0xFF8A1E, 0xFFB836, 0xFFDD6E, 0xFFF5CC};
-	private static final int[] BLUE = {0x272A46, 0x26308E, 0x2C4BD8, 0x2A78F4, 0x33A6FF, 0x68D2FF, 0xAEEEFF, 0xF0FDFF};
 	private static final PoseStack.Pose POSE = new PoseStack().last();
 
 	private final VertexConsumer out;
 	private final Vec3 camera;
 	private final Vec3 right;
 	private final Vec3 up;
-	private int[] tones = FIRE;
 	private float alpha = 1.0f;
 
 	private FirePuffs(VertexConsumer out, Camera camera) {
@@ -53,12 +51,6 @@ public final class FirePuffs {
 
 	public static FirePuffs in(MultiBufferSource buffers) {
 		return new FirePuffs(buffers.getBuffer(RENDER_TYPE), Minecraft.getInstance().gameRenderer.getMainCamera());
-	}
-
-	/** Whether the following puffs are blue. */
-	public FirePuffs blue(boolean isBlue) {
-		tones = isBlue ? BLUE : FIRE;
-		return this;
 	}
 
 	/** How solid the following puffs are, 0 to 1. */
@@ -88,7 +80,7 @@ public final class FirePuffs {
 		draw(middle, Math.min(radius, 0.03 * middle.length()), heat, CELLS - 1, false, false);
 	}
 
-	/** A glowing bar from one place to another, as flat as the puffs. Lightning is made of them. */
+	/** A glowing bar from one place to another, as flat as the puffs. */
 	public void streak(Vec3 from, Vec3 to, double width, float heat) {
 		Vec3 start = from.subtract(camera);
 		Vec3 end = to.subtract(camera);
@@ -98,7 +90,7 @@ public final class FirePuffs {
 			return;
 		}
 		across = across.normalize().scale(Math.min(width, 0.03 * middle.length()));
-		int color = FastColor.ARGB32.color(Math.round(255 * alpha), tones[Mth.clamp((int) (heat * tones.length), 0, tones.length - 1)]);
+		int color = FastColor.ARGB32.color(Math.round(255 * alpha), FIRE[Mth.clamp((int) (heat * FIRE.length), 0, FIRE.length - 1)]);
 		float left = (CELLS - 0.9f) / CELLS;
 		float right = (CELLS - 0.1f) / CELLS;
 		vertex(start.subtract(across), left, 0.9f, color);
@@ -134,7 +126,7 @@ public final class FirePuffs {
 		if (distance < NEAREST * 0.6 || size < 0.002) {
 			return;
 		}
-		int tone = tones[Mth.clamp((int) (heat * tones.length), 0, tones.length - 1)];
+		int tone = FIRE[Mth.clamp((int) (heat * FIRE.length), 0, FIRE.length - 1)];
 		float left = (shape + (mirrored ? 1 : 0)) / (float) CELLS;
 		float end = (shape + (mirrored ? 0 : 1)) / (float) CELLS;
 		float low = upended ? 0.0f : 1.0f;

@@ -35,21 +35,21 @@ public final class Flames {
 	}
 
 	/** One flame that burns out on its way up. */
-	public static void flame(Vec3 place, Vec3 velocity, float radius, int ticks, boolean blue) {
-		add(new Flame(Kind.FLAME, place, velocity, radius, ticks, blue));
+	public static void flame(Vec3 place, Vec3 velocity, float radius, int ticks) {
+		add(new Flame(Kind.FLAME, place, velocity, radius, ticks));
 	}
 
 	/** One flame of a jet: it flies far, grows on its way and spreads over whatever it meets. */
-	public static void stream(Vec3 place, Vec3 velocity, float radius, int ticks, boolean blue) {
-		add(new Flame(Kind.STREAM, place, velocity, radius, ticks, blue));
+	public static void stream(Vec3 place, Vec3 velocity, float radius, int ticks) {
+		add(new Flame(Kind.STREAM, place, velocity, radius, ticks));
 	}
 
 	public static void smoke(Vec3 place, Vec3 velocity, float radius) {
-		add(new Flame(Kind.SMOKE, place, velocity, radius, 22 + RANDOM.nextInt(14), false));
+		add(new Flame(Kind.SMOKE, place, velocity, radius, 22 + RANDOM.nextInt(14)));
 	}
 
-	public static void spark(Vec3 place, Vec3 velocity, boolean blue) {
-		add(new Flame(Kind.SPARK, place, velocity, 0.03f + 0.03f * RANDOM.nextFloat(), 12 + RANDOM.nextInt(16), blue));
+	public static void spark(Vec3 place, Vec3 velocity) {
+		add(new Flame(Kind.SPARK, place, velocity, 0.03f + 0.03f * RANDOM.nextFloat(), 12 + RANDOM.nextInt(16)));
 	}
 
 	private static void add(Flame flame) {
@@ -59,33 +59,33 @@ public final class Flames {
 	}
 
 	/** Flames, sparks and smoke that fly off to all sides, about as far as the radius. */
-	public static void burst(ClientLevel level, Vec3 center, int count, float radius, boolean blue) {
+	public static void burst(ClientLevel level, Vec3 center, int count, float radius) {
 		for (int i = 0; i < count; i++) {
 			Vec3 out = WaterBlobs.onBall(i, count);
 			double speed = radius * (1.0 - DRAG) * (0.5 + 0.7 * RANDOM.nextDouble());
-			flame(center.add(out.scale(0.15 * radius)), out.scale(speed), radius * (0.13f + 0.12f * RANDOM.nextFloat()), 9 + RANDOM.nextInt(9), blue);
+			flame(center.add(out.scale(0.15 * radius)), out.scale(speed), radius * (0.13f + 0.12f * RANDOM.nextFloat()), 9 + RANDOM.nextInt(9));
 			if (i % 2 == 0) {
-				spark(center, out.scale(speed * 1.6).add(0.0, 0.08, 0.0), blue);
+				spark(center, out.scale(speed * 1.6).add(0.0, 0.08, 0.0));
 			}
 			if (i % 5 == 0) {
 				smoke(center.add(out.scale(0.3 * radius)), out.scale(speed * 0.5).add(0.0, 0.03, 0.0), radius * 0.14f);
 			}
 		}
 		for (int i = 0; i < Math.min(12, count / 4); i++) {
-			level.addParticle(blue ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, center.x, center.y, center.z,
+			level.addParticle(ParticleTypes.FLAME, center.x, center.y, center.z,
 					spread(0.25), spread(0.25) + 0.05, spread(0.25));
 		}
 	}
 
 	/** Flames that race outward in a ring. The way is what the ring faces. */
-	public static void ring(Vec3 center, Vec3 way, float radius, int count, boolean blue) {
+	public static void ring(Vec3 center, Vec3 way, float radius, int count) {
 		Vec3 u = way.cross(Math.abs(way.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0)).normalize();
 		Vec3 v = way.cross(u);
 		for (int i = 0; i < count; i++) {
 			float angle = i * Mth.TWO_PI / count;
 			Vec3 out = u.scale(Mth.cos(angle)).add(v.scale(Mth.sin(angle)));
 			flame(center.add(out.scale(0.1 * radius)), out.scale(radius * (1.0 - DRAG) * (1.15 + 0.15 * RANDOM.nextDouble())),
-					0.1f + 0.08f * radius, 10 + RANDOM.nextInt(4), blue);
+					0.1f + 0.08f * radius, 10 + RANDOM.nextInt(4));
 		}
 	}
 
@@ -126,21 +126,19 @@ public final class Flames {
 		private final Kind kind;
 		private final float radius;
 		private final int ticks;
-		private final boolean blue;
 		private final int seed = RANDOM.nextInt(1000000);
 		private Vec3 position;
 		private Vec3 previous;
 		private Vec3 velocity;
 		private int age;
 
-		private Flame(Kind kind, Vec3 position, Vec3 velocity, float radius, int ticks, boolean blue) {
+		private Flame(Kind kind, Vec3 position, Vec3 velocity, float radius, int ticks) {
 			this.kind = kind;
 			this.position = position;
 			this.previous = position;
 			this.velocity = velocity;
 			this.radius = radius;
 			this.ticks = ticks;
-			this.blue = blue;
 		}
 
 		private boolean move(ClientLevel level) {
@@ -168,7 +166,7 @@ public final class Flames {
 		private void draw(FirePuffs fire, float partialTick) {
 			float share = (age + partialTick) / ticks;
 			Vec3 place = previous.lerp(position, partialTick);
-			fire.blue(blue).alpha(1.0f);
+			fire.alpha(1.0f);
 			switch (kind) {
 				case FLAME -> fire.flame(place, radius * Math.min(1.0f, 0.55f + 2.0f * share) * Math.min(1.0f, 1.9f * (1.0f - share)), 0.95f - 0.75f * share, seed);
 				case STREAM -> fire.flame(place, radius * (0.22f + 0.95f * share) * Math.min(1.0f, 4.0f * (1.0f - share)), 1.0f - 0.68f * share * share - 0.1f * share, seed);

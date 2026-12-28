@@ -48,9 +48,9 @@ public final class FirefliesEffect {
 				if (before[one] && !left) {
 					LivingEntity target = swarm.target();
 					Vec3 place = target == null ? place(swarm, one, 0.0f) : target.getBoundingBox().getCenter().add(aside(one).scale(0.4 * target.getBbHeight()));
-					Flames.burst(client.level, place, 12, 0.95f, swarm.isBlue());
+					Flames.burst(client.level, place, 12, 0.95f);
 				} else if (left && Flames.chance() < (swarm.dived(one, 0.0f) >= 0.0f ? 0.9f : 0.025f)) {
-					Flames.spark(place(swarm, one, 0.0f), Flames.spread3(0.05), swarm.isBlue());
+					Flames.spark(place(swarm, one, 0.0f), Flames.spread3(0.05));
 				}
 				before[one] = left;
 			}
@@ -111,7 +111,6 @@ public final class FirefliesEffect {
 			if (swarm.owner() == null || swarm.isRemoved()) {
 				continue;
 			}
-			fire.blue(swarm.isBlue());
 			for (int one = 0; one < FirefliesEntity.COUNT; one++) {
 				if (!swarm.isLeft(one)) {
 					continue;

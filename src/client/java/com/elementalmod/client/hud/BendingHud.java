@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * The bending mode HUD: a stream of the element with a bubble for each move, and an orb. For water the orb shows
  * how much is left, and is only there while the meter counts. For fire it shows how hot the player has become, and
- * at full heat everything turns blue. For earth it shows the ground that would be used. Wind has none. The HUD takes the place of the hotbar while bending mode is on.
+ * at full heat how long that lasts. For earth it shows the ground that would be used. Wind has none. The HUD takes the place of the hotbar while bending mode is on.
  * Art comes from tools/draw_bending_hud.py.
  */
 public final class BendingHud {
@@ -35,7 +35,6 @@ public final class BendingHud {
 	private static final Look WIND_LOOK = new Look("hud/wind_", 0xFFF3D6, 0xFFFFFF, 0xFFD9A0, 230.0f);
 	/** Sparks fly up instead of falling. */
 	private static final Look FIRE_LOOK = new Look("hud/fire_", 0xFFD58A, 0xFFE9A8, 0xFF8A2A, -40.0f);
-	private static final Look BLUE_LOOK = new Look("hud/blue_", 0xA9EBFF, 0xE6FCFF, 0x4AB4FF, -40.0f);
 
 	/** Crumbs that fall fast. */
 	private static final Look EARTH_LOOK = new Look("hud/earth_", 0xF2DEB4, 0xC79A62, 0x7C5A3A, 330.0f);
@@ -78,7 +77,7 @@ public final class BendingHud {
 	private static boolean hadOrb;
 	private static float shownHeat;
 	private static float lastHeat;
-	private static boolean wasBlue;
+	private static boolean wasFierce;
 	private static float shownWater = BendingData.MAX_WATER;
 	private static int lastWater = BendingData.MAX_WATER;
 	private static float slosh;
@@ -110,7 +109,7 @@ public final class BendingHud {
 		return switch (BendingMode.element()) {
 			case WATER -> WATER_LOOK;
 			case WIND -> WIND_LOOK;
-			case FIRE -> ElementalModClient.isBlue() ? BLUE_LOOK : FIRE_LOOK;
+			case FIRE -> FIRE_LOOK;
 			case EARTH -> EARTH_LOOK;
 		};
 	}
@@ -205,7 +204,7 @@ public final class BendingHud {
 
 	private static void advanceHeat(float seconds) {
 		float heat = ElementalModClient.heat();
-		boolean blue = ElementalModClient.isBlue();
+		boolean fierce = ElementalModClient.isFierce();
 		boolean seen = transition == 1.0f && isFire();
 		if (heat > lastHeat + 0.02f) {
 			slosh = Math.min(slosh + 6.0f * (heat - lastHeat), 3.5f);
@@ -213,13 +212,17 @@ public final class BendingHud {
 				splash(5);
 			}
 		}
-		if (blue != wasBlue && seen) {
+		if (fierce != wasFierce && seen) {
 			slosh = 3.5f;
-			splash(blue ? 34 : 12);
-			Arrays.fill(sinceReady, blue ? 0.0f : READY_SECONDS);
+			splash(fierce ? 34 : 12);
+			Arrays.fill(sinceReady, fierce ? 0.0f : READY_SECONDS);
+		}
+		if (fierce && seen && RANDOM.nextFloat() < 14.0f * seconds) {
+			// As long as it lasts, the orb throws sparks.
+			splash(1);
 		}
 		lastHeat = heat;
-		wasBlue = blue;
+		wasFierce = fierce;
 		shownHeat += (heat - shownHeat) * (1.0f - (float) Math.exp(-9.0f * seconds));
 	}
 
@@ -300,7 +303,7 @@ public final class BendingHud {
 
 	/** The icon fills up with water again as its cooldown runs out. */
 	private static void drawIcon(GuiGraphics graphics, Ability move, float cooldown) {
-		ResourceLocation icon = move.id().withPrefix(look() == BLUE_LOOK ? "ability/blue_" : "ability/");
+		ResourceLocation icon = move.id().withPrefix("ability/");
 		int half = ICON_SIZE / 2;
 		boolean affordable = ElementalModClient.canAfford(move);
 		int empty = Mth.ceil(ICON_SIZE * cooldown);

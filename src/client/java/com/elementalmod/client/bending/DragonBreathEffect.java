@@ -42,7 +42,7 @@ public final class DragonBreathEffect {
 			// The air glows as it is drawn in.
 			for (int i = 0; i < 2; i++) {
 				Vec3 from = mouth.add(look.scale(1.3)).add(Flames.spread3(1.4));
-				Flames.spark(from, mouth.subtract(from).scale(0.22).add(0.0, 0.05, 0.0), breath.isBlue());
+				Flames.spark(from, mouth.subtract(from).scale(0.22).add(0.0, 0.05, 0.0));
 			}
 			return;
 		}
@@ -51,10 +51,10 @@ public final class DragonBreathEffect {
 		for (int i = 0; i < FLAMES_PER_TICK; i++) {
 			double part = Flames.chance();
 			Vec3 way = look.add(Flames.spread3(0.3)).scale(speed * (0.85 + 0.3 * Flames.chance()));
-			Flames.stream(mouth.add(way.scale(part)), way.add(motion.scale(0.5)), 0.3f + 0.32f * Flames.chance(), FLIGHT_TICKS + (int) (3 * Flames.chance()), breath.isBlue());
+			Flames.stream(mouth.add(way.scale(part)), way.add(motion.scale(0.5)), 0.3f + 0.32f * Flames.chance(), FLIGHT_TICKS + (int) (3 * Flames.chance()));
 		}
 		for (int i = 0; i < 2; i++) {
-			Flames.spark(mouth.add(look), look.scale(speed * 0.9).add(Flames.spread3(0.3)), breath.isBlue());
+			Flames.spark(mouth.add(look), look.scale(speed * 0.9).add(Flames.spread3(0.3)));
 		}
 		if (breath.tickCount % 3 == 0) {
 			Flames.smoke(mouth.add(look.scale(breath.range() * 0.85)).add(Flames.spread3(1.0)), new Vec3(0.0, 0.05, 0.0), 0.35f);

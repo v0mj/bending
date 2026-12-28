@@ -61,8 +61,8 @@ public enum Skill {
 
 	KINDLING(Branch.HEARTH, 1, 1, FIRST_SPARK),
 	SLOW_BURN(Branch.HEARTH, 2, 2, KINDLING),
-	BLUE_HEART(Branch.HEARTH, 3, 2, SLOW_BURN),
-	WARM_BLOOD(Branch.HEARTH, 4, 3, BLUE_HEART),
+	LONG_BLAZE(Branch.HEARTH, 3, 2, SLOW_BURN),
+	WARM_BLOOD(Branch.HEARTH, 4, 3, LONG_BLAZE),
 	REKINDLE(Branch.HEARTH, 5, 3, WARM_BLOOD),
 
 	QUICK_SPARK(Branch.STRIKE, 1, 1, FIRST_SPARK),
@@ -154,7 +154,7 @@ public enum Skill {
 
 	/**
 	 * Three for each element. Water: less water per move, more water, and less waiting. Wind: the ball of air,
-	 * the shield and the silence, and the balloon with less waiting. Fire: heat and blue flames, fists and
+	 * the shield and the silence, and the balloon with less waiting. Fire: heat and what it is good for, fists and
 	 * breath with less waiting, and the jets, the wall and the sun. Earth: the boulder and the hand, the wall
 	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive.
 	 */

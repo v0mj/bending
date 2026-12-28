@@ -13,9 +13,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param charge    how far the held move has grown, 0 to 1, or NO_CHARGE
  * @param nearWater whether there is water around the player, so that bending it takes nothing from the meter
  * @param heat      how hot hits with fire have made the player, 0 to 1
- * @param blue      whether their flames are blue. The heat then shows how long that lasts
+ * @param fierce    whether they are at full heat. The heat then shows how long that lasts
  */
-public record BendingSyncPayload(BendingData data, float charge, boolean nearWater, float heat, boolean blue) implements CustomPacketPayload {
+public record BendingSyncPayload(BendingData data, float charge, boolean nearWater, float heat, boolean fierce) implements CustomPacketPayload {
 	public static final Type<BendingSyncPayload> TYPE = new Type<>(ElementalMod.id("bending_sync"));
 	public static final float NO_CHARGE = -1.0f;
 	public static final StreamCodec<ByteBuf, BendingSyncPayload> CODEC = StreamCodec.composite(
@@ -23,7 +23,7 @@ public record BendingSyncPayload(BendingData data, float charge, boolean nearWat
 			ByteBufCodecs.FLOAT, BendingSyncPayload::charge,
 			ByteBufCodecs.BOOL, BendingSyncPayload::nearWater,
 			ByteBufCodecs.FLOAT, BendingSyncPayload::heat,
-			ByteBufCodecs.BOOL, BendingSyncPayload::blue,
+			ByteBufCodecs.BOOL, BendingSyncPayload::fierce,
 			BendingSyncPayload::new);
 
 	@Override

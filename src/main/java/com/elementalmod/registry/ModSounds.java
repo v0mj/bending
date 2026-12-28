@@ -78,8 +78,8 @@ public final class ModSounds {
 	public static final SoundEvent CLOUD_DRAGON_END = register("cloud_dragon_end");
 	public static final SoundEvent FIRE_GROW = register("fire_grow");
 	public static final SoundEvent FIRE_GROWN = register("fire_grown");
-	public static final SoundEvent BLUE_FLAMES = register("blue_flames");
-	public static final SoundEvent BLUE_FLAMES_END = register("blue_flames_end");
+	public static final SoundEvent FULL_HEAT = register("full_heat");
+	public static final SoundEvent FULL_HEAT_END = register("full_heat_end");
 	public static final SoundEvent FLAME_FIST = register("flame_fist");
 	public static final SoundEvent FLAME_KICK = register("flame_kick");
 	public static final SoundEvent FLAME_FIST_HIT = register("flame_fist_hit");
@@ -102,9 +102,6 @@ public final class ModSounds {
 	public static final SoundEvent FIREFLIES_DIVE = register("fireflies_dive");
 	public static final SoundEvent FIREFLIES_HIT = register("fireflies_hit");
 	public static final SoundEvent FIREFLIES_END = register("fireflies_end");
-	public static final SoundEvent LIGHTNING_CHARGE = register("lightning_charge");
-	public static final SoundEvent LIGHTNING_STRIKE = register("lightning_strike");
-	public static final SoundEvent LIGHTNING_HIT = register("lightning_hit");
 	public static final SoundEvent PHOENIX_RISE = register("phoenix_rise");
 	public static final SoundEvent PHOENIX_CRY = register("phoenix_cry");
 	public static final SoundEvent PHOENIX_FLAP = register("phoenix_flap");

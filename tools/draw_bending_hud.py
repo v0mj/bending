@@ -34,19 +34,13 @@ WIND_RAMP = np.array([
 WIND_OUTLINE = (26, 22, 48)
 WIND_HOLLOW = ((42, 38, 72), (56, 52, 92))
 
-# Fire is embers to white heat. At full heat of the player it turns blue.
+# Fire is embers to white heat.
 FIRE_RAMP = np.array([
     (58, 14, 20), (116, 26, 24), (182, 46, 22), (230, 88, 24),
     (252, 146, 36), (255, 208, 96), (255, 250, 222),
 ], dtype=float)
 FIRE_OUTLINE = (32, 9, 15)
 FIRE_HOLLOW = ((50, 16, 22), (74, 24, 24))
-BLUE_RAMP = np.array([
-    (14, 20, 70), (24, 40, 132), (34, 76, 206), (40, 126, 246),
-    (66, 180, 255), (152, 228, 255), (242, 254, 255),
-], dtype=float)
-BLUE_OUTLINE = (8, 10, 36)
-BLUE_HOLLOW = ((14, 20, 60), (20, 34, 88))
 
 # Earth is brown ground with a warm light on it.
 EARTH_RAMP = np.array([
@@ -1820,11 +1814,11 @@ def fire_skill_sprites():
 
 
 def fire_sprites():
-    """The HUD for fire, and the same in blue. The orb shows how hot the player is."""
+    """The HUD for fire. The orb shows how hot the player is."""
     global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
     water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
     sprites = {}
-    for kind, colors in (("fire", (FIRE_RAMP, FIRE_OUTLINE, FIRE_HOLLOW)), ("blue", (BLUE_RAMP, BLUE_OUTLINE, BLUE_HOLLOW))):
+    for kind, colors in (("fire", (FIRE_RAMP, FIRE_OUTLINE, FIRE_HOLLOW)),):
         RAMP, OUTLINE, HOLLOW = colors
         ORB_HOLLOW = HOLLOW
         sprites.update({
@@ -1836,7 +1830,7 @@ def fire_sprites():
             f"hud/{kind}_orb_fill": [fire_orb_frame(i / 48) for i in range(48)],
             f"hud/{kind}_orb_glass": [orb_glass()],
         })
-        icons = {f"ability/{'' if kind == 'fire' else 'blue_'}{name}": [pixel_icon(rows)] for name, rows in fire_icons.MOVES.items()}
+        icons = {f"ability/{name}": [pixel_icon(rows)] for name, rows in fire_icons.MOVES.items()}
         for name, frames in icons.items():
             assert frames[0].shape == (16, 16, 4), name
         sprites.update(icons)
@@ -2155,7 +2149,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = [("blue_" if element == "blue_" else "") + name for name in fire_icons.MOVES] if element in ("fire_", "blue_") else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -2176,5 +2170,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "blue", "earth"):
+        for kind in ("wind", "fire", "earth"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

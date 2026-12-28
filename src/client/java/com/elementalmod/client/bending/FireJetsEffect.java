@@ -161,10 +161,10 @@ public final class FireJetsEffect {
 				for (int k = 0; k < TRAIL_PUFFS; k++) {
 					Flames.flame(nozzle.add(down.scale(0.4 + 0.3 * Flames.chance())).subtract(motion.scale((k + Flames.chance()) / TRAIL_PUFFS)),
 							motion.scale(0.15).add(down.scale(0.16)).add(Flames.spread3(0.04)), (foot ? 0.13f : 0.09f) + 0.08f * Flames.chance(),
-							6 + (int) (7 * Flames.chance()), jets.isBlue());
+							6 + (int) (7 * Flames.chance()));
 				}
 				if (Flames.chance() < 0.25f) {
-					Flames.spark(nozzle.add(down.scale(0.3)), motion.scale(0.3).add(down.scale(0.3)).add(Flames.spread3(0.15)), jets.isBlue());
+					Flames.spark(nozzle.add(down.scale(0.3)), motion.scale(0.3).add(down.scale(0.3)).add(Flames.spread3(0.15)));
 				}
 			}
 			if (age % 3 == 0 || !on) {
@@ -210,7 +210,7 @@ public final class FireJetsEffect {
 			}
 			float ticks = age + partialTick;
 			Vec3 down = down(rider, partialTick);
-			fire.blue(jets.isBlue()).alpha(1.0f);
+			fire.alpha(1.0f);
 			for (int i = 0; i < NOZZLES.length; i++) {
 				Vec3 nozzle = nozzle(Minecraft.getInstance(), rider, i, partialTick);
 				float thick = i >= 2 ? 0.17f : 0.13f;

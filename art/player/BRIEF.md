@@ -93,9 +93,6 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `hot_potato` | 24 | The coal leaves at once: 0-1 the right hand is far behind, by tick 3.5 it has tossed it from below, held until 12. Aim 0.8 |
 | `fireflies` | 30 | 0-3 both hands are cupped low, by tick 9 they open wide with the palms up as the sparks rise, held until 18. Aim 0 |
 | `fireflies_send` | 24 | From high beside the head the right hand points straight at the target by tick 3.5, held until 13, the left arm far behind. Aim 0.8 |
-| `lightning` | 10 | Both hands part into `lightning_stance`. Aim 0 |
-| `lightning_stance` | 18 | Loop. Each hand draws a circle, centre [5.5, 8.5, 20.5] on its side, radius 4.5, the left one half a turn later. `LightningEffect.hand` has the same numbers. Aim 0 |
-| `lightning_shoot` | 28 | The bolt leaves at tick 0. Side-on, by tick 2.5 the right arm is straight ahead with two fingers and the left one straight behind, held until 14. Aim 1 |
 | `phoenix` | 38 | 0-3 crouches with crossed arms, by tick 10 both arms are up and wide like wings, held until 22. While the key makes it grow, the clip waits at 13. Aim 0 |
 | `phoenix_dive` | 28 | The wings of the arms fold: by tick 4.5 the right hand is thrust down ahead, held until 15, the left one behind. Aim 0.5 |
 | `phoenix_rebirth` | 42 | 0-4 sunk down, by tick 10 thrown upright with the chest and both arms wide open, held until 24. Aim 0 |
