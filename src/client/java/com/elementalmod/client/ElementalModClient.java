@@ -10,6 +10,7 @@ import com.elementalmod.client.bending.BoulderEffect;
 import com.elementalmod.client.bending.FirefliesEffect;
 import com.elementalmod.client.bending.FissureEffect;
 import com.elementalmod.client.bending.GolemEffect;
+import com.elementalmod.client.bending.FireWhipEffect;
 import com.elementalmod.client.bending.HotPotatoEffect;
 import com.elementalmod.client.bending.LaunchPadEffect;
 import com.elementalmod.client.bending.PhoenixEffect;
@@ -17,6 +18,7 @@ import com.elementalmod.client.bending.StoneArmorEffect;
 import com.elementalmod.client.render.GhostLights;
 import com.elementalmod.entity.FirefliesEntity;
 import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.FireWhipEntity;
 import com.elementalmod.entity.HotPotatoEntity;
 import com.elementalmod.entity.PhoenixEntity;
 import com.elementalmod.entity.StoneArmorEntity;
@@ -40,7 +42,7 @@ import com.elementalmod.client.bending.RechargeEffect;
 import com.elementalmod.client.bending.RideMomentum;
 import com.elementalmod.client.bending.Rubble;
 import com.elementalmod.client.bending.Silence;
-import com.elementalmod.client.bending.SlipstreamEffect;
+import com.elementalmod.client.bending.WindTunnelEffect;
 import com.elementalmod.client.bending.StoneJawsEffect;
 import com.elementalmod.client.bending.StormEyeEffect;
 import com.elementalmod.client.bending.TentaclesEffect;
@@ -159,7 +161,7 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.WATER_SURF, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOMEWIND, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.KITE, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.SLIPSTREAM, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.WIND_TUNNEL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.WHIRLBALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.STORM_EYE, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BALLOON, NoopRenderer::new);
@@ -176,6 +178,7 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.FIRE_JETS, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.LITTLE_SUN, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOT_POTATO, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FIRE_WHIP, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);
 		// Stone Armor is a layer of the player instead.
@@ -227,7 +230,7 @@ public class ElementalModClient implements ClientModInitializer {
 			WaterDrops.reset();
 			HomewindEffect.reset();
 			KiteEffect.reset();
-			SlipstreamEffect.reset();
+			WindTunnelEffect.reset();
 			WhirlballEffect.reset();
 			StormEyeEffect.reset();
 			BalloonEffect.reset();
@@ -244,6 +247,7 @@ public class ElementalModClient implements ClientModInitializer {
 			FireJetsEffect.reset();
 			LittleSunEffect.reset();
 			HotPotatoEffect.reset();
+			FireWhipEffect.reset();
 			FirefliesEffect.reset();
 				PhoenixEffect.reset();
 			GhostLights.reset();
@@ -273,7 +277,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(WhaleEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(HomewindEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(KiteEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(SlipstreamEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WindTunnelEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WhirlballEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StormEyeEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BalloonEffect::tick);
@@ -290,6 +294,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(FireJetsEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(LittleSunEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(HotPotatoEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FireWhipEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(FirefliesEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(PhoenixEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BoulderEffect::tick);
@@ -366,6 +371,8 @@ public class ElementalModClient implements ClientModInitializer {
 				TitanHandEffect.onRemoved(hand);
 			} else if (entity instanceof HotPotatoEntity coal) {
 				HotPotatoEffect.onRemoved(coal);
+			} else if (entity instanceof FireWhipEntity whip) {
+				FireWhipEffect.onRemoved(whip);
 			} else if (entity instanceof FirefliesEntity swarm) {
 				FirefliesEffect.onRemoved(swarm);
 			} else if (entity instanceof PhoenixEntity phoenix) {
@@ -389,7 +396,7 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhaleEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(RechargeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterDrops::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(SlipstreamEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindTunnelEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(KiteEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HomewindEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhirlballEffect::render);
@@ -407,6 +414,7 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireJetsEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FlameFistEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HotPotatoEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireWhipEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FirefliesEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(PhoenixEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(Flames::render);

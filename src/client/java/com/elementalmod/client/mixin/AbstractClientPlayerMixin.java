@@ -1,7 +1,7 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.FireJetsEffect;
-import com.elementalmod.client.bending.SlipstreamEffect;
+import com.elementalmod.client.bending.WindTunnelEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.bending.WhirlballEffect;
 import net.minecraft.client.Minecraft;
@@ -19,7 +19,7 @@ abstract class AbstractClientPlayerMixin {
 	private void elementalmod$bendingSpeed(CallbackInfoReturnable<Float> info) {
 		float effect = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
 		AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
-		float wider = WaterSurfEffect.fieldOfView(player) * SlipstreamEffect.fieldOfView(player) * WhirlballEffect.fieldOfView(player)
+		float wider = WaterSurfEffect.fieldOfView(player) * WindTunnelEffect.fieldOfView(player) * WhirlballEffect.fieldOfView(player)
 				* FireJetsEffect.fieldOfView(player);
 		info.setReturnValue(info.getReturnValue() * Mth.lerp(effect, 1.0f, wider));
 	}

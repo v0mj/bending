@@ -92,7 +92,7 @@ public final class BendingAnimations {
 			case HOMEWIND -> "homewind";
 			case KITE -> "kite";
 			case KITE_YANK -> "kite_yank";
-			case SLIPSTREAM -> "slipstream";
+			case WIND_TUNNEL -> "wind_tunnel";
 			case WHIRLBALL -> "whirlball";
 			case STORM_EYE -> "storm_eye";
 			case STORM_EYE_THROW -> "storm_eye_throw";
@@ -127,6 +127,8 @@ public final class BendingAnimations {
 			case PHOENIX -> "phoenix";
 			case PHOENIX_DIVE -> "phoenix_dive";
 			case PHOENIX_REBIRTH -> "phoenix_rebirth";
+			case FIRE_WHIP -> "fire_whip";
+			case FIRE_WHIP_YANK -> "fire_whip_yank";
 			case LAUNCH_PAD -> "launch_pad";
 			case FISSURE -> "fissure";
 			case FISSURE_SHUT -> "fissure_shut";
@@ -179,7 +181,7 @@ public final class BendingAnimations {
 		}
 		for (Player player : client.level.players()) {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
-					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
+					|| KiteEffect.isFlying(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 					|| StormEyeEffect.isAround(player) || isSteering(player)
 					|| FireJetsEffect.isFlying(player) || DragonBreathEffect.isBreathing(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
@@ -195,7 +197,7 @@ public final class BendingAnimations {
 
 	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly, dive into it or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
-		if (WaterSurfEffect.isSurfing(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
+		if (WaterSurfEffect.isSurfing(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 				|| FireJetsEffect.isFlying(player) || player.getVehicle() instanceof MoleEntity) {
 			return 1.0f;
 		}
@@ -502,7 +504,7 @@ public final class BendingAnimations {
 			fade(SURFING, WaterSurfEffect.isSurfing(player), 1.0f);
 			fade(BALLING, WhirlballEffect.isRiding(player), 1.0f);
 			fade(KITING, KiteEffect.isFlying(player), STANCE_FADE);
-			fade(STREAMING, SlipstreamEffect.isRiding(player), STANCE_FADE);
+			fade(STREAMING, WindTunnelEffect.isRiding(player), STANCE_FADE);
 			fade(WHIRLING, StormEyeEffect.isAround(player), STANCE_FADE);
 			fade(STEERING, isSteering(player), STANCE_FADE);
 			fade(BREATHING, DragonBreathEffect.isBreathing(player), STANCE_FADE);

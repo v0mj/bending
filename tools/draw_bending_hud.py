@@ -553,19 +553,6 @@ def kite_icon():
         image[py, px] = (*RAMP[tone].astype(int), 255)
     return image
 
-def slipstream_icon():
-    """Three streams that sweep around a curve and shoot off to the upper right."""
-    x, y = grid(16, 16)
-    r = np.hypot(x - 1.5, y - 1.0)
-    angle = np.arctan2(y - 1.0, x - 1.5)
-    image = blank(16, 16)
-    for radius, half, tone, start, end in ((12.4, 1.15, 6, 0.18, 1.35), (9.2, 0.95, 5, 0.02, 1.45), (6.2, 0.8, 4, 0.3, 1.5)):
-        # Thick where it shoots off, thin where it comes from.
-        thick = half * np.clip((end - angle) / (end - start) * 1.5, 0, 1)
-        inside = (np.abs(r - radius) < thick) & (angle > start) & (np.hypot(x - 8, y - 8) < 7.6)
-        paint_tone(image, inside, np.full((16, 16), float(tone)), 255)
-    return image
-
 def whirlball_icon():
     """A ball of whirling air, hovering above its own draft."""
     x, y = grid(16, 16)
@@ -664,6 +651,27 @@ CLOUD_STEPS = """
 .6666666........
 .55555555.......
 ..444444........
+................
+"""
+
+
+# Into the mouth of a tunnel, down to its far end.
+WIND_TUNNEL = """
+................
+.....666666.....
+...6655555566...
+..665......566..
+..65..5555..56..
+.66..544445..66.
+.65..4....4..56.
+.65.54....45.56.
+.65.54....45.56.
+.65..4....4..56.
+.66..544445..66.
+..65..5555..56..
+..665......566..
+...6655555566...
+.....666666.....
 ................
 """
 
@@ -1670,7 +1678,7 @@ def wind_sprites():
         "hud/wind_ring": [ring_frame(i / 16) for i in range(16)],
         "ability/homewind": [homewind_icon()],
         "ability/kite": [kite_icon()],
-        "ability/slipstream": [slipstream_icon()],
+        "ability/wind_tunnel": [pixel_icon(WIND_TUNNEL)],
         "ability/whirlball": [whirlball_icon()],
         "ability/storm_eye": [storm_eye_icon()],
         "ability/balloon": [balloon_icon()],
@@ -2149,7 +2157,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "vacuum", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)

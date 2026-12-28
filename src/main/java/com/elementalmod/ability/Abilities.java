@@ -13,8 +13,8 @@ import com.elementalmod.ability.earth.StoneArmorAbility;
 import com.elementalmod.ability.fire.DragonBreathAbility;
 import com.elementalmod.ability.fire.FireJetsAbility;
 import com.elementalmod.ability.fire.FireWallAbility;
+import com.elementalmod.ability.fire.FireWhipAbility;
 import com.elementalmod.ability.fire.FlameFistsAbility;
-import com.elementalmod.ability.fire.LittleSunAbility;
 import com.elementalmod.ability.fire.FirefliesAbility;
 import com.elementalmod.ability.fire.HotPotatoAbility;
 import com.elementalmod.ability.fire.PhoenixAbility;
@@ -34,8 +34,8 @@ import com.elementalmod.ability.wind.DeadAirAbility;
 import com.elementalmod.ability.wind.PinballAbility;
 import com.elementalmod.ability.wind.StormEyeAbility;
 import com.elementalmod.ability.wind.TornadoAbility;
-import com.elementalmod.ability.wind.VacuumAbility;
 import com.elementalmod.ability.wind.WhirlballAbility;
+import com.elementalmod.ability.wind.WindTunnelAbility;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,29 +56,30 @@ public final class Abilities {
 	public static final Ability OCTOPUS = register(new OctopusAbility(ElementalMod.id("octopus")));
 	public static final Ability TENTACLES = register(new TentaclesAbility(ElementalMod.id("tentacles")));
 	public static final Ability MIRROR = register(new MirrorAbility(ElementalMod.id("mirror")));
-	// Freeze is taken out. Ice is meant to come back as a sub ability of water, not as one of its moves.
+	// Freeze is taken out. Ice is sub bending, and there is none of that in this mod.
 	public static final Ability TIDAL_WALL = register(new TidalWallAbility(ElementalMod.id("tidal_wall")));
 	public static final Ability WHALE = register(new WhaleAbility(ElementalMod.id("whale")));
 
-	// Homewind, Kite and Slipstream are taken out for now. Registering them here brings them back.
+	// Homewind, Kite and Vacuum are taken out for now. Registering them here brings them back.
 	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));
 	public static final Ability STORM_EYE = register(new StormEyeAbility(ElementalMod.id("storm_eye")));
 	public static final Ability BALLOON = register(new BalloonAbility(ElementalMod.id("balloon")));
 	public static final Ability DEAD_AIR = register(new DeadAirAbility(ElementalMod.id("dead_air")));
 	public static final Ability PINBALL = register(new PinballAbility(ElementalMod.id("pinball")));
 	public static final Ability CLOUD_STEPS = register(new CloudStepsAbility(ElementalMod.id("cloud_steps")));
-	public static final Ability VACUUM = register(new VacuumAbility(ElementalMod.id("vacuum")));
+	public static final Ability WIND_TUNNEL = register(new WindTunnelAbility(ElementalMod.id("wind_tunnel")));
 	public static final Ability TORNADO = register(new TornadoAbility(ElementalMod.id("tornado")));
 	public static final Ability CLOUD_DRAGON = register(new CloudDragonAbility(ElementalMod.id("cloud_dragon")));
 
+	// Little Sun is taken out: together with the Phoenix it was too strong.
 	public static final Ability FLAME_FISTS = register(new FlameFistsAbility(ElementalMod.id("flame_fists")));
 	public static final Ability DRAGON_BREATH = register(new DragonBreathAbility(ElementalMod.id("dragon_breath")));
 	public static final Ability FIRE_WALL = register(new FireWallAbility(ElementalMod.id("fire_wall")));
 	public static final Ability FIRE_JETS = register(new FireJetsAbility(ElementalMod.id("fire_jets")));
-	public static final Ability LITTLE_SUN = register(new LittleSunAbility(ElementalMod.id("little_sun")));
 	public static final Ability HOT_POTATO = register(new HotPotatoAbility(ElementalMod.id("hot_potato")));
 	public static final Ability FIREFLIES = register(new FirefliesAbility(ElementalMod.id("fireflies")));
 	public static final Ability PHOENIX = register(new PhoenixAbility(ElementalMod.id("phoenix")));
+	public static final Ability FIRE_WHIP = register(new FireWhipAbility(ElementalMod.id("fire_whip")));
 
 	public static final Ability BOULDER = register(new BoulderAbility(ElementalMod.id("boulder")));
 	public static final Ability STONE_JAWS = register(new StoneJawsAbility(ElementalMod.id("stone_jaws")));

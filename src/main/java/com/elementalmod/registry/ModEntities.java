@@ -14,6 +14,7 @@ import com.elementalmod.entity.FireJetsEntity;
 import com.elementalmod.entity.FirefliesEntity;
 import com.elementalmod.entity.FissureEntity;
 import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.FireWhipEntity;
 import com.elementalmod.entity.HotPotatoEntity;
 import com.elementalmod.entity.LaunchPadEntity;
 import com.elementalmod.entity.PhoenixEntity;
@@ -31,7 +32,7 @@ import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.PinballEntity;
 import com.elementalmod.entity.RideEntity;
-import com.elementalmod.entity.SlipstreamEntity;
+import com.elementalmod.entity.WindTunnelEntity;
 import com.elementalmod.entity.StoneJawsEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
@@ -140,7 +141,7 @@ public final class ModEntities {
 
 	public static final EntityType<HomewindEntity> HOMEWIND = registerBent("homewind", HomewindEntity::new);
 	public static final EntityType<KiteEntity> KITE = registerBent("kite", KiteEntity::new);
-	public static final EntityType<SlipstreamEntity> SLIPSTREAM = registerBent("slipstream", SlipstreamEntity::new);
+	public static final EntityType<WindTunnelEntity> WIND_TUNNEL = registerBent("wind_tunnel", WindTunnelEntity::new);
 	public static final EntityType<StormEyeEntity> STORM_EYE = registerBent("storm_eye", StormEyeEntity::new);
 	public static final EntityType<BalloonEntity> BALLOON = registerBent("balloon", BalloonEntity::new);
 	public static final EntityType<DeadAirEntity> DEAD_AIR = registerBent("dead_air", DeadAirEntity::new);
@@ -158,6 +159,7 @@ public final class ModEntities {
 	public static final EntityType<DragonBreathEntity> DRAGON_BREATH = registerBent("dragon_breath", DragonBreathEntity::new);
 	public static final EntityType<FireWallEntity> FIRE_WALL = registerBent("fire_wall", FireWallEntity::new);
 	public static final EntityType<HotPotatoEntity> HOT_POTATO = registerBent("hot_potato", HotPotatoEntity::new);
+	public static final EntityType<FireWhipEntity> FIRE_WHIP = registerBent("fire_whip", FireWhipEntity::new);
 	public static final EntityType<FirefliesEntity> FIREFLIES = registerBent("fireflies", FirefliesEntity::new);
 	public static final EntityType<PhoenixEntity> PHOENIX = registerBent("phoenix", PhoenixEntity::new);
 	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,

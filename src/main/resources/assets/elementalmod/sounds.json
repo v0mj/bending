@@ -119,12 +119,12 @@
     "subtitle": "subtitles.elementalmod.kite_land",
     "sounds": [{ "name": "minecraft:entity.wind_charge.wind_burst", "type": "event" }]
   },
-  "slipstream_open": {
-    "subtitle": "subtitles.elementalmod.slipstream_open",
+  "wind_tunnel_open": {
+    "subtitle": "subtitles.elementalmod.wind_tunnel_open",
     "sounds": [{ "name": "minecraft:entity.breeze.whirl", "type": "event" }]
   },
-  "slipstream_ride": {
-    "subtitle": "subtitles.elementalmod.slipstream_ride",
+  "wind_tunnel_ride": {
+    "subtitle": "subtitles.elementalmod.wind_tunnel_ride",
     "sounds": [{ "name": "minecraft:entity.breeze.idle_air", "type": "event" }]
   },
   "whirlball_start": {
@@ -462,6 +462,22 @@
   "hot_potato_burst": {
     "subtitle": "subtitles.elementalmod.hot_potato_burst",
     "sounds": [{ "name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "volume": 1.6, "pitch": 0.8 }]
+  },
+  "fire_whip_swing": {
+    "subtitle": "subtitles.elementalmod.fire_whip_swing",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 0.9, "pitch": 0.8 }]
+  },
+  "fire_whip_hit": {
+    "subtitle": "subtitles.elementalmod.fire_whip_hit",
+    "sounds": [{ "name": "minecraft:entity.player.hurt_on_fire", "type": "event", "volume": 0.6, "pitch": 1.2 }]
+  },
+  "fire_whip_yank": {
+    "subtitle": "subtitles.elementalmod.fire_whip_yank",
+    "sounds": [{ "name": "minecraft:entity.fishing_bobber.retrieve", "type": "event", "volume": 1, "pitch": 0.6 }]
+  },
+  "fire_whip_crack": {
+    "subtitle": "subtitles.elementalmod.fire_whip_crack",
+    "sounds": [{ "name": "minecraft:entity.firework_rocket.blast", "type": "event", "volume": 1.2, "pitch": 1.3 }]
   },
   "fireflies_start": {
     "subtitle": "subtitles.elementalmod.fireflies_start",

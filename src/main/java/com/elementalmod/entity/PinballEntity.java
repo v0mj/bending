@@ -45,7 +45,7 @@ public class PinballEntity extends WindEntity {
 	private static final float PLAYER_SHARE = 0.6f;
 	/** How far away the next enemy may be. */
 	private static final double NEXT_RANGE = 9.0;
-	/** Nobody is hit twice within this time. */
+	/** Nobody is hit twice within this time, unless it bounced off a wall in between. */
 	private static final int PAUSE_TICKS = 6;
 
 	private static final EntityDataAccessor<Float> SIZE =
@@ -64,6 +64,7 @@ public class PinballEntity extends WindEntity {
 	private Vec3 lastContact = Vec3.ZERO;
 	private int lastStruck = -1;
 	private int lastStrike;
+	private boolean metWall;
 
 	public PinballEntity(EntityType<? extends PinballEntity> type, Level level) {
 		super(type, level);
@@ -159,6 +160,7 @@ public class PinballEntity extends WindEntity {
 			left -= free;
 			if (normal != null) {
 				way = faster(way.subtract(normal.scale(2.0 * way.dot(normal))));
+				metWall = true;
 				bounce(normal);
 			}
 		}
@@ -189,7 +191,7 @@ public class PinballEntity extends WindEntity {
 		Vec3 to = from.add(path);
 		return level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1.0), other -> {
 			AABB body = other.getBoundingBox().inflate(radius() + 0.12);
-			return canHurt(owner, other) && (other.getId() != lastStruck || tickCount - lastStrike > PAUSE_TICKS)
+			return canHurt(owner, other) && (other.getId() != lastStruck || metWall || tickCount - lastStrike > PAUSE_TICKS)
 					&& (body.contains(from) || body.clip(from, to).isPresent());
 		}).stream().min(Comparator.comparingDouble(other -> other.distanceToSqr(from))).orElse(null);
 	}
@@ -197,6 +199,9 @@ public class PinballEntity extends WindEntity {
 	private void strike(LivingEntity owner, LivingEntity target, Vec3 ahead) {
 		lastStruck = target.getId();
 		lastStrike = tickCount;
+		metWall = false;
+		// Every bounce has to hurt, no matter how soon after the last one.
+		target.invulnerableTime = 0;
 		float damage = Math.min(MOST_DAMAGE, Mth.lerp(size(), DAMAGE, DAMAGE_FULL) + DAMAGE_PER_BOUNCE * bounces);
 		if (target.hurt(damageSources().thrown(this, owner), damage * (target instanceof Player ? PLAYER_SHARE : 1.0f)) && !Targeting.isHeld(target)) {
 			double share = 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);

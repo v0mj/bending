@@ -37,7 +37,7 @@ import java.util.Map;
 
 /**
  * Flames that stand in a bow around the place where they were raised. They burn up what is shot at the
- * owner and whoever walks into them. Sent off, they burst outward. The Corona of Little Sun is a closed
+ * owner and whoever walks into them. Sent off, they burst outward. The Corona of Fire Whip is a closed
  * ring of the same flames.
  */
 public class FireWallEntity extends FireEntity {

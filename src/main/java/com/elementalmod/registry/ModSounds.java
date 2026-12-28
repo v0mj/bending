@@ -38,8 +38,8 @@ public final class ModSounds {
 	public static final SoundEvent KITE_LIFT = register("kite_lift");
 	public static final SoundEvent KITE_YANK = register("kite_yank");
 	public static final SoundEvent KITE_LAND = register("kite_land");
-	public static final SoundEvent SLIPSTREAM_OPEN = register("slipstream_open");
-	public static final SoundEvent SLIPSTREAM_RIDE = register("slipstream_ride");
+	public static final SoundEvent WIND_TUNNEL_OPEN = register("wind_tunnel_open");
+	public static final SoundEvent WIND_TUNNEL_RIDE = register("wind_tunnel_ride");
 	public static final SoundEvent WHIRLBALL_START = register("whirlball_start");
 	public static final SoundEvent WHIRLBALL_RIDE = register("whirlball_ride");
 	public static final SoundEvent WHIRLBALL_END = register("whirlball_end");
@@ -98,6 +98,10 @@ public final class ModSounds {
 	public static final SoundEvent HOT_POTATO_CATCH = register("hot_potato_catch");
 	public static final SoundEvent HOT_POTATO_TICK = register("hot_potato_tick");
 	public static final SoundEvent HOT_POTATO_BURST = register("hot_potato_burst");
+	public static final SoundEvent FIRE_WHIP_SWING = register("fire_whip_swing");
+	public static final SoundEvent FIRE_WHIP_HIT = register("fire_whip_hit");
+	public static final SoundEvent FIRE_WHIP_YANK = register("fire_whip_yank");
+	public static final SoundEvent FIRE_WHIP_CRACK = register("fire_whip_crack");
 	public static final SoundEvent FIREFLIES_START = register("fireflies_start");
 	public static final SoundEvent FIREFLIES_DIVE = register("fireflies_dive");
 	public static final SoundEvent FIREFLIES_HIT = register("fireflies_hit");

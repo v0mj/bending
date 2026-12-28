@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Draws the Wall of Flames, and the ring that Little Sun leaves: tongue beside tongue of rising fire. */
+/** Draws the Wall of Flames, and the ring that Fire Whip leaves: tongue beside tongue of rising fire. */
 public final class FireWallEffect {
 	/** Blocks between two columns of flames, and how many flames are on their way up in each. */
 	private static final double SPACING = 0.3;

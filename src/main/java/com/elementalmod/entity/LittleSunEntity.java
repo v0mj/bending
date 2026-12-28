@@ -1,9 +1,7 @@
 package com.elementalmod.entity;
 
 import com.elementalmod.ability.Targeting;
-import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.Heat;
-import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,7 +42,6 @@ public class LittleSunEntity extends FireShotEntity {
 	private static final float PLAYER_SHARE = 0.5f;
 	/** What is left of the damage at the edge. */
 	private static final float EDGE_SHARE = 0.4f;
-	private static final int CORONA_TICKS = 100;
 
 	private static final EntityDataAccessor<Float> SIZE =
 			SynchedEntityData.defineId(LittleSunEntity.class, EntityDataSerializers.FLOAT);
@@ -204,9 +201,6 @@ public class LittleSunEntity extends FireShotEntity {
 					out = out.length() < 0.05 ? getDeltaMovement().multiply(1.0, 0.0, 1.0) : out;
 					BentEntity.push(other, out.normalize().scale((0.4 + 0.6 * size) * kept).add(0.0, (0.3 + 0.25 * size) * kept, 0.0));
 				}
-			}
-			if (share == 1.0f && owner instanceof ServerPlayer player && BendingManager.has(player, Skill.CORONA)) {
-				level().addFreshEntity(FireWallEntity.corona(player, position(), Mth.lerp(size, 2.0, 4.0), CORONA_TICKS));
 			}
 		}
 		play(ModSounds.LITTLE_SUN_BURST, 1.0f + 0.8f * size, 1.2f - 0.5f * size);

@@ -33,7 +33,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `holding_stance` | 40 | One foot ahead, both hands hold somebody up in the air ahead by tentacles. Strain in the body. Aim 1 |
 | `surf_stance` | 40 | Riding a wave. The body is already turned 55 degrees to the left of the ride by the game, so the ride goes to the right and ahead of the body. Bent knees, feet wide along the ride (to the right and left), arms balancing. Aim 0 |
 | `kite_stance` | 48 | Flying somebody like a kite: one foot ahead, leaning back, right hand high beside the head on the string, left hand reeling at the chest. Aim 0.4 |
-| `stream_stance` | 36 | Carried by a river of air: chest far ahead, arms and legs trailing behind. Aim 0 |
+| `stream_stance` | 36 | Flying through the Wind Tunnel: chest far ahead, arms and legs trailing behind. Aim 0 |
 | `storm_eye_stance` | 40 | Wide stance, the right palm ahead and the left one behind, both stirring the wind around the body. On the ball of air only the arms take part. Aim 0 |
 | `whirlball_stance` | 40 | Cross-legged on top of a ball of air, both hands low beside it to keep it whirling. The game leans the whole body. Aim 0 |
 | `steer_stance` | 40 | Steering something far away, the tornado or the dragon: the right hand points ahead at it and draws small curves, the left arm is far behind. Aim 0.8 |
@@ -61,7 +61,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `homewind` | 24 | Starts in `charge_big`. The right arm is flung from the hip across the body like a discus by tick 3.5, held until 12. Aim 0.8 |
 | `kite` | 18 | 0-3 scoops low, by tick 7 the right hand is up on the string. Ends in `kite_stance`. Aim 0.4 |
 | `kite_yank` | 24 | Starts in `kite_stance`. By tick 3.5 the whole weight has dropped onto the string, held until 12. Aim 0.2 |
-| `slipstream` | 9 | Both arms draw the air from the left hip out to where it goes by tick 3, then the ride begins in `stream_stance`. Aim 0.8 |
+| `wind_tunnel` | 9 | Both arms draw the air from the left hip out to where it goes by tick 3, then the ride begins in `stream_stance`. Aim 0.8 |
 | `whirlball` | 18 | 0-3 gathers the air low between the hands, 3-7.5 hops up with the legs tucked in, by 11.5 lands cross-legged and sinks in. Ends in `whirlball_stance`. Aim 0 |
 | `storm_eye` | 20 | 0-3.5 wraps the wind around the body with crossed arms, by tick 8 both arms fling open. Ends in `storm_eye_stance`. Aim 0 |
 | `storm_eye_throw` | 26 | Starts in `storm_eye_stance`. 0-3 winds up far to the right, by tick 6.5 the right hand points where everything flies, held until 16. Aim 0.8 |
@@ -95,6 +95,8 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `fireflies_send` | 24 | From high beside the head the right hand points straight at the target by tick 3.5, held until 13, the left arm far behind. Aim 0.8 |
 | `phoenix` | 38 | 0-3 crouches with crossed arms, by tick 10 both arms are up and wide like wings, held until 22. While the key makes it grow, the clip waits at 13. Aim 0 |
 | `phoenix_dive` | 28 | The wings of the arms fold: by tick 4.5 the right hand is thrust down ahead, held until 15, the left one behind. Aim 0.5 |
+| `fire_whip` | 30 | 0-1 coiled far to the right with the right hand behind, 1-7 the arm sweeps flat across to the left with hips and chest, held until 14. Aim 0.3 |
+| `fire_whip_yank` | 28 | Starts as the whip wraps around somebody: 0-2.2 both hands reach ahead on the whip, by tick 4.5 the whole weight has hauled it to the right hip, held until 14. The target starts to fly at 3. Aim 0.2 |
 | `phoenix_rebirth` | 42 | 0-4 sunk down, by tick 10 thrown upright with the chest and both arms wide open, held until 24. Aim 0 |
 | `launch_pad` | 24 | 0-1 a deep squat, by tick 3 stretched out with the right fist straight up, held until 12. The legs only join in on the ground. Aim 0 |
 | `fissure` | 30 | 0-2.4 the right knee and both arms are high, the foot stomps at tick 4 with both arms pressed down, held until 15. Aim 0 |

@@ -74,8 +74,8 @@ public enum Skill {
 	AFTERBURNER(Branch.BLAZE, 1, 1, FIRST_SPARK),
 	WIDE_FLAMES(Branch.BLAZE, 2, 2, AFTERBURNER),
 	MORE_FUEL(Branch.BLAZE, 3, 2, WIDE_FLAMES),
-	QUICK_SUNRISE(Branch.BLAZE, 4, 3, MORE_FUEL),
-	CORONA(Branch.BLAZE, 5, 3, QUICK_SUNRISE),
+	QUICK_WINGS(Branch.BLAZE, 4, 3, MORE_FUEL),
+	CORONA(Branch.BLAZE, 5, 3, QUICK_WINGS),
 
 	FIRM_STANCE(Branch.WALL, 0, 1, null),
 
@@ -155,7 +155,7 @@ public enum Skill {
 	/**
 	 * Three for each element. Water: less water per move, more water, and less waiting. Wind: the ball of air,
 	 * the shield and the silence, and the balloon with less waiting. Fire: heat and what it is good for, fists and
-	 * breath with less waiting, and the jets, the wall and the sun. Earth: the boulder and the hand, the wall
+	 * breath with less waiting, and the jets, the wall, the Phoenix and the whip. Earth: the boulder and the hand, the wall
 	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive.
 	 */
 	public enum Branch {

@@ -7,6 +7,7 @@ import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
+import com.elementalmod.bending.Heat;
 import com.elementalmod.bending.Skill;
 import com.elementalmod.bending.Soaked;
 import com.elementalmod.client.ElementalModClient;
@@ -28,13 +29,14 @@ import com.elementalmod.entity.FireJetsEntity;
 import com.elementalmod.entity.StoneJawsEntity;
 import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.FireWallEntity;
+import com.elementalmod.entity.FireWhipEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
 import com.elementalmod.entity.TornadoEntity;
-import com.elementalmod.entity.VacuumEntity;
+import com.elementalmod.entity.WindTunnelEntity;
 import com.elementalmod.entity.VineGrabEntity;
 import com.elementalmod.entity.WaterShotEntity;
 import com.elementalmod.entity.WaterSurfEntity;
@@ -108,6 +110,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.StreamSupport;
 
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
@@ -778,13 +781,52 @@ public class SmokeTest implements ClientModInitializer {
 		testRebirth(start + 200);
 		testHotPotato(start + 270);
 		testFireflies(start + 410);
-		int earth = start + 540;
+		testFireWhip(start + 530);
+		int earth = start + 740;
 		at(earth - 4, () -> bend(Element.EARTH));
 		testLaunchPad(earth);
 		testFissure(earth + 130);
 		testStoneArmor(earth + 230);
 		testGolem(earth + 370);
-		at(earth + 640, this::finish);
+		testWindTunnel(earth + 650);
+		at(earth + 840, this::finish);
+	}
+
+	/** Through the tunnel, back from its other end, and then a husk goes through. */
+	private void testWindTunnel(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(this::placeHusks);
+			bend(Element.WIND);
+		});
+		at(start + 6, () -> look(0.0f, -5.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 8, "yt_ride", 1, 41, 4);
+		at(start + 56, () -> {
+			ElementalMod.LOGGER.info("(smoke) the tunnel took the player to {}", client.player.position());
+			check(client.player.getZ() > 82.0, "the tunnel should take the player to its end, they are at " + client.player.position());
+		});
+		at(start + 60, () -> {
+			look(180.0f, 5.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				Vec3 end = player().serverLevel().getEntitiesOfClass(WindTunnelEntity.class, player().getBoundingBox().inflate(80)).getFirst().at(0.97);
+				player().teleportTo(player().serverLevel(), end.x, end.y - 0.9, end.z, 180.0f, 5.0f);
+			});
+		});
+		shots(start + 62, "yt_back", 2, 34, 4);
+		at(start + 110, () -> check(client.player.getZ() < 46.0, "the tunnel should bring the player back too, they are at " + client.player.position()));
+		at(start + 114, () -> {
+			onServer(() -> placeHusks(90.5, 42.5));
+			watchFrom(new Vec3(122.0, FLOOR_Y + 9.0, 62.0), 90.0f, 8.0f);
+		});
+		shots(start + 114, "yt_side", 6, 54, 8);
+		at(start + 176, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) the tunnel took the husk to {}", husks.getFirst().position());
+			check(husks.getFirst().getZ() > 78.0, "the tunnel should take the husk through, it is at " + husks.getFirst().position());
+			check(husks.getFirst().getHealth() == 60.0f && player().getHealth() == player().getMaxHealth(), "nobody should be hurt by it");
+		}));
 	}
 
 	/** The coal has to jump over to the second husk and burst there. */
@@ -794,7 +836,7 @@ public class SmokeTest implements ClientModInitializer {
 			look(0.0f, 2.0f);
 			view(CameraType.THIRD_PERSON_BACK);
 		});
-		at(start + 8, () -> key(GLFW.GLFW_KEY_6));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
 		shots(start + 8, "ya_throw", 1, 9, 2);
 		at(start + 20, () -> watchFrom(new Vec3(93.6, FLOOR_Y + 1.9, 44.2), 38.0f, 6.0f));
 		shots(start + 20, "ya_carried", 4, 80, 19);
@@ -804,6 +846,48 @@ public class SmokeTest implements ClientModInitializer {
 			check(husks.stream().allMatch(husk -> husk.getHealth() < 57.0f), "the coal should have been on both husks");
 			check(husks.stream().anyMatch(husk -> husk.getHealth() < 52.0f), "the coal should burst");
 		}));
+	}
+
+	/** The sweep has to hit all three, and only the one in the middle is yanked over. */
+	private void testFireWhip(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 48.0, 85.5, 45.0, 95.0, 46.0));
+		});
+		at(start + 4, () -> look(0.0f, 4.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 8, "yw_back", 1, 28, 1);
+		at(start + 40, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the whip a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 57.0f), "the whip should hit everybody ahead");
+			check(husks.getFirst().distanceTo(player()) < 3.2f, "the whip should yank the one in the middle over, they are at " + husks.getFirst().position());
+			check(husks.getFirst().getHealth() < husks.get(1).getHealth() - 2.0f, "the one it yanks should be hurt twice");
+			check(husks.stream().skip(1).allMatch(husk -> husk.distanceTo(player()) > 6.0f), "the others should stay away");
+			placeHusks(90.5, 48.0, 85.5, 45.0);
+		}));
+		at(start + 44, () -> {
+			look(0.0f, 4.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 50, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 50, "yw_eyes", 2, 26, 2);
+		at(start + 90, () -> {
+			onServer(() -> placeHusks(90.5, 48.5));
+			watchFrom(new Vec3(97.5, FLOOR_Y + 5.4, 37.0), 42.0f, 28.0f);
+		});
+		at(start + 98, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 98, "yw_side", 2, 26, 2);
+		// With nobody there it only cracks.
+		at(start + 140, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+			onServer(() -> placeHusks());
+		});
+		at(start + 146, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 146, "yw_miss", 1, 17, 2);
+		at(start + 170, () -> check(StreamSupport.stream(client.level.entitiesForRendering().spliterator(), false).noneMatch(FireWhipEntity.class::isInstance),
+				"the whip should be gone"));
 	}
 
 	/** By night, because they have to light up the place. The light exists only on the client. */
@@ -817,7 +901,7 @@ public class SmokeTest implements ClientModInitializer {
 			});
 		});
 		at(start + 4, () -> look(0.0f, 6.0f));
-		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_6));
 		shots(start + 8, "yb_rise", 3, 12, 3);
 		at(start + 44, () -> {
 			screenshot("yb_night");
@@ -831,7 +915,7 @@ public class SmokeTest implements ClientModInitializer {
 			view(CameraType.THIRD_PERSON_BACK);
 		});
 		at(start + 54, () -> look(0.0f, 2.0f));
-		at(start + 56, () -> key(GLFW.GLFW_KEY_7));
+		at(start + 56, () -> key(GLFW.GLFW_KEY_6));
 		shots(start + 56, "yb_dive", 2, 26, 4);
 		at(start + 104, () -> {
 			onServer(() -> {
@@ -849,12 +933,12 @@ public class SmokeTest implements ClientModInitializer {
 			look(0.0f, 2.0f);
 			watchFrom(new Vec3(90.5, FLOOR_Y + 3.0, 26.0), 0.0f, -15.0f);
 		});
-		at(start + 8, () -> hold(numberKey(8), true));
+		at(start + 8, () -> hold(numberKey(7), true));
 		shots(start + 8, "yd_rise", 6, 46, 8);
-		at(start + 58, () -> hold(numberKey(8), false));
+		at(start + 58, () -> hold(numberKey(7), false));
 		shots(start + 58, "yd_circle", 10, 60, 5);
 		at(start + 122, () -> watchFrom(new Vec3(101.0, FLOOR_Y + 4.0, 47.0), 70.0f, 0.0f));
-		at(start + 126, () -> key(GLFW.GLFW_KEY_8));
+		at(start + 126, () -> key(GLFW.GLFW_KEY_7));
 		shots(start + 126, "yd_dive", 2, 40, 2);
 		at(start + 172, () -> onServer(() -> {
 			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the phoenix a husk has {} health at {}", husk.getHealth(), husk.position()));
@@ -869,7 +953,7 @@ public class SmokeTest implements ClientModInitializer {
 			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.THIRD_PERSON_FRONT);
 		});
-		at(start + 4, () -> key(GLFW.GLFW_KEY_8));
+		at(start + 4, () -> key(GLFW.GLFW_KEY_7));
 		at(start + 36, () -> onServer(() -> {
 			player().invulnerableTime = 0;
 			player().hurt(player().damageSources().generic(), 1000.0f);
@@ -1984,11 +2068,10 @@ public class SmokeTest implements ClientModInitializer {
 		});
 	}
 
-	/** Pinball, Cloud Steps, Vacuum, Tornado and Cloud Dragon. */
+	/** Pinball, Cloud Steps, Tornado and Cloud Dragon. */
 	private void testNewWind(int start) {
 		testPinball(start);
 		testCloudSteps(start + 110);
-		testVacuum(start + 220);
 		testTornado(start + 280);
 		testCloudDragon(start + 500);
 		// The bodies in all five movements side by side.
@@ -1997,7 +2080,7 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 20.5, 0.0f, 0.0f));
 		});
 		at(start + 726, () -> watchFrom(new Vec3(0.5, LAKE_Y + 1.6, LAKE_Z - 14.0), 0.0f, 6.0f));
-		showMotions(start + 728, "yf", BendingMotion.PINBALL, BendingMotion.CLOUD_STEPS, BendingMotion.VACUUM, BendingMotion.TORNADO, BendingMotion.CLOUD_DRAGON);
+		showMotions(start + 728, "yf", BendingMotion.PINBALL, BendingMotion.CLOUD_STEPS, BendingMotion.WIND_TUNNEL, BendingMotion.TORNADO, BendingMotion.CLOUD_DRAGON);
 	}
 
 	/** Presses the key that switches the element until it is this one. */
@@ -2011,7 +2094,6 @@ public class SmokeTest implements ClientModInitializer {
 		testFlameFists(start);
 		testDragonBreath(start + 76);
 		testFireWall(start + 170);
-		testLittleSun(start + 282);
 		testFullHeat(start + 396);
 		testFireJets(start + 450);
 		testFireSkills(start + 566);
@@ -2021,7 +2103,7 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> player().teleportTo(player().serverLevel(), 0.5, LAKE_Y, LAKE_Z - 20.5, 0.0f, 0.0f));
 		});
 		at(start + 756, () -> watchFrom(new Vec3(0.5, LAKE_Y + 1.6, LAKE_Z - 14.0), 0.0f, 6.0f));
-		showMotions(start + 758, "zz", BendingMotion.FIRE_JAB, BendingMotion.FIRE_CROSS, BendingMotion.FIRE_KICK, BendingMotion.FIRE_WALL, BendingMotion.LITTLE_SUN);
+		showMotions(start + 758, "zz", BendingMotion.FIRE_JAB, BendingMotion.FIRE_CROSS, BendingMotion.FIRE_KICK, BendingMotion.FIRE_WALL, BendingMotion.FIRE_WHIP);
 		testAttunement(start + 796);
 	}
 
@@ -2505,42 +2587,21 @@ public class SmokeTest implements ClientModInitializer {
 		}));
 	}
 
-	/** Grown to full size over four husks, which is enough for full heat. */
-	private void testLittleSun(int start) {
-		at(start, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
-			onServer(() -> placeHusks(90.5, 56.0, 92.5, 57.0, 88.5, 57.0, 90.5, 59.0));
-			watchFrom(new Vec3(103.0, FLOOR_Y + 4.0, 40.0), 68.0f, 2.0f);
-		});
-		at(start + 4, () -> look(0.0f, 5.0f));
-		at(start + 8, () -> hold(numberKey(5), true));
-		shots(start + 8, "zd_sun_grow", 4, 56, 7);
-		at(start + 66, () -> {
-			watchFrom(null, 0.0f, 0.0f);
-			view(CameraType.FIRST_PERSON);
-		});
-		at(start + 69, () -> screenshot("zd_sun_eyes"));
-		at(start + 70, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
-			watchFrom(new Vec3(106.0, FLOOR_Y + 5.0, 46.0), 78.0f, 6.0f);
-		});
-		at(start + 72, () -> hold(numberKey(5), false));
-		shots(start + 72, "zd_sun", 2, 34, 2);
-		at(start + 110, () -> {
-			onServer(() -> {
-				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the sun a husk has {} health", husk.getHealth()));
-				check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f) && husks.stream().anyMatch(husk -> husk.getHealth() < 44.0f), "the sun should hurt all four husks");
-			});
-			check(ElementalModClient.isFierce(), "that many hits should lead to full heat, the heat is " + ElementalModClient.heat());
-		});
-	}
-
 	private void testFullHeat(int start) {
 		at(start, () -> {
 			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.FIRST_PERSON);
-			onServer(() -> placeHusks(90.5, 46.0));
+			onServer(() -> {
+				placeHusks(90.5, 46.0);
+				// Four hard blows are enough.
+				for (int i = 0; i < 4; i++) {
+					husks.getFirst().invulnerableTime = 0;
+					Heat.strike(new FireWhipEntity(player()), player(), husks.getFirst(), 12.0f, 1.0f, 0.0f);
+				}
+				placeHusks(90.5, 46.0);
+			});
 		});
+		at(start + 4, () -> check(ElementalModClient.isFierce(), "that many hits should lead to full heat, the heat is " + ElementalModClient.heat()));
 		at(start + 3, () -> look(0.0f, 4.0f));
 		at(start + 5, () -> key(GLFW.GLFW_KEY_1));
 		at(start + 7, () -> screenshot("ze_full_heat_fist"));
@@ -2597,7 +2658,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 112, () -> onServer(() -> check(player().getHealth() == player().getMaxHealth(), "the fall after the flight should not hurt, health is " + player().getHealth())));
 	}
 
-	/** The kick that explodes, and the ring that Little Sun leaves. */
+	/** The kick that explodes, and the ring that Fire Whip leaves. */
 	private void testFireSkills(int start) {
 		at(start, () -> {
 			onServer(() -> {
@@ -2614,8 +2675,13 @@ public class SmokeTest implements ClientModInitializer {
 			screenshot("zg_powder_kick");
 			onServer(() -> check(husks.get(1).getHealth() < 58.0f, "Powder Kick should also hit who stands beside, health is " + husks.get(1).getHealth()));
 		});
-		at(start + 40, () -> look(0.0f, 14.0f));
-		at(start + 42, () -> key(GLFW.GLFW_KEY_5));
+		// The kicks threw them out of reach.
+		at(start + 34, () -> onServer(() -> {
+			placeHusks(90.5, 48.0);
+			BendingManager.set(player(), new BendingData(100, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values())));
+		}));
+		at(start + 38, () -> look(0.0f, 3.0f));
+		at(start + 42, () -> key(GLFW.GLFW_KEY_8));
 		at(start + 76, () -> {
 			screenshot("zg_corona");
 			onServer(() -> check(player().serverLevel().getEntitiesOfClass(FireWallEntity.class, player().getBoundingBox().inflate(30)).stream()
@@ -2732,6 +2798,8 @@ public class SmokeTest implements ClientModInitializer {
 					ElementalMod.LOGGER.info("(smoke) after the pinball a husk has {} health", husk.getHealth());
 				}
 				check(husks.stream().anyMatch(husk -> husk.getHealth() < 57.5f), "a pinball that bounced should hit a husk harder");
+				// Close together, so it goes back and forth between them faster than the pause of the game between two blows.
+				placeHusks(89.0, 47.0, 91.8, 47.0);
 				player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y, 40.0, 14.0f, 4.0f);
 			});
 			watchFrom(null, 0.0f, 0.0f);
@@ -2744,6 +2812,7 @@ public class SmokeTest implements ClientModInitializer {
 		shots(start + 78, "ya_held", 2, 22, 2);
 		at(start + 108, () -> onServer(() -> {
 			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the held pinball a husk has {} health", husk.getHealth()));
+			check(husks.stream().mapToDouble(husk -> 60.0 - husk.getHealth()).sum() > 26.0, "every bounce of the pinball should hurt");
 			fill(84, floor, 38, 97, floor + 3, 52, Blocks.AIR);
 			placeHusks();
 		}));
@@ -2773,26 +2842,6 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 75, () -> screenshot("yb_steps_own_eyes"));
 		at(start + 78, () -> key(GLFW.GLFW_KEY_6));
 		at(start + 84, () -> onServer(() -> check(CloudStepsEntity.of(player()) == null, "the same key should end the steps")));
-	}
-
-	private void testVacuum(int start) {
-		at(start, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
-			onServer(() -> placeHusks(87.0, 46.5, 94.0, 48.0, 90.5, 49.5));
-			watchFrom(new Vec3(100.5, FLOOR_Y + 4.5, 42.0), 56.0f, 17.0f);
-		});
-		at(start + 4, () -> look(0.0f, 10.0f));
-		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
-		shots(start + 9, "yc_vacuum", 1, 35, 2);
-		at(start + 29, () -> onServer(() -> {
-			Vec3 middle = player().serverLevel().getEntitiesOfClass(VacuumEntity.class, player().getBoundingBox().inflate(30)).getFirst().position();
-			husks.forEach(husk -> check(husk.getBoundingBox().getCenter().distanceTo(middle) < 2.6, "the vacuum should pull a husk in, it is "
-					+ husk.getBoundingBox().getCenter().distanceTo(middle) + " away"));
-		}));
-		at(start + 50, () -> onServer(() -> husks.forEach(husk -> {
-			check(husk.getHealth() < 54.0f, "the air should hurt when it slams back, health is " + husk.getHealth());
-			check(husk.distanceToSqr(90.5, FLOOR_Y, 49.5) > 9.0, "the air should throw a husk out, it is at " + husk.position());
-		})));
 	}
 
 	/** Grown to full size, then through water, then through fire. */
