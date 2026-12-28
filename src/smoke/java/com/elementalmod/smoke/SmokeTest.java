@@ -48,6 +48,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.serialization.JsonOps;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -110,12 +111,15 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.stream.StreamSupport;
 
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
 	private static final int TIMEOUT_TICKS = 9400;
+	private static final long LONGEST_WAIT_NANOS = 400_000_000L;
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
@@ -144,6 +148,10 @@ public class SmokeTest implements ClientModInitializer {
 	private Minecraft client;
 	private int totalTicks;
 	private int worldTicks = -1;
+	/** Both sides count their ticks, so that neither runs ahead when the computer is busy. */
+	private volatile int clientSteps;
+	private volatile int serverSteps;
+	private volatile boolean paced;
 	private boolean creatingWorld;
 	private boolean skipping;
 	private Cow target;
@@ -725,6 +733,12 @@ public class SmokeTest implements ClientModInitializer {
 		}
 
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		ServerTickEvents.START_SERVER_TICK.register(server -> {
+			if (paced && !waitFor(() -> serverSteps - clientSteps < 2)) {
+				serverSteps = clientSteps;
+			}
+			serverSteps++;
+		});
 	}
 
 	private void testWind() {
@@ -2654,7 +2668,7 @@ public class SmokeTest implements ClientModInitializer {
 			view(CameraType.THIRD_PERSON_BACK);
 			key(GLFW.GLFW_KEY_4);
 		});
-		at(start + 72, () -> check(!client.player.isPassenger(), "the same key should end the flight"));
+		at(start + 84, () -> check(!client.player.isPassenger(), "the same key should end the flight"));
 		at(start + 112, () -> onServer(() -> check(player().getHealth() == player().getMaxHealth(), "the fall after the flight should not hurt, health is " + player().getHealth())));
 	}
 
@@ -2911,17 +2925,24 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 101, () -> key(GLFW.GLFW_KEY_9));
 		at(start + 107, () -> check(client.player.getVehicle() instanceof CloudDragonEntity, "the same key should put the player on the dragon"));
-		shots(start + 107, "ye_ride", 1, 13, 3);
+		shots(start + 101, "ye_mount", 1, 13, 2);
 		at(start + 122, () -> {
 			check(client.player.getY() > FLOOR_Y + 2.0, "the dragon should carry the player up, they are at " + client.player.position());
-			client.player.setYRot(50.0f);
+			client.player.setYRot(80.0f);
+			client.player.setXRot(-35.0f);
 		});
-		shots(start + 122, "ye_ride_turn", 4, 16, 4);
+		shots(start + 122, "ye_ride_turn", 2, 10, 2);
+		at(start + 133, () -> {
+			client.player.setYRot(20.0f);
+			client.player.setXRot(35.0f);
+		});
+		shots(start + 133, "ye_ride_dive", 2, 6, 2);
 		at(start + 140, () -> {
 			view(CameraType.FIRST_PERSON);
 			client.player.setXRot(6.0f);
 		});
-		at(start + 144, () -> screenshot("ye_ride_own_eyes"));
+		at(start + 142, () -> screenshot("ye_ride_own_eyes_turn"));
+		at(start + 145, () -> screenshot("ye_ride_own_eyes"));
 		at(start + 146, () -> {
 			view(CameraType.THIRD_PERSON_FRONT);
 		});
@@ -3216,6 +3237,18 @@ public class SmokeTest implements ClientModInitializer {
 		}
 	}
 
+	/** Waits a moment for the other side. Returns false when it does not come, because it has stopped. */
+	private static boolean waitFor(BooleanSupplier ready) {
+		long end = System.nanoTime() + LONGEST_WAIT_NANOS;
+		while (!ready.getAsBoolean()) {
+			if (System.nanoTime() > end) {
+				return false;
+			}
+			LockSupport.parkNanos(200_000L);
+		}
+		return true;
+	}
+
 	private void tick(Minecraft minecraft) {
 		client = minecraft;
 		if (++totalTicks > TIMEOUT_TICKS) {
@@ -3237,6 +3270,16 @@ public class SmokeTest implements ClientModInitializer {
 		if (++worldTicks == 0 && skipping) {
 			worldTicks = START_TICK;
 		}
+		if (client.isPaused() || !waitFor(() -> clientSteps - serverSteps < 2)) {
+			clientSteps = serverSteps;
+		}
+		// Several ticks in one frame would otherwise get to see what the server sent only after the last of them.
+		client.managedBlock(() -> client.getPendingTasksCount() == 0);
+		if (client.player == null || client.level == null) {
+			return;
+		}
+		clientSteps++;
+		paced = !client.isPaused();
 		Runnable step = script.get(worldTicks);
 		if (step != null) {
 			step.run();

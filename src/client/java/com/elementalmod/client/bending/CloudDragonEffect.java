@@ -4,13 +4,20 @@ import com.elementalmod.client.render.WaterBlobs;
 import com.elementalmod.client.render.WindFlecks;
 import com.elementalmod.client.render.WindPuffs;
 import com.elementalmod.entity.CloudDragonEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,6 +40,15 @@ public final class CloudDragonEffect {
 	/** The ridge on the back and the ends of the mane have a stronger mint than any other wind. */
 	private static final int MINT = 0x6FD3C4;
 	private static final double MOVED = 0.02;
+	/** Degrees it banks for each degree it turns in a tick, and at most. */
+	private static final float BANK = 4.5f;
+	private static final float MOST_BANK = 34.0f;
+	/** So far behind the rider it is level again. */
+	private static final float LEVEL_BEHIND = 5.0f;
+	/** The feet of the rider are so far above its skin, because the puffs are thick. */
+	private static final double FEET = 0.16;
+	private static final float HEAD_LIFT = 70.0f;
+	private static final float HANDS_VIEW = 70.0f;
 
 	private static final Map<CloudDragonEntity, Trail> TRAILS = new HashMap<>();
 
@@ -50,6 +66,53 @@ public final class CloudDragonEffect {
 
 	static boolean isSteering(Player player) {
 		return TRAILS.keySet().stream().anyMatch(dragon -> dragon.owner() == player && !dragon.isHeld() && !dragon.hasPassenger(player));
+	}
+
+	static boolean isRiding(@Nullable Entity entity) {
+		return entity != null && entity.getVehicle() instanceof CloudDragonEntity;
+	}
+
+	/** Where the dragon of a rider flies, as the yaw of a body. */
+	static float heading(Player rider) {
+		Trail trail = trailOf(rider);
+		return trail == null ? rider.getYRot() : trail.yaw;
+	}
+
+	/** Puts the rider on its back and lets them tilt and bank with it. */
+	public static void turnBody(Entity rider, PoseStack pose, float bodyYaw, float partialTick) {
+		Trail trail = trailOf(rider);
+		if (trail == null || !(rider.getVehicle() instanceof CloudDragonEntity dragon)) {
+			return;
+		}
+		// Around the middle of the dragon.
+		pose.translate(0.0, CloudDragonEntity.MIDDLE - dragon.seat(), 0.0);
+		pose.mulPose(Axis.YP.rotationDegrees(Mth.wrapDegrees(bodyYaw - Mth.rotLerp(partialTick, trail.oldYaw, trail.yaw))));
+		pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTick, trail.oldClimb, trail.climb)));
+		pose.mulPose(Axis.ZP.rotationDegrees(-Mth.lerp(partialTick, trail.oldBank, trail.bank)));
+		pose.translate(0.0, feet(CloudDragonEntity.scale(dragon.size(partialTick))), 0.0);
+	}
+
+	/** Above the middle of the dragon. */
+	private static double feet(float scale) {
+		return GIRTH * scale + FEET;
+	}
+
+	/** Lifts the head of the rider again, so that it looks where they do. */
+	static Quaternionf headLevel(Entity rider) {
+		Trail trail = trailOf(rider);
+		return trail == null ? new Quaternionf() : new Quaternionf().rotationX(Mth.clamp(trail.climb, -HEAD_LIFT, HEAD_LIFT) * Mth.DEG_TO_RAD);
+	}
+
+	/** How much wider the view gets on it. */
+	public static float fieldOfView(Entity rider) {
+		return isRiding(rider) ? 1.12f : 1.0f;
+	}
+
+	@Nullable
+	private static Trail trailOf(Entity rider) {
+		// The figure in the inventory screen keeps its normal pose.
+		return rider.getVehicle() instanceof CloudDragonEntity dragon
+				&& !(Minecraft.getInstance().screen instanceof EffectRenderingInventoryScreen<?>) ? TRAILS.get(dragon) : null;
 	}
 
 	public static void tick(Minecraft client) {
@@ -96,6 +159,9 @@ public final class CloudDragonEffect {
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 		TRAILS.forEach((dragon, trail) -> {
 			Spine spine = new Spine(dragon, trail, partialTick);
+			if (dragon.getFirstPassenger() instanceof Player rider) {
+				findGrips(context, spine, rider, partialTick);
+			}
 			WindPuffs wind = WindPuffs.at(buffers, dragon.position().add(0.0, 1.0, 0.0));
 			drawBody(wind, spine);
 			drawLegs(wind, spine);
@@ -103,6 +169,25 @@ public final class CloudDragonEffect {
 			drawHead(wind, spine);
 		});
 		buffers.endBatch(WindPuffs.RENDER_TYPE);
+	}
+
+	/** The antlers bend back into the hands of the rider. In first person those are where the view shows them. */
+	private static void findGrips(WorldRenderContext context, Spine spine, Player rider, float partialTick) {
+		Camera camera = context.camera();
+		spine.ownEyes = !camera.isDetached() && camera.getEntity() == rider;
+		Body seat = new Body(spine, 0.0f);
+		for (int hand = 0; hand < 2; hand++) {
+			if (spine.ownEyes) {
+				Vector3f fist = BendingAnimations.viewFist(hand == 0);
+				// The hands are drawn with a narrower view than the world.
+				double wider = 1.0 / context.projectionMatrix().m11() / Math.tan(HANDS_VIEW * 0.5 * Mth.DEG_TO_RAD);
+				spine.grips[hand] = camera.getPosition().add(new Vec3(camera.getLookVector()).scale(-fist.z))
+						.add(new Vec3(camera.getLeftVector()).scale(-fist.x * wider)).add(new Vec3(camera.getUpVector()).scale(fist.y * wider));
+			} else {
+				Vec3 fist = BendingAnimations.dragonGrip(rider, partialTick, hand == 0);
+				spine.grips[hand] = spine.seat.add(seat.side.scale(fist.x)).add(seat.up.scale(feet(spine.scale) + fist.y)).add(seat.ahead.scale(fist.z));
+			}
+		}
 	}
 
 	private static void drawBody(WindPuffs wind, Spine spine) {
@@ -224,12 +309,15 @@ public final class CloudDragonEffect {
 		// Fangs at the front of the upper jaw.
 		wind.fleck(head.at(right * 0.24, -0.16, 1.22), 0.055f * s, 0xFFFFFF);
 		wind.fleck(head.at(right * 0.24, -0.25, 1.22), 0.035f * s, 0xFFFFFF);
-		// The antler sweeps back and has a second point.
-		for (int i = 0; i < 22; i++) {
-			float share = i / 21.0f;
-			wind.fleck(head.at(right * (0.26 + 0.34 * share), 0.4 + 0.62 * Math.sin(share * 1.5), -0.1 - 1.0 * share), Mth.lerp(share, 0.12f, 0.045f) * s, HORN);
+		// The antler sweeps back and has a second point. A rider holds on to its end.
+		Vec3 grip = spine.grips[right > 0 ? 0 : 1];
+		Vec3 pull = grip == null ? Vec3.ZERO : grip.subtract(head.at(right * 0.6, 1.02, -1.1));
+		for (int i = 0; i < 30; i++) {
+			float share = i / 29.0f;
+			wind.fleck(head.at(right * (0.26 + 0.34 * share), 0.4 + 0.62 * Math.sin(share * 1.5), -0.1 - 1.0 * share).add(pull.scale(share * share)),
+					Mth.lerp(share, 0.12f, 0.045f) * s, HORN);
 			if (i < 10) {
-				wind.fleck(head.at(right * (0.4 + 0.035 * i), 0.78 + 0.035 * i, -0.42 + 0.045 * i), (0.08f - 0.004f * i) * s, HORN);
+				wind.fleck(head.at(right * (0.4 + 0.035 * i), 0.78 + 0.035 * i, -0.42 + 0.045 * i).add(pull.scale(0.16)), (0.08f - 0.004f * i) * s, HORN);
 			}
 		}
 		// The long whisker trails behind in waves.
@@ -251,11 +339,12 @@ public final class CloudDragonEffect {
 	private static void drawMane(WindPuffs wind, Spine spine, Head head, float s) {
 		for (int lock = 0; lock < 13; lock++) {
 			double angle = -0.55 + lock * (Math.PI + 1.1) / 12.0;
-			if (spine.ridden && Math.sin(angle) > 0.75) {
+			boolean top = spine.ridden && Math.sin(angle) > 0.6;
+			if (top && spine.ownEyes) {
 				// The rider would have these in the face.
 				continue;
 			}
-			for (int i = 0; i < 7; i++) {
+			for (int i = 0; i < (top ? 4 : 7); i++) {
 				float share = i / 6.0f;
 				double wave = 0.1 * share * Math.sin(spine.age * 0.32 - share * 3.0 + lock * 1.7);
 				double out = 0.42 + 0.5 * Math.sin(share * 2.2) + wave;
@@ -277,21 +366,42 @@ public final class CloudDragonEffect {
 		private final List<Vec3> places = new ArrayList<>();
 		private Vec3 ahead;
 		private Vec3 oldAhead;
+		/** The same as angles of a body in degrees: where to, how steep up, and how far it leans to the right. */
+		private float yaw;
+		private float oldYaw;
+		private float climb;
+		private float oldClimb;
+		private float bank;
+		private float oldBank;
 
 		private Trail(CloudDragonEntity dragon) {
 			places.add(dragon.position());
 			ahead = dragon.owner() == null ? new Vec3(0.0, 0.0, 1.0) : Vec3.directionFromRotation(0.0f, dragon.owner().getYRot());
 			oldAhead = ahead;
+			turn();
+			oldYaw = yaw;
+		}
+
+		private void turn() {
+			if (ahead.horizontalDistance() > 0.1) {
+				yaw = (float) (Mth.atan2(-ahead.x, ahead.z) * Mth.RAD_TO_DEG);
+			}
+			climb = (float) Math.asin(Mth.clamp(ahead.y, -1.0, 1.0)) * Mth.RAD_TO_DEG;
+			bank += (Mth.clamp(Mth.wrapDegrees(yaw - oldYaw) * BANK, -MOST_BANK, MOST_BANK) - bank) * 0.25f;
 		}
 
 		private void tick(CloudDragonEntity dragon) {
 			Vec3 way = dragon.position().subtract(places.getFirst());
 			oldAhead = ahead;
+			oldYaw = yaw;
+			oldClimb = climb;
+			oldBank = bank;
 			if (way.length() < MOVED) {
 				return;
 			}
 			ahead = ahead.lerp(way.normalize(), 0.4);
 			ahead = ahead.length() < 0.05 ? way.normalize() : ahead.normalize();
+			turn();
 			places.addFirst(dragon.position());
 			double length = 0.0;
 			for (int i = 1; i < places.size(); i++) {
@@ -314,6 +424,12 @@ public final class CloudDragonEffect {
 		private final float scale;
 		private final float age;
 		private final boolean ridden;
+		/** Degrees to the right, at the head. */
+		private final float bank;
+		/** Whether it is seen by its rider in first person. */
+		private boolean ownEyes;
+		/** Where the hands of the rider hold the antlers, the right one first. */
+		private final Vec3[] grips = new Vec3[2];
 
 		private Spine(CloudDragonEntity dragon, Trail trail, float partialTick) {
 			Vec3 middle = new Vec3(0.0, CloudDragonEntity.MIDDLE, 0.0);
@@ -321,6 +437,7 @@ public final class CloudDragonEffect {
 			ahead = trail.oldAhead.lerp(trail.ahead, partialTick).normalize();
 			age = dragon.tickCount + partialTick;
 			ridden = dragon.isVehicle();
+			bank = Mth.lerp(partialTick, trail.oldBank, trail.bank);
 			scale = CloudDragonEntity.scale(dragon.size(partialTick));
 			places = new ArrayList<>();
 			places.add(seat);
@@ -339,8 +456,8 @@ public final class CloudDragonEffect {
 			if (distance <= 0.0f) {
 				// The neck rises a little and then points ahead.
 				float share = Math.min(1.0f, -distance / (NECK * scale));
-				// With a rider it is stretched ahead and low, so they can see over it.
-				return seat.add(ahead.scale(-distance)).add(0.0, (ridden ? -0.45 : 0.35) * scale * share * share * (3.0 - 2.0 * share), 0.0);
+				// With a rider it is stretched ahead, and in their own eyes so low that they can see over it.
+				return seat.add(ahead.scale(-distance)).add(0.0, (ownEyes ? -0.45 : ridden ? 0.0 : 0.35) * scale * share * share * (3.0 - 2.0 * share), 0.0);
 			}
 			for (int i = 1; i < behind.length; i++) {
 				if (behind[i] >= distance) {
@@ -368,8 +485,12 @@ public final class CloudDragonEffect {
 			Vec3 way = spine.smooth(distance - 0.3f).subtract(spine.smooth(distance + 0.3f));
 			ahead = way.lengthSqr() < 1.0e-6 ? spine.ahead : way.normalize();
 			Vec3 across = ahead.cross(new Vec3(0.0, 1.0, 0.0));
-			side = across.lengthSqr() < 1.0e-4 ? new Vec3(1.0, 0.0, 0.0) : across.normalize();
-			up = side.cross(ahead);
+			Vec3 level = across.lengthSqr() < 1.0e-4 ? new Vec3(1.0, 0.0, 0.0) : across.normalize();
+			Vec3 upright = level.cross(ahead);
+			// The front banks into turns, and the rest follows.
+			float bank = spine.bank * Mth.DEG_TO_RAD * (1.0f - Mth.clamp(distance / LEVEL_BEHIND, 0.0f, 1.0f));
+			side = level.scale(Mth.cos(bank)).subtract(upright.scale(Mth.sin(bank)));
+			up = upright.scale(Mth.cos(bank)).add(level.scale(Mth.sin(bank)));
 			float share = Mth.clamp(distance / spine.length, 0.0f, 1.0f);
 			// The waves start behind the rider, who sits still.
 			double wave = 0.5 * Math.min(1.0, Math.max(0.0, distance - 1.0) / 3.0) * spine.scale;

@@ -3,6 +3,7 @@ package com.elementalmod.entity;
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingManager;
+import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -124,6 +125,7 @@ public class CloudDragonEntity extends WindEntity {
 			end();
 		} else if (freeTick >= 0 && !owner.isPassenger()) {
 			owner.startRiding(this, true);
+			BendingMotion.DRAGON_MOUNT.play(owner);
 			play(ModSounds.CLOUD_DRAGON_MOUNT, 0.8f, 1.2f);
 		}
 	}
@@ -226,7 +228,8 @@ public class CloudDragonEntity extends WindEntity {
 		discard();
 	}
 
-	private double seat() {
+	/** How high above this entity the feet of the rider are. */
+	public double seat() {
 		return Mth.lerp(shownSize, SEAT, SEAT_FULL);
 	}
 

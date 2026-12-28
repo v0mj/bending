@@ -48,6 +48,8 @@ public final class BendingAnimations {
 	private static final float OTHERS_CHARGE_TICKS = 34.0f;
 	private static final float ELBOW = 4.0f;
 	private static final float KNEE = 6.0f;
+	/** From the elbow to the middle of the fist. */
+	private static final float FIST = 4.6f;
 	/** In first person: how far arms are raised, and how far to the side they are left as they are. */
 	private static final float VIEW_LIFT = 0.42f;
 	private static final float VIEW_SIDE = 0.35f;
@@ -56,7 +58,11 @@ public final class BendingAnimations {
 	/** Pixels of the player model in a block. */
 	private static final float PIXELS = 16.0f / 0.9375f;
 
+	private static final String DRAGON_STANCE = "dragon_stance";
+
 	private static final Map<Player, Bender> BENDERS = new HashMap<>();
+	/** Where the player's own fists were drawn last in first person, the right one first, in the space of that view. */
+	private static final Vector3f[] VIEW_FISTS = {new Vector3f(), new Vector3f()};
 
 	private BendingAnimations() {
 	}
@@ -106,6 +112,7 @@ public final class BendingAnimations {
 			case VACUUM -> "vacuum";
 			case TORNADO -> "tornado";
 			case CLOUD_DRAGON -> "cloud_dragon";
+			case DRAGON_MOUNT -> "dragon_mount";
 			case FIRE_JAB -> "fire_jab";
 			case FIRE_CROSS -> "fire_cross";
 			case FIRE_KICK -> "fire_kick";
@@ -138,7 +145,8 @@ public final class BendingAnimations {
 		};
 		if (clip != null) {
 			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
-					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS;
+					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS
+					|| CloudDragonEffect.isRiding(player) && motion != BendingMotion.DRAGON_MOUNT;
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, onlyArms, pauses(player, motion)));
 		}
 	}
@@ -183,7 +191,7 @@ public final class BendingAnimations {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
 					|| KiteEffect.isFlying(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 					|| StormEyeEffect.isAround(player) || isSteering(player)
-					|| FireJetsEffect.isFlying(player) || DragonBreathEffect.isBreathing(player)) {
+					|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || DragonBreathEffect.isBreathing(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -195,10 +203,10 @@ public final class BendingAnimations {
 		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly, dive into it or sit on a ball of air. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
 		if (WaterSurfEffect.isSurfing(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
-				|| FireJetsEffect.isFlying(player) || player.getVehicle() instanceof MoleEntity) {
+				|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || player.getVehicle() instanceof MoleEntity) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -237,7 +245,7 @@ public final class BendingAnimations {
 		move(model.body, pose, PlayerPose.BODY, hips, chest, chest, null);
 		// The eyes stay on the target while the body turns.
 		Quaternionf look = pose.rotation[PlayerPose.HEAD].mul(new Quaternionf().rotationZYX(0.0f, lookYaw, lookPitch), new Quaternionf());
-		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(FireJetsEffect.headLevel(player)).mul(look));
+		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(FireJetsEffect.headLevel(player)).mul(CloudDragonEffect.headLevel(player)).mul(look));
 		move(model.head, pose, PlayerPose.HEAD, hips, chest, pose.weight[PlayerPose.HEAD], null);
 		model.hat.copyFrom(model.head);
 		for (int part = PlayerPose.RIGHT_ARM; part <= PlayerPose.LEFT_ARM; part++) {
@@ -296,6 +304,27 @@ public final class BendingAnimations {
 		return new Vec3(-place.x / PIXELS, (24.0f - place.y) / PIXELS, -place.z / PIXELS);
 	}
 
+	/** Where a fist is on the antler of the dragon: to the right, up and ahead of the feet, in blocks. */
+	static Vec3 dragonGrip(Player player, float partialTick, boolean isRight) {
+		PlayerPose pose = BendingClip.get(DRAGON_STANCE).pose(player.tickCount + partialTick);
+		if (player.getMainArm() == HumanoidArm.LEFT) {
+			pose = pose.mirrored();
+		}
+		int part = isRight ? PlayerPose.RIGHT_ARM : PlayerPose.LEFT_ARM;
+		Vector3f fist = fist(pose.bend[part], isRight).rotate(pose.rotation[part]).add(pose.position[part]).add(pose.hips);
+		return new Vec3(-fist.x / PIXELS, (24.0f - fist.y) / PIXELS, -fist.z / PIXELS);
+	}
+
+	/** Seen from the shoulder, in pixels. The arms of the model are beside their joints. */
+	private static Vector3f fist(float bend, boolean isRight) {
+		return new Vector3f(isRight ? -1.0f : 1.0f, FIST, 0.0f).rotateX(bend).add(0.0f, ELBOW, 0.0f);
+	}
+
+	/** In first person, in blocks: to the right, up and toward the eyes, in a view of 70 degrees. */
+	static Vector3f viewFist(boolean isRight) {
+		return VIEW_FISTS[isRight ? 0 : 1];
+	}
+
 	/** Draws both arms in first person. Returns false when the game should draw its own arm, which is at rest. */
 	public static boolean renderFirstPerson(LocalPlayer player, PoseStack pose, MultiBufferSource.BufferSource buffers, int light, float partialTick) {
 		if (MoleEntity.isUnder(player)) {
@@ -340,6 +369,7 @@ public final class BendingAnimations {
 		float bend = sample.bend[part];
 		bringIntoView(rotation, bend, side);
 		float size = Mth.lerp(weight, 1.0f, 0.8f);
+		fist(bend, isRight).mul(size / 16.0f, 1.0f / 16.0f, size / 16.0f).rotate(rotation).add(position, VIEW_FISTS[isRight ? 0 : 1]);
 		if (weight < 1.0f) {
 			// The other hand has no resting place in the view. It comes from below.
 			Matrix4f rest = main ? restingArm(side) : new Matrix4f().translate(side * 0.6f, -1.2f, -0.4f).rotate(rotation);
@@ -466,7 +496,8 @@ public final class BendingAnimations {
 		private static final int STEERING = 9;
 		private static final int BREATHING = 10;
 		private static final int FLYING = 11;
-		private static final int STANCES = 12;
+		private static final int RIDING = 12;
+		private static final int STANCES = 13;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -509,9 +540,13 @@ public final class BendingAnimations {
 			fade(STEERING, isSteering(player), STANCE_FADE);
 			fade(BREATHING, DragonBreathEffect.isBreathing(player), STANCE_FADE);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
+			fade(RIDING, CloudDragonEffect.isRiding(player), 1.0f);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
+			} else if (CloudDragonEffect.isRiding(player)) {
+				// Ahead with the dragon, and only the head looks around.
+				player.yBodyRot += Mth.wrapDegrees(CloudDragonEffect.heading(player) - player.yBodyRot);
 			}
 			return !player.isRemoved() && !isIdle();
 		}
@@ -528,9 +563,14 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING) && stance[BALLING] + stance[FLYING] > 0.0f;
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING) && isCarried();
 				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
+		}
+
+		/** Whoever sits, flies or rides goes on doing so, and only the arms are free for a move. */
+		private boolean isCarried() {
+			return stance[BALLING] + stance[FLYING] + stance[RIDING] > 0.0f;
 		}
 
 		private PlayerPose sample(float partialTick) {
@@ -539,6 +579,7 @@ public final class BendingAnimations {
 			addStance(sample, SURFING, "surf_stance", ticks, partialTick);
 			addStance(sample, BALLING, "whirlball_stance", ticks, partialTick);
 			addStance(sample, FLYING, "jets_stance", ticks, partialTick);
+			addStance(sample, RIDING, DRAGON_STANCE, ticks, partialTick);
 			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
 			addStance(sample, WHIRLING, "storm_eye_stance", ticks, partialTick);
@@ -553,7 +594,7 @@ public final class BendingAnimations {
 						: Math.min(1.0f, (chargedTicks + partialTick) / OTHERS_CHARGE_TICKS);
 				PlayerPose charge = BendingClip.get("charge_small").pose(ticks);
 				charge.add(BendingClip.get("charge_big").pose(ticks), grown);
-				sample.add(charge, held);
+				sample.add(isCarried() ? charge.onlyArms() : charge, held);
 			}
 			playing.stream().filter(one -> !one.sided).forEach(one -> one.addTo(sample, partialTick));
 			// Every surfer is turned to the same side, left-handed or not.

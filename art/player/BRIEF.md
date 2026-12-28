@@ -37,6 +37,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `storm_eye_stance` | 40 | Wide stance, the right palm ahead and the left one behind, both stirring the wind around the body. On the ball of air only the arms take part. Aim 0 |
 | `whirlball_stance` | 40 | Cross-legged on top of a ball of air, both hands low beside it to keep it whirling. The game leans the whole body. Aim 0 |
 | `steer_stance` | 40 | Steering something far away, the tornado or the dragon: the right hand points ahead at it and draws small curves, the left arm is far behind. Aim 0.8 |
+| `dragon_stance` | 30 | Riding the Cloud Dragon: a low, long lunge along its back, the chest far ahead, both hands on the ends of its antlers, which bend to wherever the hands are here. The game tilts and banks the whole body. Aim 0 |
 | `breath_stance` | 20 | Breathing fire: the chest far ahead, both arms thrown back and out, shaking a little with the force. Aim 0 |
 | `jets_stance` | 30 | Flying on jets of fire: stretched out, both hands down beside the hips with the palms to the ground. The game lays the whole body into the flight. The flames start where the hands and feet are, see `NOZZLES`. Aim 0 |
 
@@ -75,6 +76,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `vacuum` | 40 | 0-2.2 arms wide, the clap lands at tick 4 as the air vanishes. The hands stay shut and are drawn in until 21, by 23.4 they fly apart as the air slams back at 22, held until 29. Aim 0.6 |
 | `tornado` | 36 | 0-3 winds up low, by tick 10 the right hand whirls high above the head. While the key makes it grow, the clip waits at 13. By 16.5 the hand sends it off. Ends in `steer_stance`. Aim 0.2 |
 | `cloud_dragon` | 40 | 0-3.5 gathers low, by tick 9.5 both arms are up as the dragon rises. While the key makes it grow, the clip waits at 14. By 18 both hands are thrust ahead like jaws, held until 27. Ends in `steer_stance`. Aim 0.3 |
+| `dragon_mount` | 18 | The leap on its back: 0-2 in the air with both arms high, by tick 4.5 it lands deep with both hands on the antlers, 9.5 rebounds. Ends in `dragon_stance`. Aim 0 |
 | `fire_jab` | 15 | The flames leave at tick 0. The right fist is straight ahead by tick 2, held until 8, the other one at the hip. Aim 1 |
 | `fire_cross` | 15 | The same with the left fist, and the body turned the other way. The feet are where `fire_jab` leaves them. Aim 1 |
 | `fire_kick` | 22 | The right leg is stretched out at the height of the hips by tick 2.5, held until 10, while the body leans far back with both arms wide. Aim 0 |
