@@ -1,6 +1,7 @@
 package com.elementalmod;
 
 import com.elementalmod.ability.Abilities;
+import com.elementalmod.bending.Attunement;
 import com.elementalmod.bending.BendingCommand;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.entity.DeadAirEntity;
@@ -28,6 +29,7 @@ public class ElementalMod implements ModInitializer {
 		Abilities.init();
 		ModNetworking.init();
 		BendingManager.init();
+		Attunement.init();
 		BendingCommand.init();
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> DeadAirEntity.reset());
 		LOGGER.info("Elemental loaded with {} abilities", Abilities.all().size());

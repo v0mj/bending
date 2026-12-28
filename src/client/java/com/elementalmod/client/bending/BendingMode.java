@@ -4,9 +4,11 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.bending.Attunement;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.hud.BendingHud;
 import com.elementalmod.client.hud.SkillTreeScreen;
+import com.elementalmod.network.AttunePayload;
 import com.elementalmod.network.CastAbilityPayload;
 import com.elementalmod.network.ReleaseAbilityPayload;
 import com.elementalmod.network.TentaclesPayload;
@@ -20,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Bending mode. While it is on, the hotbar keys, both mouse buttons and the scroll wheel belong to
@@ -41,6 +44,10 @@ public final class BendingMode {
 	private static Element element = Element.WATER;
 	/** The slot that is selected for each element. */
 	private static final int[] selected = new int[Element.values().length];
+
+	/** What the server believes to be bent right now, or null while bending mode is off. */
+	@Nullable
+	private static Element attuned;
 
 	/** The key that is growing a move, and the slot of that move. */
 	@Nullable
@@ -83,6 +90,8 @@ public final class BendingMode {
 	public static void reset() {
 		on = false;
 		element = Element.WATER;
+		attuned = null;
+		Attunement.setOwn(null);
 		Arrays.fill(selected, 0);
 		heldKey = null;
 		attackDown = false;
@@ -172,6 +181,17 @@ public final class BendingMode {
 		}
 		attackDown = false;
 		useDown = false;
+		attune();
+	}
+
+	/** The element in the slots also protects the player, so the server has to know about it. */
+	private static void attune() {
+		Element now = isActive() ? element : null;
+		if (now != attuned && ClientPlayNetworking.canSend(AttunePayload.TYPE)) {
+			attuned = now;
+			Attunement.setOwn(now);
+			ClientPlayNetworking.send(new AttunePayload(Optional.ofNullable(now)));
+		}
 	}
 
 	/** Picks another move with the wheel. Returns whether bending used the scroll. */

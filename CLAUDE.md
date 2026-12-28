@@ -60,7 +60,7 @@ Wind is the second element. It is fully original by the user's explicit wish: ta
 Fire is the third element, and as original as wind.
 
 - **Heat** (`Heat`, on the server) is the opposite of a meter. Every hit with bent fire adds to it, at most 30 % each, fire that merely burns on adds nothing. After 6 seconds without a hit it fades. When it is full, the flames are blue for 12 seconds and deal 1.4 times the damage. `BendingSyncPayload` tells the player, and everyone else sees it from `BentFire.isBlue` of each entity.
-- Whatever is made of bent fire implements `BentFire`: `FireShotEntity` is the base for what flies (a `Projectile`, so Storm Eye catches it, Tidal Wall puts it out, and water does too), `FireEntity` for what lasts. Always hit with `Heat.strike`: it knows blue flames, players, wet targets who do not catch fire, and those at home in fire, who take half.
+- Whatever is made of bent fire implements `BentFire`: `FireShotEntity` is the base for what flies (a `Projectile`, so Storm Eye catches it, Tidal Wall puts it out, and water does too), `FireEntity` for what lasts. Always hit with `Heat.strike`: it knows blue flames, players, wet targets who do not catch fire, and creatures of fire, who take half.
 - Bent fire never sets the world on fire. Dragon Breath only melts snow and ice and lights candles and campfires.
 - In the game now are five moves, in this order: `flame_fists`, `dragon_breath`, `fire_wall`, `fire_jets`, `little_sun`. **Four slots are still empty.**
 - `flame_fists`: the basic attack. Right, left, then a kick with a wide crescent. 3, 3 and 6 damage, 60 % against players, 14 blocks far, no longer waiting than 8 ticks.
@@ -109,7 +109,8 @@ The user wants the visuals to be amazing. Look at real in-game screenshots and f
 
 - `R` toggles it (`BendingMode`). Number keys cast that slot's move and select it, left click casts the selected move, the wheel selects.
 - Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`, with fire it raises and bursts `fire_wall`. With the tentacles out it throws.
-- The held item is hidden on your own screen, in first and third person. Other players still see it, because the server does not know about the mode yet.
+- The element in the slots protects the player from its own danger while the mode is on (the user's wish): fire does not burn them, lava included, water does not drown them, and with wind they do not suffocate in a wall. `AttunePayload` tells the server, `Attunement` knows it on both sides. Blows with bent elements still hurt, so `Heat.strike` asks the type of a target and not `fireImmune()`. A new element needs a protection of its own.
+- The held item is hidden on your own screen, in first and third person. Other players still see it, because they are not told about the mode yet.
 - `BendingHud` replaces the hotbar. Slots follow the registration order in `Abilities` until leveling decides what is unlocked.
 
 ## Recharging as built

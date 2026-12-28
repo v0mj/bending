@@ -58,12 +58,12 @@ public final class Heat {
 	}
 
 	/**
-	 * One blow with fire. Everybody feels the force of it, but what is at home in fire only takes half, and
+	 * One blow with fire. Everybody feels the force of it, but creatures of fire only take half, and
 	 * nobody who is wet catches fire. Returns whether it hurt.
 	 */
 	public static boolean strike(Entity fire, LivingEntity bender, LivingEntity target, float damage, float playerShare, float burnSeconds) {
 		float exact = damage * (((BentFire) fire).isBlue() ? BLUE_DAMAGE : 1.0f) * (target instanceof Player ? playerShare : 1.0f)
-				* (target.fireImmune() ? 0.5f : 1.0f);
+				* (target.getType().fireImmune() ? 0.5f : 1.0f);
 		if (!target.hurt(fire.damageSources().thrown(fire, bender), exact)) {
 			return false;
 		}

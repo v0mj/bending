@@ -1,5 +1,7 @@
 package com.elementalmod.mixin;
 
+import com.elementalmod.ability.Element;
+import com.elementalmod.bending.Attunement;
 import com.elementalmod.entity.Freezable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -28,6 +30,14 @@ abstract class LivingEntityMixin extends Entity implements Freezable {
 	@Override
 	public boolean elementalmod$isFrozen() {
 		return tickCount <= elementalmod$frozenUntil;
+	}
+
+	/** Whoever bends water breathes in it. */
+	@Inject(method = "canBreatheUnderwater", at = @At("HEAD"), cancellable = true)
+	private void elementalmod$atHomeInWater(CallbackInfoReturnable<Boolean> info) {
+		if (Attunement.is(this, Element.WATER)) {
+			info.setReturnValue(true);
+		}
 	}
 
 	/** Whoever is frozen neither moves nor thinks. */

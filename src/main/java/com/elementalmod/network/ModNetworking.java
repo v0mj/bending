@@ -1,5 +1,6 @@
 package com.elementalmod.network;
 
+import com.elementalmod.bending.Attunement;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.TentaclesEntity;
@@ -17,6 +18,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.playC2S().register(TentaclesPayload.TYPE, TentaclesPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CloudStepPayload.TYPE, CloudStepPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(LearnSkillPayload.TYPE, LearnSkillPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(AttunePayload.TYPE, AttunePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(BendingSyncPayload.TYPE, BendingSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(BendingMotionPayload.TYPE, BendingMotionPayload.CODEC);
 
@@ -35,6 +37,8 @@ public final class ModNetworking {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(LearnSkillPayload.TYPE,
 				(payload, context) -> BendingManager.learn(context.player(), payload.skill()));
+		ServerPlayNetworking.registerGlobalReceiver(AttunePayload.TYPE,
+				(payload, context) -> Attunement.set(context.player(), payload.element().orElse(null)));
 	}
 
 	private static void useTentacles(ServerPlayer player, boolean throwing) {

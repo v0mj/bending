@@ -1708,7 +1708,51 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 756, () -> watchFrom(new Vec3(0.5, LAKE_Y + 1.6, LAKE_Z - 14.0), 0.0f, 6.0f));
 		showMotions(start + 758, "zz", BendingMotion.FIRE_JAB, BendingMotion.FIRE_CROSS, BendingMotion.FIRE_KICK, BendingMotion.FIRE_WALL, BendingMotion.LITTLE_SUN);
-		at(start + 796, this::finish);
+		testAttunement(start + 796);
+	}
+
+	/** In a small cell full of lava, water and stone: harmless with the right element, and only while bending mode is on. */
+	private void testAttunement(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(this::placeHusks);
+		});
+		testDanger(start + 4, Element.FIRE, Blocks.LAVA, "zz_lava");
+		testDanger(start + 84, Element.WATER, Blocks.WATER, "zz_deep");
+		testDanger(start + 164, Element.WIND, Blocks.STONE, "zz_stone");
+		at(start + 246, this::finish);
+	}
+
+	private void testDanger(int start, Element element, Block danger, String picture) {
+		at(start, () -> {
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+		});
+		at(start + 2, () -> bend(element));
+		at(start + 6, () -> onServer(() -> {
+			fill(89, (int) FLOOR_Y, 39, 91, (int) FLOOR_Y + 2, 41, Blocks.GLASS);
+			fill(90, (int) FLOOR_Y, 40, 90, (int) FLOOR_Y + 1, 40, danger);
+			player().setHealth(player().getMaxHealth());
+			player().setAirSupply(20);
+			player().teleportTo(player().serverLevel(), 90.5, FLOOR_Y, 40.5, 0.0f, 0.0f);
+		}));
+		at(start + 46, () -> {
+			screenshot(picture);
+			check(!client.player.isOnFire(), "no flames should cover the view with " + element);
+			onServer(() -> {
+				check(player().getHealth() == player().getMaxHealth(), danger + " should not hurt with " + element + ", health is " + player().getHealth());
+				check(player().getAirSupply() > 20, "the air should come back with " + element + ", it is " + player().getAirSupply());
+				player().setAirSupply(0);
+			});
+			key(GLFW.GLFW_KEY_R);
+		});
+		at(start + 74, () -> onServer(() -> {
+			check(player().getHealth() < player().getMaxHealth(), danger + " should hurt again without bending mode");
+			fill(89, (int) FLOOR_Y, 39, 91, (int) FLOOR_Y + 2, 41, Blocks.AIR);
+			player().clearFire();
+		}));
 	}
 
 	/** Right, left and the kick, each of them on a husk. */
