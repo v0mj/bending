@@ -6,11 +6,19 @@ import com.elementalmod.ability.earth.BulwarkAbility;
 import com.elementalmod.ability.earth.MoleAbility;
 import com.elementalmod.ability.earth.StoneJawsAbility;
 import com.elementalmod.ability.earth.TitanHandAbility;
+import com.elementalmod.ability.earth.FissureAbility;
+import com.elementalmod.ability.earth.GolemAbility;
+import com.elementalmod.ability.earth.LaunchPadAbility;
+import com.elementalmod.ability.earth.StoneArmorAbility;
 import com.elementalmod.ability.fire.DragonBreathAbility;
 import com.elementalmod.ability.fire.FireJetsAbility;
 import com.elementalmod.ability.fire.FireWallAbility;
 import com.elementalmod.ability.fire.FlameFistsAbility;
 import com.elementalmod.ability.fire.LittleSunAbility;
+import com.elementalmod.ability.fire.FirefliesAbility;
+import com.elementalmod.ability.fire.HotPotatoAbility;
+import com.elementalmod.ability.fire.LightningAbility;
+import com.elementalmod.ability.fire.PhoenixAbility;
 import com.elementalmod.ability.water.MirrorAbility;
 import com.elementalmod.ability.water.OctopusAbility;
 import com.elementalmod.ability.water.TentaclesAbility;
@@ -69,12 +77,20 @@ public final class Abilities {
 	public static final Ability FIRE_WALL = register(new FireWallAbility(ElementalMod.id("fire_wall")));
 	public static final Ability FIRE_JETS = register(new FireJetsAbility(ElementalMod.id("fire_jets")));
 	public static final Ability LITTLE_SUN = register(new LittleSunAbility(ElementalMod.id("little_sun")));
+	public static final Ability HOT_POTATO = register(new HotPotatoAbility(ElementalMod.id("hot_potato")));
+	public static final Ability FIREFLIES = register(new FirefliesAbility(ElementalMod.id("fireflies")));
+	public static final Ability LIGHTNING = register(new LightningAbility(ElementalMod.id("lightning")));
+	public static final Ability PHOENIX = register(new PhoenixAbility(ElementalMod.id("phoenix")));
 
 	public static final Ability BOULDER = register(new BoulderAbility(ElementalMod.id("boulder")));
 	public static final Ability STONE_JAWS = register(new StoneJawsAbility(ElementalMod.id("stone_jaws")));
 	public static final Ability BULWARK = register(new BulwarkAbility(ElementalMod.id("bulwark")));
 	public static final Ability MOLE = register(new MoleAbility(ElementalMod.id("mole")));
 	public static final Ability TITAN_HAND = register(new TitanHandAbility(ElementalMod.id("titan_hand")));
+	public static final Ability LAUNCH_PAD = register(new LaunchPadAbility(ElementalMod.id("launch_pad")));
+	public static final Ability FISSURE = register(new FissureAbility(ElementalMod.id("fissure")));
+	public static final Ability STONE_ARMOR = register(new StoneArmorAbility(ElementalMod.id("stone_armor")));
+	public static final Ability GOLEM = register(new GolemAbility(ElementalMod.id("golem")));
 
 	private Abilities() {
 	}

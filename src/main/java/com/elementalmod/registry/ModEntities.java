@@ -11,6 +11,15 @@ import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.DragonBreathEntity;
 import com.elementalmod.entity.FireJetsEntity;
+import com.elementalmod.entity.FirefliesEntity;
+import com.elementalmod.entity.FissureEntity;
+import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.HotPotatoEntity;
+import com.elementalmod.entity.LaunchPadEntity;
+import com.elementalmod.entity.LightningEntity;
+import com.elementalmod.entity.PhoenixEntity;
+import com.elementalmod.entity.StoneArmorEntity;
+import com.elementalmod.entity.StoneShardEntity;
 import com.elementalmod.entity.FireWallEntity;
 import com.elementalmod.entity.FlameFistEntity;
 import com.elementalmod.entity.FrostEntity;
@@ -149,6 +158,10 @@ public final class ModEntities {
 	public static final EntityType<LittleSunEntity> LITTLE_SUN = registerShot("little_sun", LittleSunEntity::new);
 	public static final EntityType<DragonBreathEntity> DRAGON_BREATH = registerBent("dragon_breath", DragonBreathEntity::new);
 	public static final EntityType<FireWallEntity> FIRE_WALL = registerBent("fire_wall", FireWallEntity::new);
+	public static final EntityType<HotPotatoEntity> HOT_POTATO = registerBent("hot_potato", HotPotatoEntity::new);
+	public static final EntityType<FirefliesEntity> FIREFLIES = registerBent("fireflies", FirefliesEntity::new);
+	public static final EntityType<LightningEntity> LIGHTNING = registerBent("lightning", LightningEntity::new);
+	public static final EntityType<PhoenixEntity> PHOENIX = registerBent("phoenix", PhoenixEntity::new);
 	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("fire_jets"), ride(FireJetsEntity::new));
 
@@ -156,6 +169,19 @@ public final class ModEntities {
 	public static final EntityType<StoneJawsEntity> STONE_JAWS = registerBent("stone_jaws", StoneJawsEntity::new);
 	public static final EntityType<BulwarkEntity> BULWARK = registerBent("bulwark", BulwarkEntity::new);
 	public static final EntityType<TitanHandEntity> TITAN_HAND = registerBent("titan_hand", TitanHandEntity::new);
+	public static final EntityType<LaunchPadEntity> LAUNCH_PAD = registerBent("launch_pad", LaunchPadEntity::new);
+	public static final EntityType<FissureEntity> FISSURE = registerBent("fissure", FissureEntity::new);
+	public static final EntityType<StoneArmorEntity> STONE_ARMOR = registerBent("stone_armor", StoneArmorEntity::new);
+	public static final EntityType<StoneShardEntity> STONE_SHARD = registerShot("stone_shard", StoneShardEntity::new);
+	public static final EntityType<GolemEntity> GOLEM = Registry.register(BuiltInRegistries.ENTITY_TYPE, ElementalMod.id("golem"),
+			EntityType.Builder.<GolemEntity>of(GolemEntity::new, MobCategory.MISC)
+					.sized(1.7f, 3.3f)
+					.eyeHeight(2.9f)
+					.clientTrackingRange(10)
+					.fireImmune()
+					.noSummon()
+					.noSave()
+					.build());
 	public static final EntityType<MoleEntity> MOLE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("mole"), ride(MoleEntity::new));
 
@@ -219,5 +245,6 @@ public final class ModEntities {
 	public static void init() {
 		// Loads the class, which registers the entities above.
 		FabricDefaultAttributeRegistry.register(MIRROR, LivingEntity.createLivingAttributes());
+		FabricDefaultAttributeRegistry.register(GOLEM, GolemEntity.attributes());
 	}
 }

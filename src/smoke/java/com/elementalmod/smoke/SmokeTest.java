@@ -21,6 +21,9 @@ import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.DragonBreathEntity;
 import com.elementalmod.entity.BulwarkEntity;
+import com.elementalmod.entity.FissureEntity;
+import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.StoneArmorEntity;
 import com.elementalmod.entity.FireJetsEntity;
 import com.elementalmod.entity.StoneJawsEntity;
 import com.elementalmod.entity.MoleEntity;
@@ -85,6 +88,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -108,13 +112,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 7500;
+	private static final int TIMEOUT_TICKS = 9400;
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
 	private static final int REEL_TICK = 2000;
 	/** Starting here films the moves of wind for a video. */
-	private static final int FILM_TICK = 7000;
+	private static final int FILM_TICK = 8600;
+	/** The last four moves of fire and of earth. */
+	private static final int LAST_SLOTS_TICK = 6190;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -751,6 +757,341 @@ public class SmokeTest implements ClientModInitializer {
 		testNewWind(NEW_WIND_TICK);
 		testFire(FIRE_TICK);
 		testEarth(EARTH_TICK);
+		testLastSlots(LAST_SLOTS_TICK);
+	}
+
+	private void testLastSlots(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			client.options.hideGui = false;
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			onServer(() -> {
+				player().serverLevel().setDayTime(6000);
+				placeHusks();
+			});
+		});
+		at(start + 2, () -> bend(Element.FIRE));
+		// First of all, as long as the flames are not blue.
+		testPhoenix(start + 10);
+		testRebirth(start + 200);
+		testHotPotato(start + 270);
+		testFireflies(start + 410);
+		testLightning(start + 530);
+		int earth = start + 660;
+		at(earth - 4, () -> bend(Element.EARTH));
+		testLaunchPad(earth);
+		testFissure(earth + 130);
+		testStoneArmor(earth + 230);
+		testGolem(earth + 370);
+		at(earth + 640, this::finish);
+	}
+
+	/** The coal has to jump over to the second husk and burst there. */
+	private void testHotPotato(int start) {
+		at(start, () -> onServer(() -> placeHusks(90.5, 47.0, 91.6, 47.6)));
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 8, "ya_throw", 1, 9, 2);
+		at(start + 20, () -> watchFrom(new Vec3(93.6, FLOOR_Y + 1.9, 44.2), 38.0f, 6.0f));
+		shots(start + 20, "ya_carried", 4, 80, 19);
+		shots(start + 104, "ya_burst", 1, 15, 2);
+		at(start + 126, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the coal a husk has {} health", husk.getHealth()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 57.0f), "the coal should have been on both husks");
+			check(husks.stream().anyMatch(husk -> husk.getHealth() < 52.0f), "the coal should burst");
+		}));
+	}
+
+	/** By night, because they have to light up the place. The light exists only on the client. */
+	private void testFireflies(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().serverLevel().setDayTime(18000);
+				placeHusks(90.5, 50.0);
+			});
+		});
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 8, "yb_rise", 3, 12, 3);
+		at(start + 44, () -> {
+			screenshot("yb_night");
+			view(CameraType.FIRST_PERSON);
+			check(client.level.getBrightness(LightLayer.BLOCK, client.player.blockPosition().above()) >= 12, "fireflies should light up the place");
+			onServer(() -> check(player().serverLevel().getBlockStates(player().getBoundingBox().inflate(3.0)).noneMatch(state -> state.is(Blocks.LIGHT)),
+					"the light should not be in the real world"));
+		});
+		at(start + 50, () -> {
+			screenshot("yb_eyes");
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 54, () -> look(0.0f, 2.0f));
+		at(start + 56, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 56, "yb_dive", 2, 26, 4);
+		at(start + 104, () -> {
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) after the fireflies the husk has {} health", husks.getFirst().getHealth());
+				check(husks.getFirst().getHealth() < 50.0f, "all fireflies should sting, health is " + husks.getFirst().getHealth());
+				player().serverLevel().setDayTime(6000);
+			});
+			check(client.level.getBlockStates(client.player.getBoundingBox().inflate(6.0)).noneMatch(state -> state.is(Blocks.LIGHT)), "no light should be left behind");
+		});
+	}
+
+	private void testLightning(int start) {
+		at(start, () -> onServer(() -> placeHusks(90.5, 52.0, 94.0, 54.5, 90.8, 58.0)));
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 8, "yc_tap", 1, 10, 1);
+		at(start + 30, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after small lightning a husk has {} health", husk.getHealth()));
+				placeHusks(90.5, 52.0, 94.0, 54.5, 90.8, 58.0);
+			});
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 34, () -> hold(numberKey(8), true));
+		shots(start + 34, "yc_gather", 6, 36, 5);
+		at(start + 72, () -> watchFrom(new Vec3(82.0, FLOOR_Y + 4.0, 44.0), -58.0f, 12.0f));
+		at(start + 78, () -> hold(numberKey(8), false));
+		shots(start + 78, "yc_strike", 1, 11, 1);
+		at(start + 96, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after grown lightning a husk has {} health", husk.getHealth()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f), "lightning should leap to all three husks");
+			placeHusks(90.5, 52.0);
+		}));
+		at(start + 98, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 100, () -> hold(numberKey(8), true));
+		at(start + 112, () -> screenshot("yc_eyes_gather"));
+		at(start + 114, () -> hold(numberKey(8), false));
+		shots(start + 114, "yc_eyes", 1, 4, 1);
+	}
+
+	private void testPhoenix(int start) {
+		at(start, () -> onServer(() -> placeHusks(90.0, 54.0, 92.0, 55.0)));
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			watchFrom(new Vec3(90.5, FLOOR_Y + 3.0, 26.0), 0.0f, -15.0f);
+		});
+		at(start + 8, () -> hold(numberKey(9), true));
+		shots(start + 8, "yd_rise", 6, 46, 8);
+		at(start + 58, () -> hold(numberKey(9), false));
+		shots(start + 58, "yd_circle", 10, 60, 5);
+		at(start + 122, () -> watchFrom(new Vec3(101.0, FLOOR_Y + 4.0, 47.0), 70.0f, 0.0f));
+		at(start + 126, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 126, "yd_dive", 2, 40, 2);
+		at(start + 172, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the phoenix a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 48.0f), "the phoenix should hit both husks");
+		}));
+	}
+
+	/** Whoever would die while it is out comes back instead. */
+	private void testRebirth(int start) {
+		at(start, () -> {
+			onServer(() -> placeHusks());
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 4, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 36, () -> onServer(() -> {
+			player().invulnerableTime = 0;
+			player().hurt(player().damageSources().generic(), 1000.0f);
+			check(player().isAlive() && player().getHealth() >= 9.0f, "the phoenix should bring its owner back, health is " + player().getHealth());
+			check(BendingManager.get(player()).cooldownRemaining(Abilities.PHOENIX.id(), player().level().getGameTime()) > 2000, "after that it should need much longer");
+		}));
+		shots(start + 36, "ye_rebirth", 2, 26, 3);
+	}
+
+	/** It throws the player high up, and the fall does not hurt. Then it throws a husk. */
+	private void testLaunchPad(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks());
+		});
+		at(start + 4, () -> look(30.0f, 4.0f));
+		at(start + 6, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 6, "yf_self", 1, 13, 1);
+		at(start + 22, () -> {
+			ElementalMod.LOGGER.info("(smoke) the pillar threw the player to {}", client.player.position());
+			check(client.player.getY() > FLOOR_Y + 7.0, "the pillar should throw the player far up, they are at " + client.player.position());
+		});
+		at(start + 74, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			onServer(() -> {
+				check(player().getHealth() == player().getMaxHealth(), "the fall after it should not hurt, health is " + player().getHealth());
+				placeHusks(90.5, 48.0);
+			});
+		});
+		at(start + 78, () -> {
+			look(0.0f, 2.0f);
+			watchFrom(new Vec3(97.0, FLOOR_Y + 3.0, 43.0), 58.0f, -6.0f);
+		});
+		at(start + 82, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 82, "yf_husk", 2, 18, 2);
+		at(start + 95, () -> onServer(() -> {
+			Husk husk = husks.getFirst();
+			ElementalMod.LOGGER.info("(smoke) the pillar threw the husk to {}, health {}", husk.position(), husk.getHealth());
+			check(husk.getHealth() < 56.0f && husk.getY() > FLOOR_Y + 3.0, "the pillar should throw the husk");
+		}));
+	}
+
+	private void testFissure(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 46.0, 91.0, 49.0, 90.0, 52.0));
+		});
+		at(start + 4, () -> {
+			look(0.0f, 14.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			watchFrom(new Vec3(94.6, FLOOR_Y + 4.6, 39.4), 26.0f, 26.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 8, "yg_open", 2, 26, 2);
+		at(start + 38, () -> {
+			onServer(() -> check(husks.stream().allMatch(husk -> husk.getVehicle() instanceof FissureEntity && husk.getY() < FLOOR_Y - 0.6), "all three husks should be in the crack"));
+			husks.forEach(husk -> check(client.level.getEntity(husk.getId()).getY() < FLOOR_Y - 0.6, "the client should see them in the crack too"));
+		});
+		at(start + 40, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 40, "yg_shut", 1, 17, 2);
+		at(start + 62, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the crack a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 50.0f && husk.getY() > FLOOR_Y - 0.1), "the crack should crush all three and spit them out");
+				placeHusks(90.5, 48.0);
+			});
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 64, () -> look(0.0f, 14.0f));
+		at(start + 66, () -> key(GLFW.GLFW_KEY_7));
+		at(start + 86, () -> screenshot("yg_eyes"));
+	}
+
+	/** It takes most of a blow and loses one rock. The other seven fly at the husk. */
+	private void testStoneArmor(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 50.0));
+		});
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 8, "yh_don", 1, 25, 3);
+		at(start + 40, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				player().invulnerableTime = 0;
+				player().hurt(player().damageSources().mobAttack(husks.getFirst()), 10.0f);
+				StoneArmorEntity armor = StoneArmorEntity.of(player());
+				ElementalMod.LOGGER.info("(smoke) with stone armor a blow of 10 leaves {} health", player().getHealth());
+				check(armor != null && Integer.bitCount(armor.left()) == StoneArmorEntity.PIECES - 1, "a blow should break one rock");
+				check(player().getHealth() > 14.0f, "stone armor should take most of a blow, health is " + player().getHealth());
+			});
+		});
+		at(start + 46, () -> {
+			screenshot("yh_back");
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 52, () -> screenshot("yh_eyes"));
+		at(start + 54, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 58, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 58, "yh_shoot", 2, 16, 1);
+		at(start + 90, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) after the rocks the husk has {} health", husks.getFirst().getHealth());
+			check(husks.getFirst().getHealth() < 48.0f, "most rocks should hit, health is " + husks.getFirst().getHealth());
+			check(StoneArmorEntity.of(player()) == null, "after that no armor should be left");
+		}));
+	}
+
+	/** Small it fights by itself. Grown its owner rides it and lets it slam. */
+	private void testGolem(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(92.5, 50.0, 88.5, 51.0));
+		});
+		at(start + 4, () -> {
+			look(0.0f, 2.0f);
+			watchFrom(new Vec3(93.5, FLOOR_Y + 2.4, 48.6), 158.0f, 4.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 8, "yi_rise", 3, 33, 5);
+		at(start + 43, () -> watchFrom(new Vec3(97.0, FLOOR_Y + 2.8, 45.0), 52.0f, 8.0f));
+		shots(start + 44, "yi_fight", 2, 44, 3);
+		at(start + 96, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the fight a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().anyMatch(husk -> husk.getHealth() < 54.0f), "the golem should fight by itself");
+				GolemEntity golem = GolemEntity.of(player());
+				check(golem != null, "the golem should still be there");
+				if (golem != null) {
+					golem.kill();
+				}
+			});
+			watchFrom(new Vec3(97.0, FLOOR_Y + 2.8, 43.0), 40.0f, 8.0f);
+		});
+		shots(start + 96, "yi_crumble", 2, 10, 4);
+		at(start + 112, () -> onServer(() -> placeHusks(90.5, 56.0, 92.0, 57.0)));
+		at(start + 114, () -> {
+			look(0.0f, 2.0f);
+			watchFrom(new Vec3(95.0, FLOOR_Y + 2.6, 51.0), 152.0f, -4.0f);
+		});
+		at(start + 116, () -> hold(numberKey(9), true));
+		shots(start + 116, "yi_grow", 10, 50, 10);
+		at(start + 170, () -> hold(numberKey(9), false));
+		at(start + 176, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 184, () -> {
+			check(client.player.getVehicle() instanceof GolemEntity, "the same key should put the player on the shoulder");
+			screenshot("yi_ride");
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 188, () -> {
+			screenshot("yi_ride_eyes");
+			view(CameraType.THIRD_PERSON_BACK);
+			hold(client.options.keyUp, true);
+		});
+		at(start + 196, () -> screenshot("yi_ride_behind"));
+		at(start + 210, () -> {
+			hold(client.options.keyUp, false);
+			ElementalMod.LOGGER.info("(smoke) the golem carried the player to {}", client.player.position());
+			check(client.player.getZ() > 46.0, "the rider should steer the golem, they are at " + client.player.position());
+			watchFrom(client.player.position().add(8.0, 0.0, -2.0), 62.0f, 6.0f);
+		});
+		at(start + 214, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 214, "yi_slam", 2, 22, 2);
+		at(start + 244, () -> {
+			onServer(() -> husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) after the slam a husk has {} health at {}", husk.getHealth(), husk.position())));
+			hold(client.options.keyShift, true);
+		});
+		at(start + 250, () -> {
+			hold(client.options.keyShift, false);
+			check(!client.player.isPassenger(), "sneak should get off the golem");
+			screenshot("yi_off");
+		});
 	}
 
 	/** Everything that is shot at the player has to circle around them, and then fly where they look. */
@@ -1747,7 +2088,6 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 880, () -> watchFrom(new Vec3(0.5, LAKE_Y + 1.6, LAKE_Z - 14.0), 0.0f, 6.0f));
 		showMotions(start + 882, "zq", BendingMotion.BOULDER, BendingMotion.STONE_JAWS, BendingMotion.BULWARK, BendingMotion.BULWARK_KICK, BendingMotion.TITAN_HAND);
-		at(start + 920, this::finish);
 	}
 
 	/** Tapped it hits one husk. Held it rolls through three. In other places it is made of other ground. */

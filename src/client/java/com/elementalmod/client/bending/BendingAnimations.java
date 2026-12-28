@@ -121,6 +121,20 @@ public final class BendingAnimations {
 			case MOLE_DIVE -> "mole_dive";
 			case MOLE_BURST -> "mole_burst";
 			case TITAN_HAND -> "titan_hand";
+			case HOT_POTATO -> "hot_potato";
+			case FIREFLIES -> "fireflies";
+			case FIREFLIES_SEND -> "fireflies_send";
+			case LIGHTNING -> "lightning";
+			case LIGHTNING_SHOOT -> "lightning_shoot";
+			case PHOENIX -> "phoenix";
+			case PHOENIX_DIVE -> "phoenix_dive";
+			case PHOENIX_REBIRTH -> "phoenix_rebirth";
+			case LAUNCH_PAD -> "launch_pad";
+			case FISSURE -> "fissure";
+			case FISSURE_SHUT -> "fissure_shut";
+			case STONE_ARMOR -> "stone_armor";
+			case STONE_ARMOR_SHOOT -> "stone_armor_shoot";
+			case GOLEM -> "golem";
 		};
 		if (clip != null) {
 			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
@@ -140,6 +154,8 @@ public final class BendingAnimations {
 			case LITTLE_SUN -> age -> age == 12 && LittleSunEffect.isGrowing(player);
 			case BOULDER -> age -> age == 5 && BoulderEffect.isGrowing(player);
 			case TITAN_HAND -> age -> age == 13 && TitanHandEffect.isGrowing(player);
+			case PHOENIX -> age -> age == 13 && PhoenixEffect.isGrowing(player);
+			case GOLEM -> age -> age == 13 && GolemEffect.isGrowing(player);
 			default -> age -> false;
 		};
 	}
@@ -167,7 +183,8 @@ public final class BendingAnimations {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
 					|| KiteEffect.isFlying(player) || SlipstreamEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 					|| StormEyeEffect.isAround(player) || isSteering(player)
-					|| FireJetsEffect.isFlying(player) || DragonBreathEffect.isBreathing(player)) {
+					|| FireJetsEffect.isFlying(player) || DragonBreathEffect.isBreathing(player)
+					|| LightningEffect.isGathering(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -344,6 +361,8 @@ public final class BendingAnimations {
 		if (player.isModelPartShown(isRight ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
 			drawPart(sleeve, bend, pose, buffers, RenderType.entityTranslucent(player.getSkin().texture()), light);
 		}
+		BendableLimb.set(arm, bend, ELBOW);
+		StoneArmorEffect.drawFirstPerson(player, arm, isRight, pose, buffers);
 		pose.popPose();
 	}
 
@@ -448,7 +467,8 @@ public final class BendingAnimations {
 		private static final int STEERING = 9;
 		private static final int BREATHING = 10;
 		private static final int FLYING = 11;
-		private static final int STANCES = 12;
+		private static final int GATHERING = 12;
+		private static final int STANCES = 13;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -491,6 +511,7 @@ public final class BendingAnimations {
 			fade(STEERING, isSteering(player), STANCE_FADE);
 			fade(BREATHING, DragonBreathEffect.isBreathing(player), STANCE_FADE);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
+			fade(GATHERING, LightningEffect.isGathering(player), STANCE_FADE);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
@@ -510,7 +531,7 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING) && stance[BALLING] + stance[FLYING] > 0.0f;
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which == GATHERING) && stance[BALLING] + stance[FLYING] > 0.0f;
 				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
 		}
@@ -523,6 +544,7 @@ public final class BendingAnimations {
 			addStance(sample, FLYING, "jets_stance", ticks, partialTick);
 			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
+			addStance(sample, GATHERING, "lightning_stance", ticks, partialTick);
 			addStance(sample, WHIRLING, "storm_eye_stance", ticks, partialTick);
 			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);
 			addStance(sample, TENTACLES, "tentacles_stance", ticks, partialTick);

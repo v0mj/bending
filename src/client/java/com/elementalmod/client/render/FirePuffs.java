@@ -88,6 +88,25 @@ public final class FirePuffs {
 		draw(middle, Math.min(radius, 0.03 * middle.length()), heat, CELLS - 1, false, false);
 	}
 
+	/** A glowing bar from one place to another, as flat as the puffs. Lightning is made of them. */
+	public void streak(Vec3 from, Vec3 to, double width, float heat) {
+		Vec3 start = from.subtract(camera);
+		Vec3 end = to.subtract(camera);
+		Vec3 middle = start.add(end).scale(0.5);
+		Vec3 across = end.subtract(start).cross(middle);
+		if (across.lengthSqr() < 1.0e-6 || middle.length() < NEAREST) {
+			return;
+		}
+		across = across.normalize().scale(Math.min(width, 0.03 * middle.length()));
+		int color = FastColor.ARGB32.color(Math.round(255 * alpha), tones[Mth.clamp((int) (heat * tones.length), 0, tones.length - 1)]);
+		float left = (CELLS - 0.9f) / CELLS;
+		float right = (CELLS - 0.1f) / CELLS;
+		vertex(start.subtract(across), left, 0.9f, color);
+		vertex(start.add(across), right, 0.9f, color);
+		vertex(end.add(across), right, 0.1f, color);
+		vertex(end.subtract(across), left, 0.1f, color);
+	}
+
 	private void layered(Vec3 center, float radius, float heat, int seed, int shape) {
 		Vec3 middle = center.subtract(camera);
 		double distance = middle.length();

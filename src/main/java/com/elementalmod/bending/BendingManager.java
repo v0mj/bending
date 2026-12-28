@@ -8,6 +8,8 @@ import com.elementalmod.ability.Element;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.FrozenEntity;
+import com.elementalmod.entity.PhoenixEntity;
+import com.elementalmod.entity.StoneArmorEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.WindEntity;
 import com.elementalmod.network.BendingSyncPayload;
@@ -90,6 +92,7 @@ public final class BendingManager {
 			}
 			if (source.getEntity() != null && taken > 0.0f) {
 				FrozenEntity.onBlow(entity, source.getEntity());
+				StoneArmorEntity.onBlow(entity, source);
 			}
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -97,6 +100,7 @@ public final class BendingManager {
 			Heat.reset();
 			Ground.reset();
 		});
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !(entity instanceof ServerPlayer player && PhoenixEntity.saves(player, source)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			returnTide(source);
 			catchSecondWind(source);
@@ -197,7 +201,12 @@ public final class BendingManager {
 
 	/** For moves that go on for a while: their cooldown starts when they end. */
 	public static void startCooldown(ServerPlayer player, Ability ability) {
-		set(player, get(player).withCooldown(ability, player.level().getGameTime()));
+		startCooldown(player, ability, 0);
+	}
+
+	/** The same with some more ticks to wait. */
+	public static void startCooldown(ServerPlayer player, Ability ability, int extraTicks) {
+		set(player, get(player).withCooldown(ability, player.level().getGameTime(), extraTicks));
 	}
 
 	/** Spends points on a skill, if the player has enough and the way to it is open. */

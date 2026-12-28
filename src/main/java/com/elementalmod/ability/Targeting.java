@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.function.Predicate;
 
 /** Finds out on the server whom a player is aiming a holding move at. */
 public final class Targeting {
@@ -26,13 +27,24 @@ public final class Targeting {
 	/** The target closest to the middle of the view that may be held, or null. */
 	@Nullable
 	public static LivingEntity find(ServerPlayer player, double range) {
+		return find(player, range, target -> canHold(player, target));
+	}
+
+	/** The target closest to the middle of the view that may be hurt, bosses and those somebody holds included, or null. */
+	@Nullable
+	public static LivingEntity aimedAt(ServerPlayer player, double range) {
+		return find(player, range, target -> canHurt(player, target));
+	}
+
+	@Nullable
+	private static LivingEntity find(ServerPlayer player, double range, Predicate<LivingEntity> isWanted) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range), target -> {
 			double along = target.getBoundingBox().getCenter().subtract(eye).dot(look);
 			return along > 0.0 && along < range
 					&& target.getBoundingBox().inflate(AIM_FORGIVENESS).clip(eye, eye.add(look.scale(range))).isPresent()
-					&& canHold(player, target) && player.hasLineOfSight(target);
+					&& isWanted.test(target) && player.hasLineOfSight(target);
 		}).stream().min(Comparator.comparingDouble(target -> {
 			Vec3 way = target.getBoundingBox().getCenter().subtract(eye);
 			return way.cross(look).length() + 0.05 * way.length();

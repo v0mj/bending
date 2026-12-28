@@ -29,17 +29,30 @@ public final class EarthBlocks {
 	private final PoseStack pose;
 	private final VertexConsumer out;
 	private final BlockPos place;
-	private final int light;
+	/** The light of the place, and the one to draw with. */
+	private final int daylight;
+	private int light;
 
 	private EarthBlocks(PoseStack pose, MultiBufferSource buffers, BlockPos place) {
 		this.pose = pose;
 		this.place = place;
 		out = buffers.getBuffer(RENDER_TYPE);
-		light = lightAt(place);
+		daylight = lightAt(place);
+		light = daylight;
 	}
 
 	public static EarthBlocks at(PoseStack pose, MultiBufferSource buffers, Vec3 place) {
 		return new EarthBlocks(pose, buffers, BlockPos.containing(place));
+	}
+
+	/** Everything after this shines by itself. */
+	public void bright() {
+		light = LightTexture.FULL_BRIGHT;
+	}
+
+	/** Everything after this gets only this share of the light, like something deep in the ground. */
+	public void dim(float share) {
+		light = LightTexture.pack((int) (LightTexture.block(daylight) * share), (int) (LightTexture.sky(daylight) * share));
 	}
 
 	/** Pieces often stick in the ground, where it is dark, so the light above counts too. */

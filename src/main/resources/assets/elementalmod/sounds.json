@@ -446,5 +446,141 @@
   "skill_learn_earth": {
     "subtitle": "subtitles.elementalmod.skill_learn_earth",
     "sounds": [{ "name": "minecraft:block.amethyst_block.resonate", "type": "event", "volume": 1, "pitch": 0.8 }]
+  },
+  "hot_potato_throw": {
+    "subtitle": "subtitles.elementalmod.hot_potato_throw",
+    "sounds": [{ "name": "minecraft:entity.blaze.shoot", "type": "event", "volume": 0.7, "pitch": 1.5 }]
+  },
+  "hot_potato_catch": {
+    "subtitle": "subtitles.elementalmod.hot_potato_catch",
+    "sounds": [{ "name": "minecraft:block.lava.extinguish", "type": "event", "volume": 0.8, "pitch": 1.4 }]
+  },
+  "hot_potato_tick": {
+    "subtitle": "subtitles.elementalmod.hot_potato_tick",
+    "sounds": [{ "name": "minecraft:block.note_block.hat", "type": "event", "volume": 1, "pitch": 1 }]
+  },
+  "hot_potato_burst": {
+    "subtitle": "subtitles.elementalmod.hot_potato_burst",
+    "sounds": [{ "name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "volume": 1.6, "pitch": 0.8 }]
+  },
+  "fireflies_start": {
+    "subtitle": "subtitles.elementalmod.fireflies_start",
+    "sounds": [{ "name": "minecraft:block.candle.ambient", "type": "event", "volume": 2, "pitch": 1.4 }]
+  },
+  "fireflies_dive": {
+    "subtitle": "subtitles.elementalmod.fireflies_dive",
+    "sounds": [{ "name": "minecraft:entity.firework_rocket.launch", "type": "event", "volume": 0.8, "pitch": 1.4 }]
+  },
+  "fireflies_hit": {
+    "subtitle": "subtitles.elementalmod.fireflies_hit",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 0.5, "pitch": 1.6 }]
+  },
+  "fireflies_end": {
+    "subtitle": "subtitles.elementalmod.fireflies_end",
+    "sounds": [{ "name": "minecraft:block.candle.extinguish", "type": "event", "volume": 1.2, "pitch": 1 }]
+  },
+  "lightning_charge": {
+    "subtitle": "subtitles.elementalmod.lightning_charge",
+    "sounds": [{ "name": "minecraft:block.redstone_torch.burnout", "type": "event", "volume": 0.8, "pitch": 1.6 }]
+  },
+  "lightning_strike": {
+    "subtitle": "subtitles.elementalmod.lightning_strike",
+    "sounds": [{ "name": "minecraft:entity.lightning_bolt.impact", "type": "event", "volume": 1, "pitch": 1.3 }]
+  },
+  "lightning_hit": {
+    "subtitle": "subtitles.elementalmod.lightning_hit",
+    "sounds": [{ "name": "minecraft:item.trident.thunder", "type": "event", "volume": 0.7, "pitch": 1.6 }]
+  },
+  "phoenix_rise": {
+    "subtitle": "subtitles.elementalmod.phoenix_rise",
+    "sounds": [{ "name": "minecraft:item.firecharge.use", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "phoenix_cry": {
+    "subtitle": "subtitles.elementalmod.phoenix_cry",
+    "sounds": [{ "name": "minecraft:entity.phantom.ambient", "type": "event", "volume": 1.6, "pitch": 1.3 }]
+  },
+  "phoenix_flap": {
+    "subtitle": "subtitles.elementalmod.phoenix_flap",
+    "sounds": [{ "name": "minecraft:entity.ender_dragon.flap", "type": "event", "volume": 0.5, "pitch": 1.3 }]
+  },
+  "phoenix_dive": {
+    "subtitle": "subtitles.elementalmod.phoenix_dive",
+    "sounds": [{ "name": "minecraft:entity.phantom.swoop", "type": "event", "volume": 1.6, "pitch": 0.8 }]
+  },
+  "phoenix_burst": {
+    "subtitle": "subtitles.elementalmod.phoenix_burst",
+    "sounds": [{ "name": "minecraft:entity.dragon_fireball.explode", "type": "event", "volume": 1.3, "pitch": 0.8 }]
+  },
+  "phoenix_rebirth": {
+    "subtitle": "subtitles.elementalmod.phoenix_rebirth",
+    "sounds": [{ "name": "minecraft:item.totem.use", "type": "event", "volume": 0.9, "pitch": 1 }]
+  },
+  "phoenix_end": {
+    "subtitle": "subtitles.elementalmod.phoenix_end",
+    "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event", "volume": 0.9, "pitch": 0.7 }]
+  },
+  "launch_pad": {
+    "subtitle": "subtitles.elementalmod.launch_pad",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground", "type": "event", "volume": 1.1, "pitch": 0.9 }]
+  },
+  "fissure_stomp": {
+    "subtitle": "subtitles.elementalmod.fissure_stomp",
+    "sounds": [{ "name": "minecraft:entity.iron_golem.step", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "fissure_open": {
+    "subtitle": "subtitles.elementalmod.fissure_open",
+    "sounds": [{ "name": "minecraft:entity.warden.dig", "type": "event", "volume": 1, "pitch": 1.4 }]
+  },
+  "fissure_fall": {
+    "subtitle": "subtitles.elementalmod.fissure_fall",
+    "sounds": [{ "name": "minecraft:block.gravel.fall", "type": "event", "volume": 1.4, "pitch": 0.8 }]
+  },
+  "fissure_shut": {
+    "subtitle": "subtitles.elementalmod.fissure_shut",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground_heavy", "type": "event", "volume": 1.2, "pitch": 0.7 }]
+  },
+  "armor_on": {
+    "subtitle": "subtitles.elementalmod.armor_on",
+    "sounds": [{ "name": "minecraft:block.deepslate.place", "type": "event", "volume": 1.5, "pitch": 0.7 }]
+  },
+  "armor_break": {
+    "subtitle": "subtitles.elementalmod.armor_break",
+    "sounds": [{ "name": "minecraft:block.stone.break", "type": "event", "volume": 1.4, "pitch": 0.8 }]
+  },
+  "armor_shoot": {
+    "subtitle": "subtitles.elementalmod.armor_shoot",
+    "sounds": [{ "name": "minecraft:block.piston.extend", "type": "event", "volume": 0.7, "pitch": 1.5 }]
+  },
+  "armor_hit": {
+    "subtitle": "subtitles.elementalmod.armor_hit",
+    "sounds": [{ "name": "minecraft:block.stone.break", "type": "event", "volume": 1.2, "pitch": 1 }]
+  },
+  "golem_rise": {
+    "subtitle": "subtitles.elementalmod.golem_rise",
+    "sounds": [{ "name": "minecraft:entity.warden.emerge", "type": "event", "volume": 1, "pitch": 0.9 }]
+  },
+  "golem_step": {
+    "subtitle": "subtitles.elementalmod.golem_step",
+    "sounds": [{ "name": "minecraft:entity.iron_golem.step", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "golem_swing": {
+    "subtitle": "subtitles.elementalmod.golem_swing",
+    "sounds": [{ "name": "minecraft:item.mace.smash_air", "type": "event", "volume": 1, "pitch": 0.6 }]
+  },
+  "golem_hit": {
+    "subtitle": "subtitles.elementalmod.golem_hit",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground", "type": "event", "volume": 1, "pitch": 0.7 }]
+  },
+  "golem_slam": {
+    "subtitle": "subtitles.elementalmod.golem_slam",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground_heavy", "type": "event", "volume": 1.3, "pitch": 0.6 }]
+  },
+  "golem_hurt": {
+    "subtitle": "subtitles.elementalmod.golem_hurt",
+    "sounds": [{ "name": "minecraft:block.stone.break", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "golem_crumble": {
+    "subtitle": "subtitles.elementalmod.golem_crumble",
+    "sounds": [{ "name": "minecraft:block.deepslate.break", "type": "event", "volume": 1.8, "pitch": 0.5 }]
   }
 }

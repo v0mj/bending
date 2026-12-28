@@ -7,6 +7,21 @@ import com.elementalmod.client.bending.BalloonEffect;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.bending.BoulderEffect;
+import com.elementalmod.client.bending.FirefliesEffect;
+import com.elementalmod.client.bending.FissureEffect;
+import com.elementalmod.client.bending.GolemEffect;
+import com.elementalmod.client.bending.HotPotatoEffect;
+import com.elementalmod.client.bending.LaunchPadEffect;
+import com.elementalmod.client.bending.LightningEffect;
+import com.elementalmod.client.bending.PhoenixEffect;
+import com.elementalmod.client.bending.StoneArmorEffect;
+import com.elementalmod.client.render.GhostLights;
+import com.elementalmod.entity.FirefliesEntity;
+import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.HotPotatoEntity;
+import com.elementalmod.entity.LightningEntity;
+import com.elementalmod.entity.PhoenixEntity;
+import com.elementalmod.entity.StoneArmorEntity;
 import com.elementalmod.client.bending.BulwarkEffect;
 import com.elementalmod.client.bending.CloudDragonEffect;
 import com.elementalmod.client.bending.CloudStepsEffect;
@@ -85,7 +100,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -160,6 +177,21 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.FIRE_WALL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIRE_JETS, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.LITTLE_SUN, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.HOT_POTATO, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.LIGHTNING, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);
+		// Stone Armor is a layer of the player instead.
+		EntityRendererRegistry.register(ModEntities.STONE_ARMOR, NoopRenderer::new);
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof PlayerRenderer players) {
+				helper.register(new StoneArmorEffect.Layer(players));
+			}
+		});
+		EntityRendererRegistry.register(ModEntities.STONE_SHARD, context -> new EarthRenderer<>(context, StoneArmorEffect::drawShard));
+		EntityRendererRegistry.register(ModEntities.LAUNCH_PAD, context -> new EarthRenderer<>(context, LaunchPadEffect::draw));
+		EntityRendererRegistry.register(ModEntities.FISSURE, context -> new EarthRenderer<>(context, FissureEffect::draw));
+		EntityRendererRegistry.register(ModEntities.GOLEM, context -> new EarthRenderer<>(context, GolemEffect::draw));
 		EntityRendererRegistry.register(ModEntities.BOULDER, context -> new EarthRenderer<>(context, BoulderEffect::draw));
 		EntityRendererRegistry.register(ModEntities.STONE_JAWS, context -> new EarthRenderer<>(context, StoneJawsEffect::draw));
 		EntityRendererRegistry.register(ModEntities.BULWARK, context -> new EarthRenderer<>(context, BulwarkEffect::draw));
@@ -214,12 +246,19 @@ public class ElementalModClient implements ClientModInitializer {
 			FireWallEffect.reset();
 			FireJetsEffect.reset();
 			LittleSunEffect.reset();
+			HotPotatoEffect.reset();
+			FirefliesEffect.reset();
+			LightningEffect.reset();
+			PhoenixEffect.reset();
+			GhostLights.reset();
 			Flames.reset();
 			BoulderEffect.reset();
 			StoneJawsEffect.reset();
 			BulwarkEffect.reset();
 			MoleEffect.reset();
 			TitanHandEffect.reset();
+			StoneArmorEffect.reset();
+			GolemEffect.reset();
 			Rubble.reset();
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(BendingMode::tick);
@@ -254,11 +293,19 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(FireWallEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(FireJetsEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(LittleSunEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(HotPotatoEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FirefliesEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(LightningEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(PhoenixEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BoulderEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(StoneJawsEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BulwarkEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(MoleEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(TitanHandEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(LaunchPadEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FissureEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(StoneArmorEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(GolemEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Silence::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(RideMomentum::beforeTick);
 		ClientTickEvents.END_CLIENT_TICK.register(RideMomentum::tick);
@@ -322,6 +369,18 @@ public class ElementalModClient implements ClientModInitializer {
 				MoleEffect.onRemoved(mole);
 			} else if (entity instanceof TitanHandEntity hand) {
 				TitanHandEffect.onRemoved(hand);
+			} else if (entity instanceof HotPotatoEntity coal) {
+				HotPotatoEffect.onRemoved(coal);
+			} else if (entity instanceof FirefliesEntity swarm) {
+				FirefliesEffect.onRemoved(swarm);
+			} else if (entity instanceof LightningEntity bolt) {
+				LightningEffect.onRemoved(bolt);
+			} else if (entity instanceof PhoenixEntity phoenix) {
+				PhoenixEffect.onRemoved(phoenix);
+			} else if (entity instanceof StoneArmorEntity armor) {
+				StoneArmorEffect.onRemoved(armor);
+			} else if (entity instanceof GolemEntity golem) {
+				GolemEffect.onRemoved(golem);
 			}
 		});
 		// Solid, like the entities.
@@ -354,6 +413,10 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(LittleSunEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireJetsEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FlameFistEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(HotPotatoEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FirefliesEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(PhoenixEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(LightningEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(Flames::render);
 	}
 }

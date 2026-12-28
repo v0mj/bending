@@ -1,10 +1,13 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.FireJetsEffect;
+import com.elementalmod.client.bending.StoneArmorEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.bending.WhirlballEffect;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,5 +22,15 @@ abstract class PlayerRendererMixin {
 		WaterSurfEffect.turnBody(player, pose, bodyYaw, partialTick);
 		WhirlballEffect.turnBody(player, pose, partialTick);
 		FireJetsEffect.turnBody(player, pose, partialTick);
+	}
+
+	/** The arm that the game itself draws in first person, while no movement goes on. */
+	@Inject(method = "renderHand", at = @At("TAIL"))
+	private void elementalmod$stoneArmor(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, ModelPart arm, ModelPart sleeve,
+			CallbackInfo info) {
+		pose.pushPose();
+		arm.translateAndRotate(pose);
+		StoneArmorEffect.drawFirstPerson(player, arm, arm == ((PlayerRenderer) (Object) this).getModel().rightArm, pose, buffers);
+		pose.popPose();
 	}
 }

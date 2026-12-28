@@ -90,3 +90,18 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `mole_dive` | 12 | Hands together overhead, by tick 3 a header into the ground, bent double at 7, when the player is gone. Aim 0 |
 | `mole_burst` | 24 | Out of the ground with the right fist straight up by tick 2.5, one knee raised, held until 14. The legs only join in on the ground. Aim 0 |
 | `titan_hand` | 44 | 0-3 the right hand reaches down, by tick 11 it is high up as the hand of rock rises. While the key makes it grow, the clip waits at 13. 14-19 draws back, slams down at 23, held until 31. Aim 0 |
+| `hot_potato` | 24 | The coal leaves at once: 0-1 the right hand is far behind, by tick 3.5 it has tossed it from below, held until 12. Aim 0.8 |
+| `fireflies` | 30 | 0-3 both hands are cupped low, by tick 9 they open wide with the palms up as the sparks rise, held until 18. Aim 0 |
+| `fireflies_send` | 24 | From high beside the head the right hand points straight at the target by tick 3.5, held until 13, the left arm far behind. Aim 0.8 |
+| `lightning` | 10 | Both hands part into `lightning_stance`. Aim 0 |
+| `lightning_stance` | 18 | Loop. Each hand draws a circle, centre [5.5, 8.5, 20.5] on its side, radius 4.5, the left one half a turn later. `LightningEffect.hand` has the same numbers. Aim 0 |
+| `lightning_shoot` | 28 | The bolt leaves at tick 0. Side-on, by tick 2.5 the right arm is straight ahead with two fingers and the left one straight behind, held until 14. Aim 1 |
+| `phoenix` | 38 | 0-3 crouches with crossed arms, by tick 10 both arms are up and wide like wings, held until 22. While the key makes it grow, the clip waits at 13. Aim 0 |
+| `phoenix_dive` | 28 | The wings of the arms fold: by tick 4.5 the right hand is thrust down ahead, held until 15, the left one behind. Aim 0.5 |
+| `phoenix_rebirth` | 42 | 0-4 sunk down, by tick 10 thrown upright with the chest and both arms wide open, held until 24. Aim 0 |
+| `launch_pad` | 24 | 0-1 a deep squat, by tick 3 stretched out with the right fist straight up, held until 12. The legs only join in on the ground. Aim 0 |
+| `fissure` | 30 | 0-2.4 the right knee and both arms are high, the foot stomps at tick 4 with both arms pressed down, held until 15. Aim 0 |
+| `fissure_shut` | 26 | 0-1.4 arms wide, the clap lands at tick 3 when the ground does, held until 13. Aim 0.3 |
+| `stone_armor` | 34 | 0-3 both hands reach down to the sides, by tick 11 they are crossed ahead of the chest as the rocks arrive, held until 21. Aim 0 |
+| `stone_armor_shoot` | 26 | Starts crossed. By tick 3 both arms burst open ahead as the rocks fly off one after another, held until 14. Aim 0.6 |
+| `golem` | 42 | 0-4 both hands dig into the ground, by tick 11 they have heaved the giant up, held until 24. While the key makes it grow, the clip waits at 13. Aim 0 |

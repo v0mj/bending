@@ -86,9 +86,14 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 
 	/** Starts the cooldown of a move and drops the ones that have already run out. */
 	public BendingData withCooldown(Ability ability, long now) {
+		return withCooldown(ability, now, 0);
+	}
+
+	/** The same with some more ticks to wait. */
+	public BendingData withCooldown(Ability ability, long now, int extraTicks) {
 		Map<ResourceLocation, Long> ends = new HashMap<>(cooldownEnds);
 		ends.values().removeIf(end -> end <= now);
-		ends.put(ability.id(), now + cooldownOf(ability));
+		ends.put(ability.id(), now + cooldownOf(ability) + extraTicks);
 		return new BendingData(water, ends, practice, skills);
 	}
 
