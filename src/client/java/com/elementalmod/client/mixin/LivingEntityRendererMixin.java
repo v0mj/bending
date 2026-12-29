@@ -1,6 +1,7 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.BalloonEffect;
+import com.elementalmod.client.bending.LavaFloorEffect;
 import com.elementalmod.client.bending.SeizedBodies;
 import com.elementalmod.entity.MoleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -34,6 +35,7 @@ abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends Entit
 	private void elementalmod$balloonTurn(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
 		BalloonEffect.turnBody(entity, pose, partialTick);
 		SeizedBodies.turnBody(entity, pose, partialTick);
+		LavaFloorEffect.sinkBody(entity, pose, partialTick);
 	}
 
 	@Inject(method = RENDER, at = @At(value = "INVOKE", shift = At.Shift.AFTER,

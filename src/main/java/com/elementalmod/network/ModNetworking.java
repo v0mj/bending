@@ -38,7 +38,7 @@ public final class ModNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(LearnSkillPayload.TYPE,
 				(payload, context) -> BendingManager.learn(context.player(), payload.skill()));
 		ServerPlayNetworking.registerGlobalReceiver(AttunePayload.TYPE,
-				(payload, context) -> Attunement.set(context.player(), payload.element().orElse(null)));
+				(payload, context) -> Attunement.set(context.player(), payload.art().orElse(null)));
 	}
 
 	private static void useTentacles(ServerPlayer player, boolean throwing) {

@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Loose water or blood that falls: drips from streams, and the puffs and drops of a splash. */
+/** Loose water, blood or lava that falls: drips from streams, and the puffs and drops of a splash. */
 public final class WaterDrops {
 	private static final int MAX_DROPS = 500;
 	private static final double GRAVITY = 0.045;
@@ -35,15 +35,36 @@ public final class WaterDrops {
 	/** The same with blood. */
 	public static void bleed(Vec3 position, Vec3 velocity) {
 		Drop drop = new Drop(position, velocity.add(spread(0.05)), 0.022f + RANDOM.nextFloat() * 0.026f, false);
-		drop.blood = true;
+		drop.kind = Kind.BLOOD;
 		add(drop);
+	}
+
+	/** The same with lava. */
+	public static void dripLava(Vec3 position, Vec3 velocity, float size) {
+		Drop drop = new Drop(position, velocity.add(spread(0.04)), size * (0.7f + 0.6f * RANDOM.nextFloat()), false);
+		drop.kind = Kind.LAVA;
+		add(drop);
+	}
+
+	/** One loose puff of lava, like spray. */
+	public static void sprayLava(Vec3 position, Vec3 velocity, float size) {
+		Drop drop = new Drop(position, velocity, size, true);
+		drop.kind = Kind.LAVA;
+		add(drop);
+	}
+
+	/** Lava bursting outward from a point, like burst. */
+	public static void burstLava(Vec3 center, int puffs, double speed, float size) {
+		int before = DROPS.size();
+		burst(center, puffs, speed, size);
+		DROPS.subList(before, DROPS.size()).forEach(drop -> drop.kind = Kind.LAVA);
 	}
 
 	/** Blood bursting outward from a point, like burst. */
 	public static void burstBlood(Vec3 center, int puffs, double speed, float size) {
 		int before = DROPS.size();
 		burst(center, puffs, speed, size);
-		DROPS.subList(before, DROPS.size()).forEach(drop -> drop.blood = true);
+		DROPS.subList(before, DROPS.size()).forEach(drop -> drop.kind = Kind.BLOOD);
 	}
 
 	/** One loose puff. The size is its radius in blocks. */
@@ -83,7 +104,12 @@ public final class WaterDrops {
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 		WaterBlobs water = WaterBlobs.at(buffers, DROPS.getFirst().start);
 		WaterBlobs blood = WaterBlobs.blood(buffers, DROPS.getFirst().start);
-		DROPS.forEach(drop -> drop.draw(drop.blood ? blood : water, partialTick));
+		WaterBlobs lava = WaterBlobs.lava(buffers);
+		DROPS.forEach(drop -> drop.draw(switch (drop.kind) {
+			case WATER -> water;
+			case BLOOD -> blood;
+			case LAVA -> lava;
+		}, partialTick));
 		buffers.endBatch(WaterBlobs.RENDER_TYPE);
 	}
 
@@ -97,6 +123,10 @@ public final class WaterDrops {
 		return new Vec3(RANDOM.nextDouble() - 0.5, RANDOM.nextDouble() - 0.5, RANDOM.nextDouble() - 0.5).scale(width);
 	}
 
+	private enum Kind {
+		WATER, BLOOD, LAVA
+	}
+
 	private static final class Drop {
 		private final float size;
 		private final boolean puff;
@@ -108,7 +138,7 @@ public final class WaterDrops {
 		private Vec3 previous;
 		private Vec3 velocity;
 		private int age;
-		private boolean blood;
+		private Kind kind = Kind.WATER;
 
 		private Drop(Vec3 position, Vec3 velocity, float size, boolean puff) {
 			this.start = position;
@@ -133,6 +163,11 @@ public final class WaterDrops {
 			float left = 1.0f - (age + partialTick) / lifetime;
 			Vec3 center = previous.lerp(position, partialTick);
 			if (puff) {
+				if (kind == Kind.LAVA) {
+					// It cools on its way.
+					water.shaded(center, size * Mth.sqrt(Math.max(0.0f, left)), seed, 0.25f + 0.75f * left - 0.25f * WaterBlobs.random(seed, 8));
+					return;
+				}
 				water.blob(center, size * Mth.sqrt(Math.max(0.0f, left)), seed);
 			} else {
 				water.drop(center, size * Math.min(1.0f, Math.max(0.0f, left) * 4.0f), seed);

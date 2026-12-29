@@ -56,7 +56,7 @@ public final class BendingMode {
 
 	/** What the server believes to be bent right now, or null while bending mode is off. */
 	@Nullable
-	private static Element attuned;
+	private static Art attuned;
 
 	/** The key that is growing a move, and the slot of that move. */
 	@Nullable
@@ -198,7 +198,7 @@ public final class BendingMode {
 					case SubBending.BLOOD -> Abilities.TRANSFUSION;
 					case SubBending.LIGHTNING -> Abilities.REDIRECT;
 					case SubBending.SOUND -> Abilities.HUM;
-			case SubBending.METAL -> Abilities.MAGNET;
+					case SubBending.LAVA -> Abilities.OBSIDIAN;
 				};
 				press(client, moves().indexOf(shield), client.options.keyUse);
 			}
@@ -229,9 +229,9 @@ public final class BendingMode {
 		attune();
 	}
 
-	/** The element in the slots also protects the player, so the server has to know about it. */
+	/** The element or sub bending in the slots also protects the player, so the server has to know about it. */
 	private static void attune() {
-		Element now = isActive() ? element : null;
+		Art now = isActive() ? art() : null;
 		if (now != attuned && ClientPlayNetworking.canSend(AttunePayload.TYPE)) {
 			attuned = now;
 			Attunement.setOwn(now);

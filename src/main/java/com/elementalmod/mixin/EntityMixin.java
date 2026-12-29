@@ -1,6 +1,7 @@
 package com.elementalmod.mixin;
 
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import com.elementalmod.bending.Attunement;
 import com.elementalmod.entity.CloudEntity;
 import net.minecraft.world.entity.Entity;
@@ -19,10 +20,10 @@ abstract class EntityMixin {
 		}
 	}
 
-	/** Neither fire nor lava burns whoever bends fire, and no flames cover their view. */
+	/** Neither fire nor lava burns whoever bends fire or lava, and no flames cover their view. */
 	@Inject(method = "fireImmune", at = @At("HEAD"), cancellable = true)
 	private void elementalmod$atHomeInFire(CallbackInfoReturnable<Boolean> info) {
-		if (Attunement.is((Entity) (Object) this, Element.FIRE)) {
+		if (Attunement.is((Entity) (Object) this, Element.FIRE) || Attunement.is((Entity) (Object) this, SubBending.LAVA)) {
 			info.setReturnValue(true);
 		}
 	}

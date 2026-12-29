@@ -14,15 +14,15 @@ import com.elementalmod.bending.Soaked;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.render.BendableLimb;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import com.elementalmod.client.bending.Silence;
 import com.elementalmod.client.hud.SkillTreeScreen;
-import com.elementalmod.entity.AnvilEntity;
 import com.elementalmod.entity.BalloonEntity;
-import com.elementalmod.entity.CableEntity;
 import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.CloudEntity;
 import com.elementalmod.entity.CloudStepsEntity;
-import com.elementalmod.entity.CrusherEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.EarwormEntity;
 import com.elementalmod.entity.DragonBreathEntity;
@@ -40,8 +40,10 @@ import com.elementalmod.entity.HeartstopEntity;
 import com.elementalmod.entity.HumEntity;
 import com.elementalmod.entity.SoundBarrierEntity;
 import com.elementalmod.entity.PuppetEntity;
-import com.elementalmod.entity.MagnetEntity;
+import com.elementalmod.entity.MagmaBombEntity;
 import com.elementalmod.entity.MirrorEntity;
+import com.elementalmod.entity.ObsidianEntity;
+import com.elementalmod.entity.VolcanoEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
@@ -145,7 +147,7 @@ public class SmokeTest implements ClientModInitializer {
 	/** Fire Dance and blood bending. */
 	private static final int DANCE_AND_BLOOD_TICK = 7774;
 	private static final int SOUND_TICK = 9340;
-	private static final int METAL_TICK = 10700;
+	private static final int LAVA_TICK = 10700;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -824,7 +826,7 @@ public class SmokeTest implements ClientModInitializer {
 		testWindTunnel(earth + 650);
 		testDanceAndBlood(DANCE_AND_BLOOD_TICK);
 		testSound(SOUND_TICK);
-		testMetal(METAL_TICK);
+		testLava(LAVA_TICK);
 	}
 
 	/** Through the tunnel, back from its other end, and then a husk goes through. */
@@ -890,7 +892,7 @@ public class SmokeTest implements ClientModInitializer {
 			key(GLFW.GLFW_KEY_B);
 		});
 		at(start + 24, () -> {
-			check(BendingMode.sub() == SubBending.METAL && BendingMode.element() == Element.EARTH, "B should switch from earth to metal");
+			check(BendingMode.sub() == SubBending.LAVA && BendingMode.element() == Element.EARTH, "B should switch from earth to lava");
 			screenshot("x0_none");
 			bend(Element.WATER);
 			key(GLFW.GLFW_KEY_B);
@@ -945,8 +947,8 @@ public class SmokeTest implements ClientModInitializer {
 		testSoundSkills(start + 890);
 	}
 
-	/** Metal bending. */
-	private void testMetal(int start) {
+	/** Lava bending. */
+	private void testLava(int start) {
 		at(start, () -> {
 			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.THIRD_PERSON_BACK);
@@ -956,190 +958,196 @@ public class SmokeTest implements ClientModInitializer {
 			}
 			onServer(() -> {
 				player().serverLevel().setDayTime(3000);
-				placeHusks(90.5, 48.0);
+				placeHusks(90.5, 50.0);
 			});
 			bend(Element.EARTH);
 			key(GLFW.GLFW_KEY_B);
 		});
 		at(start + 8, () -> {
-			check(BendingMode.sub() == SubBending.METAL && BendingMode.element() == Element.EARTH, "B should switch from earth to metal");
+			check(BendingMode.sub() == SubBending.LAVA && BendingMode.element() == Element.EARTH, "B should switch from earth to lava");
 			look(0.0f, 2.0f);
 		});
-		testRibbon(start + 10);
-		testCables(start + 150);
-		testMagnet(start + 330);
-		testCrusher(start + 450);
-		testAnvil(start + 580);
-		testSubTree(start + 760, SubBending.METAL, "zf", Skill.COLD_IRON, Skill.LONG_RIBBON, Skill.SECOND_CLANG);
-		testMetalSkills(start + 860);
-		at(start + 1090, this::finish);
+		testMagmaBomb(start + 10);
+		testLavaSurf(start + 170);
+		testObsidian(start + 330);
+		testLavaFloor(start + 460);
+		testVolcano(start + 620);
+		testSubTree(start + 860, SubBending.LAVA, "zf", Skill.MOLTEN_CORE, Skill.HEAVY_MAGMA, Skill.LAST_GASP);
+		testLavaSkills(start + 960);
+		testStraightArms(start + 1114);
+		at(start + 1190, this::finish);
 	}
 
-	private void learnMetal() {
-		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(SubBending.METAL, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
+	private void learnLava() {
+		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(SubBending.LAVA, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
 	}
 
-	/** Tapped it darts at whoever is ahead, held it goes through everybody. */
-	private void testRibbon(int start) {
+	/** Tapped it is a small splash, held a bomb that bursts into drops. */
+	private void testMagmaBomb(int start) {
 		at(start, () -> key(GLFW.GLFW_KEY_1));
-		shots(start, "z1_tap", 1, 11, 1);
-		at(start + 20, () -> onServer(() -> {
-			ElementalMod.LOGGER.info("(smoke) ribbon: the husk has {} health", husks.getFirst().getHealth());
-			check(husks.getFirst().getHealth() < 57.0f && husks.getFirst().getHealth() > 53.0f, "the ribbon should cut once");
-			placeHusks(90.5, 47.0, 95.0, 45.0, 86.0, 45.0, 90.5, 33.0);
-			husks.get(1).setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+		shots(start, "z1_tap", 1, 18, 1);
+		at(start + 24, () -> screenshot("z1_puddle"));
+		at(start + 30, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) magma bomb: the husk has {} health", husks.getFirst().getHealth());
+			check(husks.getFirst().getHealth() < 56.0f && husks.getFirst().isOnFire(), "a Magma Bomb should hurt and burn");
+			placeHusks(90.5, 52.0, 93.0, 53.0, 99.0, 60.0);
 		}));
-		at(start + 24, () -> {
+		at(start + 34, () -> {
 			look(0.0f, 2.0f);
 			view(CameraType.THIRD_PERSON_FRONT);
 		});
-		at(start + 28, () -> hold(numberKey(1), true));
-		shots(start + 28, "z1_wind", 3, 33, 5);
-		at(start + 64, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
+		at(start + 38, () -> hold(numberKey(1), true));
+		shots(start + 38, "z1_grow", 3, 33, 5);
+		at(start + 73, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 76, () -> {
+			screenshot("z1_big");
 			hold(numberKey(1), false);
 		});
-		shots(start + 64, "z1_sweep", 1, 16, 1);
-		at(start + 86, () -> onServer(() -> {
-			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) sweep: a husk has {} health at {}", husk.getHealth(), husk.position()));
-			check(husks.stream().limit(3).allMatch(husk -> husk.getHealth() < 51.0f), "a sweep should cut everybody ahead");
-			check(husks.getLast().getHealth() == 60.0f, "it should not cut who stands behind");
-			placeHusks(90.5, 47.0);
-		}));
-		at(start + 90, () -> {
-			look(0.0f, 2.0f);
+		shots(start + 76, "z1_throw", 1, 26, 1);
+		at(start + 116, () -> {
+			screenshot("z1_after");
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) magma bomb: a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().limit(2).allMatch(husk -> husk.getHealth() < 52.0f), "a large bomb should hurt everybody around");
+				placeHusks(90.5, 52.0);
+			});
 			view(CameraType.FIRST_PERSON);
 		});
-		at(start + 94, () -> hold(numberKey(1), true));
-		at(start + 116, () -> {
-			screenshot("z1_eyes_wind");
+		at(start + 122, () -> hold(numberKey(1), true));
+		at(start + 144, () -> {
+			screenshot("z1_eyes");
 			hold(numberKey(1), false);
 		});
-		shots(start + 116, "z1_eyes", 3, 9, 2);
+		shots(start + 144, "z1_eyes", 2, 10, 2);
 	}
 
-	/** Swings from a beam in the sky, and then lets a husk pull them over. */
-	private void testCables(int start) {
+	/** Through one husk, and a second one stands in the river behind. */
+	private void testLavaSurf(int start) {
 		at(start, () -> {
 			view(CameraType.THIRD_PERSON_BACK);
-			onServer(() -> {
-				placeHusks();
-				fill(80, -43, 54, 101, -42, 55, Blocks.STONE_BRICKS);
-			});
+			onServer(() -> placeHusks(90.5, 58.0));
 		});
-		at(start + 4, () -> look(0.0f, -48.0f));
+		at(start + 4, () -> look(0.0f, 10.0f));
 		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
-		at(start + 11, () -> look(0.0f, -8.0f));
-		shots(start + 8, "z2_swing", 1, 61, 4);
-		at(start + 20, () -> check(client.player.getVehicle() instanceof CableEntity, "the player should hang in the cable"));
-		at(start + 15, () -> watchFrom(new Vec3(70.0, FLOOR_Y + 5.0, 50.0), -90.0f, 0.0f));
-		at(start + 48, () -> watchFrom(null, 0.0f, 0.0f));
-		at(start + 52, () -> view(CameraType.FIRST_PERSON));
-		at(start + 62, () -> {
-			ElementalMod.LOGGER.info("(smoke) cables: the player is at {}", client.player.position());
-			check(client.player.getZ() > 47.0, "the player should have swung ahead, but is at " + client.player.position());
+		at(start + 12, () -> hold(client.options.keyUp, true));
+		shots(start + 8, "z2_ride", 2, 42, 4);
+		at(start + 40, () -> watchFrom(new Vec3(98.0, FLOOR_Y + 3.2, 72.0), 70.0f, 14.0f));
+		at(start + 52, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			check(husks.getFirst().getHealth() < 55.0f, "the slab should ram whoever is in its way");
+			check(client.player.getZ() > 58.0, "the surfer should be far by now, but is at " + client.player.position());
+			hold(client.options.keyRight, true);
+		});
+		shots(start + 52, "z2_turn", 2, 14, 3);
+		at(start + 68, () -> {
+			hold(client.options.keyRight, false);
+			hold(client.options.keyJump, true);
+		});
+		shots(start + 68, "z2_hop", 2, 14, 3);
+		at(start + 72, () -> hold(client.options.keyJump, false));
+		at(start + 84, () -> view(CameraType.THIRD_PERSON_FRONT));
+		at(start + 88, () -> screenshot("z2_front"));
+		at(start + 90, () -> view(CameraType.FIRST_PERSON));
+		at(start + 94, () -> screenshot("z2_eyes"));
+		at(start + 96, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 104, () -> {
+			hold(client.options.keyUp, false);
 			view(CameraType.THIRD_PERSON_BACK);
+			check(client.player.getVehicle() == null, "the same key should end the ride");
+			look(180.0f, 14.0f);
 		});
-		at(start + 72, () -> key(GLFW.GLFW_KEY_2));
-		at(start + 78, () -> {
-			ElementalMod.LOGGER.info("(smoke) cables: let go at {} with {}", client.player.position(), client.player.getDeltaMovement());
-			check(client.player.getVehicle() == null, "the same key should let go");
-		});
-		at(start + 106, () -> onServer(() -> {
-			check(player().getHealth() == player().getMaxHealth(), "the fall should not hurt");
-			fill(80, -43, 54, 101, -42, 55, Blocks.AIR);
-			placeHusks(90.5, 58.0);
-		}));
-		at(start + 112, () -> look(0.0f, 1.0f));
-		at(start + 114, () -> watchFrom(new Vec3(82.0, FLOOR_Y + 2.0, 50.0), -90.0f, 2.0f));
-		at(start + 116, () -> key(GLFW.GLFW_KEY_2));
-		at(start + 144, () -> watchFrom(null, 0.0f, 0.0f));
-		shots(start + 116, "z2_pull", 1, 24, 1);
-		at(start + 150, () -> onServer(() -> {
-			ElementalMod.LOGGER.info("(smoke) cables: the husk has {} health at {}, the player is at {}", husks.getFirst().getHealth(), husks.getFirst().position(), player().position());
-			check(husks.getFirst().getHealth() < 56.0f, "the kick should hurt");
-			check(player().getZ() > 50.0, "the player should be over there");
-		}));
+		at(start + 112, () -> screenshot("z2_left"));
 	}
 
-	/** On the right mouse button. An arrow and a sword stick to it, and everything is shot off. */
-	private void testMagnet(int start) {
-		at(start, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
+	/** On the right mouse button. A blow and an arrow do nothing, nobody can walk in it, and it bursts. */
+	private void testObsidian(int start) {
+		at(start, () -> onServer(() -> placeHusks(90.5, 42.4)));
+		at(start + 4, () -> look(0.0f, 12.0f));
+		at(start + 6, () -> watchFrom(new Vec3(85.6, FLOOR_Y + 2.2, 43.6), -127.0f, 10.0f));
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "z3_close", 1, 17, 2);
+		at(start + 30, () -> {
+			hold(client.options.keyUp, true);
 			onServer(() -> {
-				placeHusks(90.5, 42.0);
-				husks.getFirst().setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+				check(ObsidianEntity.of(player()) != null, "the right mouse button should close the shell");
+				check(!player().hurt(player().damageSources().mobAttack(husks.getFirst()), 8.0f), "a blow should not get through");
 			});
 		});
-		at(start + 4, () -> look(0.0f, 8.0f));
-		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
-		shots(start + 8, "z3_start", 2, 14, 2);
-		at(start + 26, () -> onServer(() -> {
-			check(MagnetEntity.of(player()) != null, "the right mouse button should raise the magnet");
-			Arrow arrow = EntityType.ARROW.create(player().serverLevel());
-			arrow.moveTo(80.5, FLOOR_Y + 1.4, 40.0);
-			arrow.setDeltaMovement(1.6, 0.05, 0.0);
-			player().serverLevel().addFreshEntity(arrow);
-		}));
-		shots(start + 26, "z3_arrow", 4, 9, 1);
-		at(start + 40, () -> onServer(() -> {
-			check(player().serverLevel().getEntitiesOfClass(Arrow.class, player().getBoundingBox().inflate(4.0)).isEmpty(), "the arrow should stick");
-			player().hurt(player().damageSources().mobAttack(husks.getFirst()), 6.0f);
-		}));
-		shots(start + 40, "z3_rip", 1, 9, 1);
-		at(start + 54, () -> onServer(() -> {
-			check(player().getHealth() == player().getMaxHealth(), "the blow should not arrive");
-			check(husks.getFirst().getMainHandItem().isEmpty(), "the sword should be gone");
-			check(husks.getFirst().getZ() > 42.3, "the husk should be pushed back");
-		}));
-		at(start + 56, () -> view(CameraType.FIRST_PERSON));
-		at(start + 62, () -> screenshot("z3_eyes"));
-		at(start + 64, () -> {
+		shots(start + 30, "z3_hit", 1, 5, 2);
+		at(start + 42, () -> {
+			hold(client.options.keyUp, false);
+			check(client.player.getZ() < 40.3, "nobody should walk in the shell, but the player is at " + client.player.position());
+			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.THIRD_PERSON_BACK);
-			look(0.0f, 4.0f);
+			onServer(() -> {
+				check(player().getHealth() == player().getMaxHealth(), "nothing should have hurt");
+				check(husks.getFirst().getHealth() < 60.0f, "whoever hits it should burn their hand");
+			});
 		});
-		at(start + 68, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
-		shots(start + 68, "z3_fire", 2, 14, 1);
-		at(start + 96, () -> onServer(() -> {
-			ElementalMod.LOGGER.info("(smoke) magnet: the husk has {} health and holds {}", husks.getFirst().getHealth(), husks.getFirst().getMainHandItem());
-			check(husks.getFirst().getHealth() < 48.0f, "what it caught should hit the husk");
-			check(husks.getFirst().getMainHandItem().is(Items.IRON_SWORD), "the husk should have its sword back");
-			check(MagnetEntity.of(player()) == null, "the magnet should be gone");
+		at(start + 45, () -> screenshot("z3_back"));
+		at(start + 46, () -> view(CameraType.FIRST_PERSON));
+		at(start + 49, () -> screenshot("z3_eyes"));
+		at(start + 50, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 54, () -> {
+			onServer(() -> {
+				husks.getFirst().setHealth(60.0f);
+				husks.getFirst().teleportTo(90.5, FLOOR_Y, 43.0);
+			});
+			click(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		});
+		shots(start + 54, "z3_burst", 1, 13, 1);
+		at(start + 72, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) obsidian: the husk has {} health at {}", husks.getFirst().getHealth(), husks.getFirst().position());
+			check(husks.getFirst().getHealth() < 55.0f, "the shards should hurt");
+			check(ObsidianEntity.of(player()) == null, "the shell should be gone");
 		}));
 	}
 
-	private void testCrusher(int start) {
-		at(start, () -> {
-			view(CameraType.THIRD_PERSON_BACK);
-			onServer(() -> placeHusks(90.5, 46.0, 93.4, 47.0));
-		});
-		at(start + 4, () -> look(0.0f, 4.0f));
-		at(start + 8, () -> hold(numberKey(4), true));
-		shots(start + 8, "z4_shut", 1, 17, 2);
-		at(start + 40, () -> watchFrom(new Vec3(86.4, FLOOR_Y + 2.2, 43.4), -56.0f, 10.0f));
-		shots(start + 40, "z4_squeeze", 3, 15, 2);
-		at(start + 60, () -> {
-			onServer(() -> check(husks.getFirst().getHealth() < 54.0f && husks.getLast().getHealth() == 60.0f, "the plates should squeeze the one inside"));
-			hold(numberKey(4), false);
-		});
-		shots(start + 60, "z4_burst", 1, 13, 1);
-		at(start + 82, () -> onServer(() -> {
-			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) crusher: a husk has {} health at {}", husk.getHealth(), husk.position()));
-			check(husks.getLast().getHealth() < 57.0f, "a plate should hit who stands close");
-			check(CrusherEntity.of(player()) == null, "the plates should be gone");
-		}));
-		at(start + 84, () -> watchFrom(null, 0.0f, 0.0f));
-	}
-
-	private void testAnvil(int start) {
-		at(start, () -> {
-			watchFrom(new Vec3(77.0, FLOOR_Y + 5.0, 42.0), -58.0f, -6.0f);
-			onServer(() -> placeHusks(90.5, 50.0, 93.0, 51.5, 99.0, 50.0));
-		});
+	private void testLavaFloor(int start) {
+		Vec3[] place = {Vec3.ZERO};
+		at(start, () -> onServer(() -> placeHusks(90.5, 50.0, 93.0, 52.0, 100.0, 50.0)));
 		at(start + 4, () -> look(0.0f, 9.5f));
+		at(start + 6, () -> watchFrom(new Vec3(82.5, FLOOR_Y + 4.6, 43.0), -48.0f, 24.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		shots(start + 8, "z4_melt", 2, 20, 2);
+		at(start + 50, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 54, () -> screenshot("z4_back"));
+		at(start + 56, () -> {
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) floor: a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().limit(2).allMatch(husk -> husk.getHealth() < 56.0f), "the lake should burn whoever stands in it");
+				check(husks.getLast().getHealth() == 60.0f, "it should not burn who stands beside it");
+			});
+		});
+		at(start + 59, () -> screenshot("z4_eyes"));
+		at(start + 62, () -> {
+			watchFrom(new Vec3(84.5, FLOOR_Y + 3.4, 45.0), -50.0f, 22.0f);
+			key(GLFW.GLFW_KEY_4);
+		});
+		shots(start + 62, "z4_harden", 1, 17, 2);
+		at(start + 84, () -> onServer(() -> {
+			place[0] = husks.getFirst().position();
+			check(Targeting.isHeld(husks.getFirst()), "the stone should hold them");
+			husks.getFirst().setDeltaMovement(0.8, 0.3, 0.0);
+		}));
+		at(start + 96, () -> onServer(() -> check(husks.getFirst().position().distanceTo(place[0]) < 0.8, "nobody should get out of the stone")));
+		shots(start + 140, "z4_break", 0, 14, 2);
+		at(start + 156, () -> watchFrom(null, 0.0f, 0.0f));
+	}
+
+	private void testVolcano(int start) {
+		at(start, () -> {
+			watchFrom(new Vec3(74.0, FLOOR_Y + 5.0, 42.0), -58.0f, 2.0f);
+			onServer(() -> placeHusks(90.5, 53.0, 96.0, 58.0, 84.0, 56.0, 97.0, 46.0));
+		});
+		at(start + 4, () -> look(0.0f, 7.4f));
 		at(start + 8, () -> hold(numberKey(5), true));
-		shots(start + 8, "z5_grow", 2, 58, 7);
-		at(start + 68, () -> {
+		shots(start + 8, "z5_grow", 2, 51, 7);
+		at(start + 66, () -> {
 			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.THIRD_PERSON_BACK);
 		});
@@ -1147,54 +1155,91 @@ public class SmokeTest implements ClientModInitializer {
 			screenshot("z5_behind");
 			hold(numberKey(5), false);
 		});
-		shots(start + 72, "z5_drop", 1, 20, 1);
-		at(start + 100, () -> onServer(() -> {
-			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) anvil: a husk has {} health at {}", husk.getHealth(), husk.position()));
-			check(husks.getFirst().getHealth() < 40.0f, "a full anvil should hit hard");
-			check(husks.getLast().getHealth() < 60.0f, "the shock should reach who stands further away");
+		shots(start + 72, "z5_erupt", 1, 13, 1);
+		at(start + 87, () -> watchFrom(new Vec3(68.0, FLOOR_Y + 6.0, 36.0), -55.0f, 0.0f));
+		shots(start + 87, "z5_rain", 3, 45, 7);
+		at(start + 140, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 143, () -> {
+			screenshot("z5_eyes");
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		shots(start + 225, "z5_sink", 8, 26, 6);
+		at(start + 200, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) volcano: a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.getFirst().getHealth() < 45.0f, "the volcano should hurt whoever stands beside it");
+			check(husks.stream().filter(husk -> husk.getHealth() < 57.0f).count() > 2, "its bombs should find those further away");
 		}));
-		shots(start + 110, "z5_end", 0, 12, 4);
-		at(start + 140, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(AnvilEntity.class, player().getBoundingBox().inflate(40.0)).isEmpty(), "the anvil should be gone")));
 	}
 
-	/** Snapback, Polarity, White Hot and Second Clang. */
-	private void testMetalSkills(int start) {
+	/** Chain Eruption, Breaking Wave and Last Gasp. */
+	private void testLavaSkills(int start) {
 		at(start, () -> {
 			view(CameraType.THIRD_PERSON_BACK);
-			onServer(() -> placeHusks(90.5, 46.0));
-			learnMetal();
+			onServer(() -> placeHusks(90.5, 50.0));
+			learnLava();
 		});
 		at(start + 4, () -> look(0.0f, 2.0f));
 		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
-		at(start + 30, () -> {
-			onServer(() -> {
-				ElementalMod.LOGGER.info("(smoke) snapback: the husk has {} health", husks.getFirst().getHealth());
-				check(husks.getFirst().getHealth() < 52.0f, "with Snapback the ribbon should cut twice");
-				placeHusks(90.5, 43.0, 88.0, 38.0);
-			});
-			learnMetal();
+		at(start + 22, () -> {
+			screenshot("zg_chain");
+			onServer(() -> check(!player().serverLevel().getEntitiesOfClass(MagmaBombEntity.class, player().getBoundingBox().inflate(24.0)).isEmpty(), "a small bomb should burst into drops"));
 		});
-		at(start + 34, () -> look(0.0f, 8.0f));
-		at(start + 38, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
-		at(start + 54, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
-		shots(start + 54, "zg_polarity", 3, 9, 2);
-		at(start + 72, () -> {
-			onServer(() -> {
-				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) polarity: a husk is at {}", husk.position()));
-				check(husks.stream().allMatch(husk -> husk.distanceTo(player()) > 5.0f), "Polarity should throw everybody away");
-				placeHusks(90.5, 49.0);
-			});
-			learnMetal();
+		at(start + 40, () -> {
+			onServer(() -> placeHusks());
+			learnLava();
 		});
-		at(start + 80, () -> look(0.0f, 10.5f));
-		at(start + 84, () -> hold(numberKey(5), true));
-		at(start + 126, () -> hold(numberKey(5), false));
-		shots(start + 126, "zg_hot", 3, 27, 3);
-		at(start + 160, () -> onServer(() -> {
-			ElementalMod.LOGGER.info("(smoke) white hot: the husk has {} health", husks.getFirst().getHealth());
-			check(husks.getFirst().isOnFire(), "a white hot anvil should burn");
-		}));
-		at(start + 200, () -> onServer(() -> check(husks.getFirst().getHealth() < 34.0f, "it should have rung a second time")));
+		at(start + 46, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 48, () -> hold(client.options.keyUp, true));
+		at(start + 70, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 70, "zg_wave", 2, 8, 2);
+		at(start + 75, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(MagmaBombEntity.class, player().getBoundingBox().inflate(24.0)).size() > 3, "jumping off should throw drops ahead")));
+		at(start + 80, () -> hold(client.options.keyUp, false));
+		at(start + 100, () -> {
+			onServer(() -> placeHusks(90.5, 58.0));
+			learnLava();
+		});
+		at(start + 104, () -> look(0.0f, 9.0f));
+		at(start + 106, () -> key(GLFW.GLFW_KEY_5));
+		at(start + 130, () -> onServer(() -> check(!player().serverLevel().getEntitiesOfClass(VolcanoEntity.class, player().getBoundingBox().inflate(40.0)).isEmpty(), "a tap should be enough for a small volcano")));
+		at(start + 150, () -> screenshot("zg_small"));
+	}
+
+	/** A movement that is cut off in first person must not leave its elbows on the model that everybody sees. */
+	private void testStraightArms(int start) {
+		at(start, () -> {
+			view(CameraType.FIRST_PERSON);
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			bend(Element.WATER);
+		});
+		at(start + 4, () -> hold(numberKey(1), true));
+		at(start + 18, () -> {
+			check(BendingAnimations.isMoving(client.player), "the arms should hold the ball");
+			key(GLFW.GLFW_KEY_R);
+			hold(numberKey(1), false);
+		});
+		at(start + 56, () -> {
+			view(CameraType.THIRD_PERSON_FRONT);
+			hold(client.options.keyShift, true);
+		});
+		at(start + 62, () -> {
+			screenshot("zh_straight");
+			check(!BendingAnimations.isMoving(client.player), "the movement should be over");
+			hold(client.options.keyShift, false);
+			view(CameraType.THIRD_PERSON_BACK);
+			check(elbows() == 0.0f, "the arms should hang straight again, but are bent by " + elbows());
+		});
+	}
+
+	/** How much both elbows of the player model are bent. */
+	private float elbows() {
+		PlayerRenderer renderer = (PlayerRenderer) client.getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(client.player);
+		return Math.abs(((BendableLimb) (Object) renderer.getModel().rightArm).elementalmod$bend())
+				+ Math.abs(((BendableLimb) (Object) renderer.getModel().leftArm).elementalmod$bend());
 	}
 
 	/** The skills at the ends of the branches, and Fourth Bell. */

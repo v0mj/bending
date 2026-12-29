@@ -15,16 +15,16 @@ import com.elementalmod.ability.blood.HeartstopAbility;
 import com.elementalmod.ability.blood.PuppetAbility;
 import com.elementalmod.ability.blood.RedThornsAbility;
 import com.elementalmod.ability.blood.TransfusionAbility;
+import com.elementalmod.ability.lava.FloorIsLavaAbility;
+import com.elementalmod.ability.lava.LavaSurfAbility;
+import com.elementalmod.ability.lava.MagmaBombAbility;
+import com.elementalmod.ability.lava.ObsidianAbility;
+import com.elementalmod.ability.lava.VolcanoAbility;
 import com.elementalmod.ability.lightning.BallLightningAbility;
 import com.elementalmod.ability.lightning.FlashAbility;
 import com.elementalmod.ability.lightning.RedirectAbility;
 import com.elementalmod.ability.lightning.ThunderboltAbility;
 import com.elementalmod.ability.lightning.ThunderstormAbility;
-import com.elementalmod.ability.metal.AnvilAbility;
-import com.elementalmod.ability.metal.CablesAbility;
-import com.elementalmod.ability.metal.CrusherAbility;
-import com.elementalmod.ability.metal.MagnetAbility;
-import com.elementalmod.ability.metal.SteelRibbonAbility;
 import com.elementalmod.ability.sound.EarwormAbility;
 import com.elementalmod.ability.sound.GreatBellAbility;
 import com.elementalmod.ability.sound.HumAbility;
@@ -134,12 +134,12 @@ public final class Abilities {
 	public static final Ability STONE_ARMOR = register(new StoneArmorAbility(ElementalMod.id("stone_armor")));
 	public static final Ability GOLEM = register(new GolemAbility(ElementalMod.id("golem")));
 
-	// Metal, the sub bending of earth.
-	public static final Ability STEEL_RIBBON = register(new SteelRibbonAbility(ElementalMod.id("steel_ribbon")));
-	public static final Ability CABLES = register(new CablesAbility(ElementalMod.id("cables")));
-	public static final Ability MAGNET = register(new MagnetAbility(ElementalMod.id("magnet")));
-	public static final Ability CRUSHER = register(new CrusherAbility(ElementalMod.id("crusher")));
-	public static final Ability ANVIL = register(new AnvilAbility(ElementalMod.id("anvil")));
+	// Lava, the sub bending of earth.
+	public static final Ability MAGMA_BOMB = register(new MagmaBombAbility(ElementalMod.id("magma_bomb")));
+	public static final Ability LAVA_SURF = register(new LavaSurfAbility(ElementalMod.id("lava_surf")));
+	public static final Ability OBSIDIAN = register(new ObsidianAbility(ElementalMod.id("obsidian")));
+	public static final Ability FLOOR_IS_LAVA = register(new FloorIsLavaAbility(ElementalMod.id("floor_is_lava")));
+	public static final Ability VOLCANO = register(new VolcanoAbility(ElementalMod.id("volcano")));
 
 	private Abilities() {
 	}

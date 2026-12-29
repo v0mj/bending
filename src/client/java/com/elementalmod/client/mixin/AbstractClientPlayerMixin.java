@@ -1,8 +1,8 @@
 package com.elementalmod.client.mixin;
 
-import com.elementalmod.client.bending.CableEffect;
 import com.elementalmod.client.bending.CloudDragonEffect;
 import com.elementalmod.client.bending.FireJetsEffect;
+import com.elementalmod.client.bending.LavaSurfEffect;
 import com.elementalmod.client.bending.SoundBarrierEffect;
 import com.elementalmod.client.bending.WindTunnelEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
@@ -24,7 +24,7 @@ abstract class AbstractClientPlayerMixin {
 		AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
 		float wider = WaterSurfEffect.fieldOfView(player) * WindTunnelEffect.fieldOfView(player) * WhirlballEffect.fieldOfView(player)
 				* FireJetsEffect.fieldOfView(player) * CloudDragonEffect.fieldOfView(player) * SoundBarrierEffect.fieldOfView(player)
-				* CableEffect.fieldOfView(player);
+				* LavaSurfEffect.fieldOfView(player);
 		info.setReturnValue(info.getReturnValue() * Mth.lerp(effect, 1.0f, wider));
 	}
 }

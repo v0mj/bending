@@ -2,6 +2,7 @@ package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.WaterSurfEffect;
+import com.elementalmod.client.render.BendableLimb;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,6 +50,9 @@ abstract class HumanoidModelMixin {
 		if (elementalmod$bent) {
 			List.of(head, hat, body, rightArm, leftArm, rightLeg, leftLeg).forEach(ModelPart::resetPose);
 			elementalmod$bent = false;
+		} else {
+			// Whatever else has bent a limb, it does not stay like that.
+			List.of(rightArm, leftArm, rightLeg, leftLeg).forEach(limb -> BendableLimb.set(limb, 0.0f, 0.0f));
 		}
 	}
 

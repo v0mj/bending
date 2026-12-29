@@ -10,12 +10,12 @@ import com.elementalmod.entity.BentBlood;
 import com.elementalmod.entity.BentLightning;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
-import com.elementalmod.entity.BentMetal;
+import com.elementalmod.entity.BentLava;
 import com.elementalmod.entity.BentSound;
 import com.elementalmod.entity.EarwormEntity;
 import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.HumEntity;
-import com.elementalmod.entity.MagnetEntity;
+import com.elementalmod.entity.ObsidianEntity;
 import com.elementalmod.entity.PhoenixEntity;
 import com.elementalmod.entity.RedirectEntity;
 import com.elementalmod.entity.StoneArmorEntity;
@@ -119,7 +119,7 @@ public final class BendingManager {
 			Ground.reset();
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer player
-				&& (RedirectEntity.takesIn(player, source, amount) || HumEntity.drownsOut(player, source) || MagnetEntity.disarms(player, source))));
+				&& (ObsidianEntity.blocks(player, source) || RedirectEntity.takesIn(player, source, amount) || HumEntity.drownsOut(player, source))));
 		AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> EarwormEntity.isIn(player) ? InteractionResult.FAIL : InteractionResult.PASS);
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !(entity instanceof ServerPlayer player && PhoenixEntity.saves(player, source)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -247,7 +247,7 @@ public final class BendingManager {
 
 	private static boolean isBentWater(DamageSource source) {
 		Entity direct = source.getDirectEntity();
-		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth) && !(direct instanceof BentMetal)
+		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth) && !(direct instanceof BentLava)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
 	}
 

@@ -19,14 +19,14 @@ import com.elementalmod.client.bending.TransfusionEffect;
 import com.elementalmod.client.bending.RedThornsEffect;
 import com.elementalmod.client.bending.BloodMoonEffect;
 import com.elementalmod.client.bending.ThunderstormEffect;
-import com.elementalmod.client.bending.AnvilEffect;
-import com.elementalmod.client.bending.CableEffect;
-import com.elementalmod.client.bending.CrusherEffect;
 import com.elementalmod.client.bending.EarwormEffect;
+import com.elementalmod.client.bending.LavaFloorEffect;
+import com.elementalmod.client.bending.LavaSurfEffect;
+import com.elementalmod.client.bending.MagmaBombEffect;
+import com.elementalmod.client.bending.ObsidianEffect;
+import com.elementalmod.client.bending.VolcanoEffect;
 import com.elementalmod.client.bending.GreatBellEffect;
 import com.elementalmod.client.bending.HumEffect;
-import com.elementalmod.client.bending.MagnetEffect;
-import com.elementalmod.client.bending.RibbonEffect;
 import com.elementalmod.client.bending.SnapEffect;
 import com.elementalmod.client.bending.SoundBarrierEffect;
 import com.elementalmod.client.bending.BoltEffect;
@@ -88,7 +88,6 @@ import com.elementalmod.client.render.VineGrabRenderer;
 import com.elementalmod.client.render.WaterDrops;
 import com.elementalmod.client.render.WaterShotRenderer;
 import com.elementalmod.client.render.SoundWaves;
-import com.elementalmod.client.render.SteelBits;
 import com.elementalmod.client.render.WindFlecks;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.entity.BalloonEntity;
@@ -97,12 +96,13 @@ import com.elementalmod.entity.BulwarkEntity;
 import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.FireJetsEntity;
-import com.elementalmod.entity.AnvilEntity;
-import com.elementalmod.entity.CableEntity;
-import com.elementalmod.entity.CrusherEntity;
-import com.elementalmod.entity.MagnetEntity;
+import com.elementalmod.entity.LavaFloorEntity;
+import com.elementalmod.entity.LavaPuddleEntity;
+import com.elementalmod.entity.LavaSurfEntity;
+import com.elementalmod.entity.MagmaBombEntity;
+import com.elementalmod.entity.ObsidianEntity;
+import com.elementalmod.entity.VolcanoEntity;
 import com.elementalmod.entity.SoundBarrierEntity;
-import com.elementalmod.entity.SteelShotEntity;
 import com.elementalmod.entity.FireWallEntity;
 import com.elementalmod.entity.FlameFistEntity;
 import com.elementalmod.entity.HomewindEntity;
@@ -229,12 +229,12 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.HUM, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.EARWORM, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GREAT_BELL, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.RIBBON, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.CABLE, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.MAGNET, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.STEEL_SHOT, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.CRUSHER, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.ANVIL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.LAVA_FLOOR, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.LAVA_PUDDLE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.LAVA_SURF, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.MAGMA_BOMB, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.OBSIDIAN, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.VOLCANO, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);
 		// Stone Armor is a layer of the player instead.
@@ -297,13 +297,12 @@ public class ElementalModClient implements ClientModInitializer {
 			HumEffect.reset();
 			EarwormEffect.reset();
 			GreatBellEffect.reset();
+			LavaFloorEffect.reset();
+			LavaSurfEffect.reset();
+			MagmaBombEffect.reset();
+			ObsidianEffect.reset();
+			VolcanoEffect.reset();
 			SoundWaves.reset();
-			RibbonEffect.reset();
-			CableEffect.reset();
-			MagnetEffect.reset();
-			CrusherEffect.reset();
-			AnvilEffect.reset();
-			SteelBits.reset();
 			CloudStepsEffect.reset();
 			TornadoEffect.reset();
 			CloudDragonEffect.reset();
@@ -412,13 +411,12 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(BendingAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WaterDrops::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(WindFlecks::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(LavaFloorEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(LavaSurfEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(MagmaBombEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(ObsidianEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(VolcanoEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SoundWaves::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(RibbonEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(CableEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(MagnetEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(CrusherEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(AnvilEffect::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(SteelBits::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Flames::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Rubble::tick);
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
@@ -453,16 +451,18 @@ public class ElementalModClient implements ClientModInitializer {
 				DeadAirEffect.onRemoved(air);
 			} else if (entity instanceof PinballEntity ball) {
 				PinballEffect.onRemoved(ball);
-			} else if (entity instanceof CableEntity cable) {
-				CableEffect.onRemoved(cable);
-			} else if (entity instanceof MagnetEntity magnet) {
-				MagnetEffect.onRemoved(magnet);
-			} else if (entity instanceof SteelShotEntity shot) {
-				MagnetEffect.onRemoved(shot);
-			} else if (entity instanceof CrusherEntity crusher) {
-				CrusherEffect.onRemoved(crusher);
-			} else if (entity instanceof AnvilEntity anvil) {
-				AnvilEffect.onRemoved(anvil);
+			} else if (entity instanceof LavaFloorEntity floor) {
+				LavaFloorEffect.onRemoved(floor);
+			} else if (entity instanceof LavaPuddleEntity puddle) {
+				MagmaBombEffect.onRemoved(puddle);
+			} else if (entity instanceof LavaSurfEntity surf) {
+				LavaSurfEffect.onRemoved(surf);
+			} else if (entity instanceof MagmaBombEntity bomb) {
+				MagmaBombEffect.onRemoved(bomb);
+			} else if (entity instanceof ObsidianEntity shell) {
+				ObsidianEffect.onRemoved(shell);
+			} else if (entity instanceof VolcanoEntity volcano) {
+				VolcanoEffect.onRemoved(volcano);
 			} else if (entity instanceof SoundBarrierEntity run) {
 				SoundBarrierEffect.onRemoved(run);
 			} else if (entity instanceof TornadoEntity tornado) {
@@ -543,12 +543,11 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(CloudDragonEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(PinballEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindFlecks::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(AnvilEffect::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(CrusherEffect::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(CableEffect::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(RibbonEffect::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(MagnetEffect::render);
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(SteelBits::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(MagmaBombEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(LavaFloorEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(LavaSurfEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(ObsidianEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(VolcanoEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(GreatBellEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HumEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(EarwormEffect::render);

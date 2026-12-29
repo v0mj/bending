@@ -11,7 +11,8 @@ import java.util.stream.Stream;
 
 /** What has moves, a level, points and a skill tree of its own: an element, or a sub bending. */
 public sealed interface Art permits Element, SubBending {
-	Codec<Art> CODEC = Codec.STRING.comapFlatMap(id -> all().stream().filter(art -> art.id().equals(id)).findFirst().map(DataResult::success)
+	/** Metal was the sub bending of earth for a day. What somebody practiced in it counts for lava now. */
+	Codec<Art> CODEC = Codec.STRING.comapFlatMap(id -> all().stream().filter(art -> art.id().equals(id.equals("metal") ? "lava" : id)).findFirst().map(DataResult::success)
 			.orElseGet(() -> DataResult.error(() -> "Unknown art of bending " + id)), Art::id);
 	StreamCodec<ByteBuf, Art> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(index -> all().get(index), art -> all().indexOf(art));
 

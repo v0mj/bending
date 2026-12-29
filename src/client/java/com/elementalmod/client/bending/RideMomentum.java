@@ -1,6 +1,5 @@
 package com.elementalmod.client.bending;
 
-import com.elementalmod.entity.CableEntity;
 import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.RideEntity;
 import net.minecraft.client.Minecraft;
@@ -101,8 +100,7 @@ public final class RideMomentum {
 			PLACES.removeLast();
 		}
 		if (player.getVehicle() instanceof RideEntity ride) {
-			// Whoever kicks somebody at the end of a cable bounces off them.
-			carried = ride.getDeltaMovement().multiply(1.0, 0.0, 1.0).scale(ride instanceof CableEntity cable && cable.isKicking() ? -0.2 : 1.0);
+			carried = ride.getDeltaMovement().multiply(1.0, 0.0, 1.0);
 			riding = true;
 			ticksLeft = 0;
 			return;

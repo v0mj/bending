@@ -53,6 +53,18 @@ public final class WaterBlobs {
 			{1.30f, 2.60f, 1.70f, 0.0f},
 	};
 	private static final float[] BLOOD_FOAM = {1.42f, 5.20f, 2.90f, 0.0f};
+	/** The same for lava, from its dark crust to where it is hottest. */
+	private static final int LAVA = 0xFFFFFF;
+	private static final float[][] LAVA_SHADES = {
+			{0.20f, 0.09f, 0.09f, 0.0f},
+			{0.42f, 0.11f, 0.07f, 0.0f},
+			{0.70f, 0.17f, 0.05f, 0.0f},
+			{0.90f, 0.30f, 0.05f, 0.0f},
+			{1.00f, 0.47f, 0.08f, 0.0f},
+			{1.00f, 0.68f, 0.17f, 0.0f},
+			{1.00f, 0.86f, 0.42f, 0.0f},
+	};
+	private static final float[] LAVA_FOAM = {1.00f, 0.95f, 0.66f, 0.0f};
 	private static final float[] FOAM = {1.00f, 1.25f, 1.12f, 0.6f};
 	private static final float[] DEEP = {0.22f, 0.26f, 0.42f, 0.0f};
 	private static final PoseStack.Pose POSE = new PoseStack().last();
@@ -63,18 +75,20 @@ public final class WaterBlobs {
 	private final Vec3 up;
 	private final int color;
 	private int light;
-	private final boolean blood;
+	private final float[][] shades;
+	private final float[] foam;
 	private int alpha = ALPHA;
 	private float closeLimit = MAX_RADIUS_PER_BLOCK;
 
-	private WaterBlobs(VertexConsumer out, Camera camera, int color, int light, boolean blood) {
+	private WaterBlobs(VertexConsumer out, Camera camera, int color, int light, float[][] shades, float[] foam) {
 		this.out = out;
 		this.camera = camera.getPosition();
 		this.right = new Vec3(camera.getLeftVector()).scale(-1.0);
 		this.up = new Vec3(camera.getUpVector());
 		this.color = color;
 		this.light = light;
-		this.blood = blood;
+		this.shades = shades;
+		this.foam = foam;
 	}
 
 	/** Starts drawing water. Takes its color and light from the given place. */
@@ -82,13 +96,20 @@ public final class WaterBlobs {
 		Minecraft client = Minecraft.getInstance();
 		BlockPos pos = BlockPos.containing(place);
 		return new WaterBlobs(buffers.getBuffer(RENDER_TYPE), client.gameRenderer.getMainCamera(),
-				BiomeColors.getAverageWaterColor(client.level, pos), lightAt(client, pos), false);
+				BiomeColors.getAverageWaterColor(client.level, pos), lightAt(client, pos), SHADES, FOAM);
 	}
 
 	/** The same for blood, which has the same color everywhere. */
 	public static WaterBlobs blood(MultiBufferSource buffers, Vec3 place) {
 		Minecraft client = Minecraft.getInstance();
-		return new WaterBlobs(buffers.getBuffer(RENDER_TYPE), client.gameRenderer.getMainCamera(), BLOOD, lightAt(client, BlockPos.containing(place)), true);
+		return new WaterBlobs(buffers.getBuffer(RENDER_TYPE), client.gameRenderer.getMainCamera(), BLOOD, lightAt(client, BlockPos.containing(place)), BLOOD_SHADES, BLOOD_FOAM);
+	}
+
+	/** The same for lava, which shines by itself and cannot be seen through. */
+	public static WaterBlobs lava(MultiBufferSource buffers) {
+		WaterBlobs lava = new WaterBlobs(buffers.getBuffer(RENDER_TYPE), Minecraft.getInstance().gameRenderer.getMainCamera(), LAVA, LightTexture.FULL_BRIGHT, LAVA_SHADES, LAVA_FOAM);
+		lava.alpha(255);
+		return lava;
 	}
 
 	/** A steady random number from 0 to 1. The same seed and channel always give the same one. */
@@ -136,8 +157,8 @@ public final class WaterBlobs {
 	/** One puff of a chosen shade, from 0 for the darkest to 1 for the lightest, for bodies that need light and shadow. */
 	public void shaded(Vec3 center, float radius, int seed, float lightness) {
 		float t = Mth.clamp(lightness, 0.0f, 1.0f);
-		if (blood) {
-			draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), BLOOD_SHADES[Math.round(t * (BLOOD_SHADES.length - 1))]);
+		if (shades != SHADES) {
+			draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), shades[Math.round(t * (shades.length - 1))]);
 			return;
 		}
 		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE),
@@ -146,12 +167,12 @@ public final class WaterBlobs {
 
 	/** One puff in one of the darker shades, for thin threads that would look like beads otherwise. */
 	public void dark(Vec3 center, float radius, int seed) {
-		draw(center, radius, seed, DROP_SHAPE, (blood ? BLOOD_SHADES : SHADES)[(int) (random(seed / 6, 1) * 3)]);
+		draw(center, radius, seed, DROP_SHAPE, shades[(int) (random(seed / 6, 1) * 3)]);
 	}
 
 	/** One pale puff, for water that breaks. */
 	public void foam(Vec3 center, float radius, int seed) {
-		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), blood ? BLOOD_FOAM : FOAM);
+		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), foam);
 	}
 
 	/** One dark puff, for an eye or a shadow. */
@@ -165,7 +186,6 @@ public final class WaterBlobs {
 	}
 
 	private float[] shadeOf(int seed) {
-		float[][] shades = blood ? BLOOD_SHADES : SHADES;
 		return shades[(int) (random(seed, 1) * shades.length)];
 	}
 
