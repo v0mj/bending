@@ -1,6 +1,8 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.BalloonEffect;
+import com.elementalmod.client.bending.InkTigerEffect;
+import com.elementalmod.client.bending.InkwellEffect;
 import com.elementalmod.client.bending.LavaFloorEffect;
 import com.elementalmod.client.bending.SeizedBodies;
 import com.elementalmod.entity.MoleEntity;
@@ -36,6 +38,8 @@ abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends Entit
 		BalloonEffect.turnBody(entity, pose, partialTick);
 		SeizedBodies.turnBody(entity, pose, partialTick);
 		LavaFloorEffect.sinkBody(entity, pose, partialTick);
+		InkwellEffect.turnBody(entity, pose, partialTick);
+		InkTigerEffect.turnBody(entity, pose, partialTick);
 	}
 
 	@Inject(method = RENDER, at = @At(value = "INVOKE", shift = At.Shift.AFTER,

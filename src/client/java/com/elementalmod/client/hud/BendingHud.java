@@ -39,6 +39,8 @@ public final class BendingHud {
 
 	/** Crumbs that fall fast. */
 	private static final Look EARTH_LOOK = new Look("hud/earth_", 0xF2DEB4, 0xC79A62, 0x7C5A3A, 330.0f);
+	/** Black drops with some red among them. */
+	private static final Look INK_LOOK = new Look("hud/ink_", 0xF5EDDB, 0xD23A22, 0x26242E, 260.0f);
 
 	/** Thick drops. The orb still shows the water that is left, because blood is mostly water. */
 	private static final Look BLOOD_LOOK = new Look("hud/blood_", 0xFFB3A6, 0xE8323C, 0x8E1022, 260.0f);
@@ -128,6 +130,7 @@ public final class BendingHud {
 			case Element.WIND -> WIND_LOOK;
 			case Element.FIRE -> FIRE_LOOK;
 			case Element.EARTH -> EARTH_LOOK;
+			case Element.INK -> INK_LOOK;
 			case SubBending.BLOOD -> BLOOD_LOOK;
 			case SubBending.LIGHTNING -> LIGHTNING_LOOK;
 			case SubBending.SOUND -> SOUND_LOOK;

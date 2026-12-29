@@ -177,7 +177,27 @@ public enum Skill {
 	SHARP_GLASS(Branch.OBSIDIAN, 2, 2, THICK_CRUST),
 	WIDE_POOL(Branch.OBSIDIAN, 3, 2, SHARP_GLASS),
 	SLOW_COOLING(Branch.OBSIDIAN, 4, 3, WIDE_POOL),
-	LAST_GASP(Branch.OBSIDIAN, 5, 3, SLOW_COOLING);
+	LAST_GASP(Branch.OBSIDIAN, 5, 3, SLOW_COOLING),
+
+	FIRST_STROKE(Branch.BEASTS, 0, 1, null),
+
+	BROAD_BRUSH(Branch.BRUSH, 1, 1, FIRST_STROKE),
+	FAST_HAND(Branch.BRUSH, 2, 2, BROAD_BRUSH),
+	DEEP_BLACK(Branch.BRUSH, 3, 2, FAST_HAND),
+	WET_BRUSH(Branch.BRUSH, 4, 3, DEEP_BLACK),
+	DOUBLE_STROKE(Branch.BRUSH, 5, 3, WET_BRUSH),
+
+	SHARP_CLAWS(Branch.BEASTS, 1, 1, FIRST_STROKE),
+	FULL_FLOCK(Branch.BEASTS, 2, 2, SHARP_CLAWS),
+	SWIFT_PAWS(Branch.BEASTS, 3, 2, FULL_FLOCK),
+	STEEP_PEAKS(Branch.BEASTS, 4, 3, SWIFT_PAWS),
+	TIGER_TWINS(Branch.BEASTS, 5, 3, STEEP_PEAKS),
+
+	STRONG_PAPER(Branch.PAPER, 1, 1, FIRST_STROKE),
+	SMOOTH_INK(Branch.PAPER, 2, 2, STRONG_PAPER),
+	DEEP_WELL(Branch.PAPER, 3, 2, SMOOTH_INK),
+	PITCH_BLACK(Branch.PAPER, 4, 3, DEEP_WELL),
+	BLANK_PAGE(Branch.PAPER, 5, 3, PITCH_BLACK);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
@@ -242,6 +262,7 @@ public enum Skill {
 	 * others, and drinking. Lightning: Flash and speed, bolts and storms, and what circles and comes back.
 	 * Sound: Snap and the shout, the run with less waiting, and everything that hums and rings.
 	 * Lava: bombs, the ride with less waiting, and everything that hardens, with the volcano.
+	 * Ink: the brush with less waiting, everything painted that comes alive, and paper, the slide and the ink itself.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
@@ -251,7 +272,8 @@ public enum Skill {
 		VEIN(SubBending.BLOOD, 0), GRIP(SubBending.BLOOD, 1), THIRST(SubBending.BLOOD, 2),
 		SPEED(SubBending.LIGHTNING, 0), STORM(SubBending.LIGHTNING, 1), CIRCUIT(SubBending.LIGHTNING, 2),
 		VOICE(SubBending.SOUND, 0), TEMPO(SubBending.SOUND, 1), MELODY(SubBending.SOUND, 2),
-		MAGMA(SubBending.LAVA, 0), RIVER(SubBending.LAVA, 1), OBSIDIAN(SubBending.LAVA, 2);
+		MAGMA(SubBending.LAVA, 0), RIVER(SubBending.LAVA, 1), OBSIDIAN(SubBending.LAVA, 2),
+		BRUSH(Element.INK, 0), BEASTS(Element.INK, 1), PAPER(Element.INK, 2);
 
 		private final Art art;
 		private final int place;

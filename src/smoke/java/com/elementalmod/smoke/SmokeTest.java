@@ -9,12 +9,14 @@ import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Heat;
+import com.elementalmod.bending.Ink;
 import com.elementalmod.bending.Skill;
 import com.elementalmod.bending.Soaked;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.render.BendableLimb;
+import com.elementalmod.client.render.InkScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import com.elementalmod.client.bending.Silence;
@@ -42,7 +44,12 @@ import com.elementalmod.entity.SoundBarrierEntity;
 import com.elementalmod.entity.PuppetEntity;
 import com.elementalmod.entity.MagmaBombEntity;
 import com.elementalmod.entity.MirrorEntity;
+import com.elementalmod.entity.CranesEntity;
+import com.elementalmod.entity.InkBlotEntity;
+import com.elementalmod.entity.InkTigerEntity;
+import com.elementalmod.entity.InkwellEntity;
 import com.elementalmod.entity.ObsidianEntity;
+import com.elementalmod.entity.PaperScreenEntity;
 import com.elementalmod.entity.VolcanoEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
@@ -132,7 +139,7 @@ import java.util.stream.StreamSupport;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 12900;
+	private static final int TIMEOUT_TICKS = 14300;
 	private static final long LONGEST_WAIT_NANOS = 400_000_000L;
 	/** Where to stop, to look at a single scene again. */
 	private static final int END_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_TO", "0"));
@@ -141,13 +148,14 @@ public class SmokeTest implements ClientModInitializer {
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
 	private static final int REEL_TICK = 2000;
 	/** Starting here films the moves of wind for a video. */
-	private static final int FILM_TICK = 11900;
+	private static final int FILM_TICK = 13300;
 	/** The last four moves of fire and of earth. */
 	private static final int LAST_SLOTS_TICK = 6190;
 	/** Fire Dance and blood bending. */
 	private static final int DANCE_AND_BLOOD_TICK = 7774;
 	private static final int SOUND_TICK = 9340;
 	private static final int LAVA_TICK = 10700;
+	private static final int INK_TICK = 11900;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -703,8 +711,8 @@ public class SmokeTest implements ClientModInitializer {
 			check(water >= 117 && water <= 122, "with two skills a tapped Water Shot should cost 8, left are " + water);
 			onServer(() -> {
 				BendingData data = new BendingData(150, Map.of(), BendingData.practiceFor(BendingData.MAX_LEVEL), Set.of(Skill.values()));
-				check(data.points(Element.WATER) == 0 && data.points(Element.WIND) == 0 && data.points(Element.FIRE) == 0 && data.points(Element.EARTH) == 0, "the last level should pay for a whole tree");
-				check(Skill.of(Element.WATER).size() == 16 && Skill.of(Element.WIND).size() == 16 && Skill.of(Element.FIRE).size() == 16 && Skill.of(Element.EARTH).size() == 16, "all trees should have the same number of skills");
+				check(data.points(Element.WATER) == 0 && data.points(Element.WIND) == 0 && data.points(Element.FIRE) == 0 && data.points(Element.EARTH) == 0 && data.points(Element.INK) == 0, "the last level should pay for a whole tree");
+				check(Skill.of(Element.WATER).size() == 16 && Skill.of(Element.WIND).size() == 16 && Skill.of(Element.FIRE).size() == 16 && Skill.of(Element.EARTH).size() == 16 && Skill.of(Element.INK).size() == 16, "all trees should have the same number of skills");
 				BendingManager.set(player(), data);
 			});
 		});
@@ -827,6 +835,8 @@ public class SmokeTest implements ClientModInitializer {
 		testDanceAndBlood(DANCE_AND_BLOOD_TICK);
 		testSound(SOUND_TICK);
 		testLava(LAVA_TICK);
+		testInk(INK_TICK);
+		at(INK_TICK + 1190, this::finish);
 	}
 
 	/** Through the tunnel, back from its other end, and then a husk goes through. */
@@ -975,9 +985,368 @@ public class SmokeTest implements ClientModInitializer {
 		testSubTree(start + 860, SubBending.LAVA, "zf", Skill.MOLTEN_CORE, Skill.HEAVY_MAGMA, Skill.LAST_GASP);
 		testLavaSkills(start + 960);
 		testStraightArms(start + 1114);
-		at(start + 1190, this::finish);
 	}
 
+	/** The fifth element: all nine moves, its tree and some of its skills. */
+	private void testInk(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			client.options.hideGui = false;
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			onServer(() -> {
+				player().serverLevel().setDayTime(3000);
+				placeHusks(90.5, 50.0);
+			});
+			bend(Element.INK);
+		});
+		at(start + 8, () -> {
+			check(BendingMode.element() == Element.INK && BendingMode.sub() == null, "V should reach ink");
+			check(!ElementalModClient.hasMeter(Element.INK), "ink should have no meter");
+			look(0.0f, 4.0f);
+		});
+		testBrushStroke(start + 10);
+		testInkTiger(start + 130);
+		testPaperScreen(start + 230);
+		testInkSlide(start + 340);
+		testBlackout(start + 450);
+		testCranes(start + 530);
+		testInkwell(start + 640);
+		testSeal(start + 730);
+		testLivingPainting(start + 830);
+		testInkTree(start + 980);
+		testInkSkills(start + 1070);
+	}
+
+	/** Tapped it is a line, held a wide stroke across everybody ahead. */
+	private void testBrushStroke(int start) {
+		at(start, () -> key(GLFW.GLFW_KEY_1));
+		at(start + 1, () -> watchFrom(new Vec3(95.0, FLOOR_Y + 2.0, 42.0), 55.0f, 6.0f));
+		shots(start, "n1_line", 4, 18, 1);
+		at(start + 22, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 24, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) brush stroke: the husk has {} health", husks.getFirst().getHealth());
+			check(husks.getFirst().getHealth() < 57.0f && Ink.isStained(husks.getFirst()), "a Brush Stroke should hurt and stain");
+			placeHusks(90.5, 45.0, 93.5, 44.0, 87.0, 44.0);
+		}));
+		at(start + 28, () -> hold(numberKey(1), true));
+		at(start + 40, () -> view(CameraType.THIRD_PERSON_FRONT));
+		at(start + 46, () -> screenshot("n1_hold_front"));
+		at(start + 48, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 62, () -> {
+			screenshot("n1_hold");
+			hold(numberKey(1), false);
+		});
+		shots(start + 62, "n1_sweep", 2, 20, 1);
+		at(start + 88, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) brush sweep: a husk has {} health", husk.getHealth()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 50.0f), "the wide stroke should hit everybody ahead");
+				placeHusks(90.5, 46.0);
+			});
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 92, () -> hold(numberKey(1), true));
+		at(start + 112, () -> {
+			screenshot("n1_eyes_hold");
+			hold(numberKey(1), false);
+		});
+		shots(start + 112, "n1_eyes", 3, 7, 1);
+	}
+
+	private void testInkTiger(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 54.0));
+		});
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 6, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 6, "n2_paint", 2, 12, 2);
+		at(start + 19, () -> watchFrom(new Vec3(84.5, FLOOR_Y + 2.0, 48.0), -75.0f, 8.0f));
+		shots(start + 19, "n2_run", 1, 25, 2);
+		at(start + 48, () -> {
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) tiger: the husk has {} health", husks.getFirst().getHealth());
+				check(husks.getFirst().getHealth() < 53.0f, "the tiger should bite");
+				check(Targeting.isHeld(husks.getFirst()), "the tiger should hold whoever it caught");
+			});
+			watchFrom(new Vec3(93.4, FLOOR_Y + 2.2, 50.4), 38.0f, 22.0f);
+		});
+		at(start + 51, () -> screenshot("n2_pin"));
+		at(start + 80, () -> screenshot("n2_after"));
+		at(start + 92, () -> watchFrom(null, 0.0f, 0.0f));
+	}
+
+	/** On the right mouse button. It keeps arrows, and sends them back as drawings. */
+	private void testPaperScreen(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 52.0));
+		});
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 6, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 6, "n3_open", 2, 12, 2);
+		at(start + 24, () -> onServer(() -> {
+			for (int i = 0; i < 4; i++) {
+				Arrow arrow = new Arrow(player().serverLevel(), husks.getFirst(), new ItemStack(Items.ARROW), null);
+				arrow.setPos(89.6 + 0.6 * i, FLOOR_Y + 1.5, 50.0);
+				arrow.shoot(0.0, 0.0, -1.0, 1.6f, 0.0f);
+				player().serverLevel().addFreshEntity(arrow);
+			}
+		}));
+		at(start + 34, () -> {
+			screenshot("n3_caught");
+			onServer(() -> {
+				PaperScreenEntity screen = PaperScreenEntity.of(player());
+				check(screen != null && screen.caught() == 4, "the paper should keep all four arrows, but has " + (screen == null ? "no screen" : screen.caught()));
+				check(player().getHealth() == player().getMaxHealth(), "no arrow should get through");
+			});
+			watchFrom(new Vec3(93.6, FLOOR_Y + 2.0, 46.4), 128.0f, 8.0f);
+		});
+		at(start + 38, () -> screenshot("n3_outside"));
+		at(start + 40, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 44, () -> screenshot("n3_eyes"));
+		at(start + 46, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 50, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 50, "n3_throw", 1, 13, 2);
+		at(start + 80, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) paper screen: the husk has {} health", husks.getFirst().getHealth());
+			check(husks.getFirst().getHealth() < 57.0f, "the drawings should hit");
+			check(PaperScreenEntity.of(player()) == null, "the screen should be gone");
+		}));
+	}
+
+	private void testInkSlide(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 58.0));
+		});
+		at(start + 4, () -> look(0.0f, 10.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 12, () -> hold(client.options.keyUp, true));
+		shots(start + 8, "n4_ride", 2, 26, 4);
+		at(start + 36, () -> {
+			look(-55.0f, 10.0f);
+			hold(client.options.keyJump, true);
+		});
+		at(start + 40, () -> hold(client.options.keyJump, false));
+		shots(start + 36, "n4_turn", 2, 18, 4);
+		at(start + 58, () -> view(CameraType.THIRD_PERSON_FRONT));
+		at(start + 62, () -> screenshot("n4_front"));
+		at(start + 64, () -> view(CameraType.FIRST_PERSON));
+		at(start + 68, () -> screenshot("n4_eyes"));
+		at(start + 70, () -> {
+			check(client.player.position().distanceTo(new Vec3(90.5, FLOOR_Y, 40.0)) > 20.0, "the slide should have come far, but is at " + client.player.position());
+			key(GLFW.GLFW_KEY_4);
+		});
+		at(start + 78, () -> {
+			hold(client.options.keyUp, false);
+			view(CameraType.THIRD_PERSON_BACK);
+			check(client.player.getVehicle() == null, "the same key should end the slide");
+			look(125.0f, 16.0f);
+		});
+		at(start + 86, () -> screenshot("n4_left"));
+	}
+
+	private void testBlackout(int start) {
+		at(start, () -> onServer(() -> placeHusks(90.5, 45.0, 92.4, 46.0)));
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "n5_throw", 2, 14, 1);
+		at(start + 28, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) blackout: a husk has {} health", husk.getHealth()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 60.0f && Ink.isLostTo(husk, player())), "Blackout should blind everybody ahead");
+			});
+			watchFrom(new Vec3(91.4, FLOOR_Y + 1.9, 43.2), 0.0f, 4.0f);
+		});
+		at(start + 34, () -> screenshot("n5_blind"));
+		at(start + 36, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			// What a player sees who was hit.
+			onServer(() -> player().serverLevel().addFreshEntity(new InkBlotEntity(player(), player(), 40)));
+		});
+		at(start + 48, () -> screenshot("n5_eyes"));
+		at(start + 68, () -> screenshot("n5_eyes_late"));
+	}
+
+	private void testCranes(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 52.0));
+		});
+		at(start + 4, () -> look(0.0f, 2.0f));
+		at(start + 6, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 6, "n6_rise", 3, 24, 3);
+		at(start + 34, () -> watchFrom(new Vec3(86.5, FLOOR_Y + 2.4, 48.4), -48.0f, 2.0f));
+		shots(start + 34, "n6_peck", 4, 24, 5);
+		at(start + 62, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) cranes: the husk has {} health", husks.getFirst().getHealth());
+				check(husks.getFirst().getHealth() < 58.0f, "the cranes should peck");
+			});
+		});
+		at(start + 66, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 66, "n6_dive", 1, 13, 1);
+		at(start + 90, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) cranes: after the dive the husk has {} health", husks.getFirst().getHealth());
+			check(husks.getFirst().getHealth() < 50.0f, "the dive should hurt");
+			check(CranesEntity.of(player()) == null, "the flock should be gone");
+		}));
+	}
+
+	private void testInkwell(int start) {
+		at(start, () -> onServer(() -> placeHusks(92.0, 54.0)));
+		at(start + 4, () -> look(0.0f, 7.0f));
+		at(start + 6, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 6, "n7_pour", 3, 12, 3);
+		at(start + 24, () -> {
+			Vec3 well = StreamSupport.stream(client.level.entitiesForRendering().spliterator(), false).filter(InkwellEntity.class::isInstance).map(Entity::position).findFirst().orElse(Vec3.ZERO);
+			ElementalMod.LOGGER.info("(smoke) the inkwell is at {}", well);
+			watchFrom(well.add(-3.5, 2.8, -3.5), -45.0f, 28.0f);
+		});
+		at(start + 27, () -> screenshot("n7_well"));
+		at(start + 29, () -> watchFrom(new Vec3(87.6, FLOOR_Y + 2.0, 42.8), -134.0f, 14.0f));
+		at(start + 31, () -> key(GLFW.GLFW_KEY_7));
+		at(start + 32, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		shots(start + 32, "n7_sink", 1, 13, 1);
+		at(start + 56, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			check(client.player.getZ() > 46.0, "the ink should have brought the player over, but they are at " + client.player.position());
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) inkwell: the husk has {} health", husks.getFirst().getHealth());
+				check(InkwellEntity.of(player()) != null, "the ink should stay for the way back");
+			});
+		});
+		at(start + 60, () -> screenshot("n7_after"));
+	}
+
+	private void testSeal(int start) {
+		at(start, () -> onServer(() -> placeHusks(90.5, 53.0, 93.0, 54.0)));
+		at(start + 4, () -> look(0.0f, 7.0f));
+		at(start + 8, () -> hold(numberKey(8), true));
+		shots(start + 8, "n8_paint", 6, 36, 6);
+		at(start + 52, () -> {
+			screenshot("n8_done");
+			hold(numberKey(8), false);
+		});
+		shots(start + 52, "n8_fall", 1, 14, 1);
+		at(start + 72, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) seal: a husk has {} health", husk.getHealth()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 46.0f), "the seal should crush everybody below it");
+			});
+			watchFrom(new Vec3(90.5, FLOOR_Y + 7.0, 45.0), 0.0f, 42.0f);
+		});
+		at(start + 76, () -> screenshot("n8_mark"));
+		at(start + 80, () -> watchFrom(null, 0.0f, 0.0f));
+	}
+
+	/** The world as a picture, the mountains, and the last stroke. */
+	private void testLivingPainting(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 48.0, 95.0, 50.0));
+		});
+		at(start + 6, () -> look(0.0f, 4.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 8, "n9_spread", 4, 34, 5);
+		at(start + 46, () -> look(140.0f, 0.0f));
+		at(start + 50, () -> screenshot("n9_around"));
+		at(start + 52, () -> look(0.0f, 4.0f));
+		at(start + 60, () -> screenshot("n9_peaks"));
+		at(start + 68, () -> {
+			screenshot("n9_peaks2");
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 74, () -> screenshot("n9_eyes"));
+		at(start + 76, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) living painting: a husk has {} health", husk.getHealth()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 58.0f), "the mountains should hurt");
+			});
+			check(InkScreen.works(), "the picture should run on the graphics card");
+		});
+		at(start + 84, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 84, "n9_finish", 2, 38, 3);
+		at(start + 130, () -> {
+			screenshot("n9_over");
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) last stroke: a husk has {} health", husk.getHealth()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 45.0f), "the last stroke should hit everybody");
+			});
+		});
+	}
+
+	private void testInkTree(int start) {
+		at(start, () -> {
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				placeHusks();
+				BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(Element.INK, BendingData.practiceFor(5) + 90), Set.of()));
+			});
+		});
+		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 22, () -> {
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.INK, "K should open the tree of ink");
+			screenshot("no_tree_locked");
+			clickSkill(Skill.FIRST_STROKE);
+		});
+		at(start + 29, () -> screenshot("no_tree_learning"));
+		at(start + 34, () -> clickSkill(Skill.BROAD_BRUSH));
+		at(start + 38, () -> clickSkill(Skill.STRONG_PAPER));
+		at(start + 56, () -> hover(Skill.SHARP_CLAWS));
+		at(start + 59, () -> {
+			screenshot("no_tree_some");
+			check(ElementalModClient.bending().skills().equals(Set.of(Skill.FIRST_STROKE, Skill.BROAD_BRUSH, Skill.STRONG_PAPER)),
+					"clicks should learn in the tree of ink too, got " + ElementalModClient.bending().skills());
+			client.screen.onClose();
+			learnInk();
+		});
+		at(start + 62, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 80, () -> {
+			screenshot("no_tree_full");
+			client.screen.onClose();
+		});
+	}
+
+	private void learnInk() {
+		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(Element.INK, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
+	}
+
+	/** Double Stroke, Tiger Twins and Broad Brush. */
+	private void testInkSkills(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 46.0, 94.0, 52.0));
+			learnInk();
+		});
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "np_broad", 3, 7, 2);
+		at(start + 26, () -> hold(numberKey(1), true));
+		at(start + 56, () -> hold(numberKey(1), false));
+		shots(start + 56, "np_double", 8, 18, 2);
+		at(start + 78, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 92, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(InkTigerEntity.class, player().getBoundingBox().inflate(40.0)).size() == 2, "there should be two tigers")));
+		at(start + 94, () -> screenshot("np_twins"));
+		at(start + 104, () -> screenshot("np_twins2"));
+	}
 	private void learnLava() {
 		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(SubBending.LAVA, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
 	}
@@ -2318,6 +2687,8 @@ public class SmokeTest implements ClientModInitializer {
 			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.FIRE, "V should show the tree of fire");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
 			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.EARTH, "V should show the tree of earth");
+			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.INK, "V should show the tree of ink");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
 		});
 		at(start + 87, () -> {

@@ -866,5 +866,137 @@
   "skill_learn_lava": {
     "subtitle": "subtitles.elementalmod.skill_learn_lava",
     "sounds": [{ "name": "minecraft:item.bucket.fill_lava", "type": "event", "volume": 1.2, "pitch": 1 }]
+  },
+  "ink_grow": {
+    "subtitle": "subtitles.elementalmod.ink_grow",
+    "sounds": [{ "name": "minecraft:item.brush.brushing.generic", "type": "event", "volume": 0.8, "pitch": 0.7 }]
+  },
+  "ink_grown": {
+    "subtitle": "subtitles.elementalmod.ink_grown",
+    "sounds": [{ "name": "minecraft:item.ink_sac.use", "type": "event", "volume": 1.0, "pitch": 0.8 }]
+  },
+  "ink_fall": {
+    "subtitle": "subtitles.elementalmod.ink_fall",
+    "sounds": [{ "name": "minecraft:entity.squid.squirt", "type": "event", "volume": 0.5, "pitch": 1.3 }]
+  },
+  "brush_stroke": {
+    "subtitle": "subtitles.elementalmod.brush_stroke",
+    "sounds": [{ "name": "minecraft:entity.squid.squirt", "type": "event", "volume": 0.8, "pitch": 1.5 }]
+  },
+  "brush_sweep": {
+    "subtitle": "subtitles.elementalmod.brush_sweep",
+    "sounds": [{ "name": "minecraft:entity.glow_squid.squirt", "type": "event", "volume": 1.2, "pitch": 0.8 }]
+  },
+  "brush_hit": {
+    "subtitle": "subtitles.elementalmod.brush_hit",
+    "sounds": [{ "name": "minecraft:block.honey_block.fall", "type": "event", "volume": 1.0, "pitch": 1.2 }]
+  },
+  "tiger_paint": {
+    "subtitle": "subtitles.elementalmod.tiger_paint",
+    "sounds": [{ "name": "minecraft:item.brush.brushing.sand", "type": "event", "volume": 1.0, "pitch": 0.8 }]
+  },
+  "tiger_roar": {
+    "subtitle": "subtitles.elementalmod.tiger_roar",
+    "sounds": [{ "name": "minecraft:entity.ravager.roar", "type": "event", "volume": 0.6, "pitch": 1.35 }]
+  },
+  "tiger_step": {
+    "subtitle": "subtitles.elementalmod.tiger_step",
+    "sounds": [{ "name": "minecraft:block.wool.step", "type": "event", "volume": 0.6, "pitch": 0.8 }]
+  },
+  "tiger_pounce": {
+    "subtitle": "subtitles.elementalmod.tiger_pounce",
+    "sounds": [{ "name": "minecraft:entity.polar_bear.warning", "type": "event", "volume": 0.9, "pitch": 0.9 }]
+  },
+  "screen_open": {
+    "subtitle": "subtitles.elementalmod.screen_open",
+    "sounds": [{ "name": "minecraft:item.book.page_turn", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "screen_catch": {
+    "subtitle": "subtitles.elementalmod.screen_catch",
+    "sounds": [{ "name": "minecraft:item.book.put", "type": "event", "volume": 1.3, "pitch": 1.0 }]
+  },
+  "screen_throw": {
+    "subtitle": "subtitles.elementalmod.screen_throw",
+    "sounds": [{ "name": "minecraft:entity.glow_squid.squirt", "type": "event", "volume": 1.0, "pitch": 1.4 }]
+  },
+  "screen_fold": {
+    "subtitle": "subtitles.elementalmod.screen_fold",
+    "sounds": [{ "name": "minecraft:item.book.page_turn", "type": "event", "volume": 1.2, "pitch": 0.8 }]
+  },
+  "slide_start": {
+    "subtitle": "subtitles.elementalmod.slide_start",
+    "sounds": [{ "name": "minecraft:entity.squid.squirt", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "slide_end": {
+    "subtitle": "subtitles.elementalmod.slide_end",
+    "sounds": [{ "name": "minecraft:block.honey_block.break", "type": "event", "volume": 1.0, "pitch": 0.9 }]
+  },
+  "blackout": {
+    "subtitle": "subtitles.elementalmod.blackout",
+    "sounds": [{ "name": "minecraft:entity.glow_squid.squirt", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "blackout_hit": {
+    "subtitle": "subtitles.elementalmod.blackout_hit",
+    "sounds": [{ "name": "minecraft:block.slime_block.fall", "type": "event", "volume": 1.0, "pitch": 0.8 }]
+  },
+  "cranes_call": {
+    "subtitle": "subtitles.elementalmod.cranes_call",
+    "sounds": [{ "name": "minecraft:entity.parrot.fly", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "cranes_peck": {
+    "subtitle": "subtitles.elementalmod.cranes_peck",
+    "sounds": [{ "name": "minecraft:entity.chicken.step", "type": "event", "volume": 1.0, "pitch": 1.6 }]
+  },
+  "cranes_dive": {
+    "subtitle": "subtitles.elementalmod.cranes_dive",
+    "sounds": [{ "name": "minecraft:entity.phantom.swoop", "type": "event", "volume": 1.0, "pitch": 1.4 }]
+  },
+  "cranes_land": {
+    "subtitle": "subtitles.elementalmod.cranes_land",
+    "sounds": [{ "name": "minecraft:entity.squid.squirt", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "inkwell_pour": {
+    "subtitle": "subtitles.elementalmod.inkwell_pour",
+    "sounds": [{ "name": "minecraft:item.bucket.empty", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "inkwell_sink": {
+    "subtitle": "subtitles.elementalmod.inkwell_sink",
+    "sounds": [{ "name": "minecraft:entity.boat.paddle_water", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "inkwell_rise": {
+    "subtitle": "subtitles.elementalmod.inkwell_rise",
+    "sounds": [{ "name": "minecraft:entity.generic.splash", "type": "event", "volume": 0.8, "pitch": 0.7 }]
+  },
+  "seal_paint": {
+    "subtitle": "subtitles.elementalmod.seal_paint",
+    "sounds": [{ "name": "minecraft:item.brush.brushing.gravel", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "seal_fall": {
+    "subtitle": "subtitles.elementalmod.seal_fall",
+    "sounds": [{ "name": "minecraft:entity.ender_dragon.flap", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "seal_land": {
+    "subtitle": "subtitles.elementalmod.seal_land",
+    "sounds": [{ "name": "minecraft:item.mace.smash_ground_heavy", "type": "event", "volume": 0.9, "pitch": 0.8 }]
+  },
+  "painting_start": {
+    "subtitle": "subtitles.elementalmod.painting_start",
+    "sounds": [{ "name": "minecraft:item.trident.return", "type": "event", "volume": 1.2, "pitch": 0.5 }]
+  },
+  "painting_peak": {
+    "subtitle": "subtitles.elementalmod.painting_peak",
+    "sounds": [{ "name": "minecraft:entity.evoker_fangs.attack", "type": "event", "volume": 1.0, "pitch": 0.7 }]
+  },
+  "painting_finish": {
+    "subtitle": "subtitles.elementalmod.painting_finish",
+    "sounds": [{ "name": "minecraft:entity.glow_squid.squirt", "type": "event", "volume": 1.8, "pitch": 0.4 }]
+  },
+  "painting_end": {
+    "subtitle": "subtitles.elementalmod.painting_end",
+    "sounds": [{ "name": "minecraft:entity.generic.splash", "type": "event", "volume": 0.6, "pitch": 0.5 }]
+  },
+  "skill_learn_ink": {
+    "subtitle": "subtitles.elementalmod.skill_learn_ink",
+    "sounds": [{ "name": "minecraft:item.book.put", "type": "event", "volume": 1.4, "pitch": 0.7 }]
   }
 }

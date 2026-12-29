@@ -181,6 +181,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 			case Element.WIND -> (has(Skill.FIRST_BREEZE) ? 0.1f : 0.0f) + (has(Skill.QUICK_BREATH) ? 0.2f : 0.0f);
 			case Element.FIRE -> (has(Skill.QUICK_SPARK) ? 0.15f : 0.0f) + (has(Skill.FLASH_FIRE) ? 0.2f : 0.0f);
 			case Element.EARTH -> (has(Skill.FIRM_STANCE) ? 0.1f : 0.0f) + (has(Skill.QUICK_STONE) ? 0.2f : 0.0f);
+			case Element.INK -> (has(Skill.FAST_HAND) ? 0.2f : 0.0f) + (has(Skill.FIRST_STROKE) ? 0.1f : 0.0f);
 			case SubBending.BLOOD -> (has(Skill.QUICK_PULSE) ? 0.15f : 0.0f) + (has(Skill.RACING_HEART) ? 0.2f : 0.0f);
 			case SubBending.LIGHTNING -> (has(Skill.SHORT_FUSE) ? 0.15f : 0.0f) + (has(Skill.QUICK_NERVES) ? 0.2f : 0.0f);
 			case SubBending.SOUND -> (has(Skill.UPBEAT) ? 0.15f : 0.0f) + (has(Skill.ALLEGRO) ? 0.2f : 0.0f);
@@ -196,6 +197,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 			case Element.WIND -> false;
 			case Element.FIRE -> has(Skill.QUICK_WINGS);
 			case Element.EARTH -> has(Skill.QUICK_DIG);
+			case Element.INK -> has(Skill.WET_BRUSH);
 			// A heart cannot be hurried.
 			case SubBending.BLOOD -> false;
 			case SubBending.LIGHTNING -> has(Skill.QUICK_CHARGE);

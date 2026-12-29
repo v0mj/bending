@@ -10,6 +10,7 @@ import com.elementalmod.entity.BentBlood;
 import com.elementalmod.entity.BentLightning;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
+import com.elementalmod.entity.BentInk;
 import com.elementalmod.entity.BentLava;
 import com.elementalmod.entity.BentSound;
 import com.elementalmod.entity.EarwormEntity;
@@ -247,7 +248,7 @@ public final class BendingManager {
 
 	private static boolean isBentWater(DamageSource source) {
 		Entity direct = source.getDirectEntity();
-		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth) && !(direct instanceof BentLava)
+		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth) && !(direct instanceof BentLava) && !(direct instanceof BentInk)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
 	}
 
@@ -364,6 +365,7 @@ public final class BendingManager {
 				case WIND -> ModSounds.WIND_GROW;
 				case FIRE -> ModSounds.FIRE_GROW;
 				case EARTH -> ModSounds.EARTH_GROW;
+				case INK -> ModSounds.INK_GROW;
 			});
 		} else if (charge.grownTicks == charge.ticks && ability.isHeardGrowing()) {
 			play(player, switch (ability.element()) {
@@ -371,6 +373,7 @@ public final class BendingManager {
 				case WIND -> ModSounds.WIND_GROWN;
 				case FIRE -> ModSounds.FIRE_GROWN;
 				case EARTH -> ModSounds.EARTH_GROWN;
+				case INK -> ModSounds.INK_GROWN;
 			});
 		}
 		return true;

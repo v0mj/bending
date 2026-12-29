@@ -229,7 +229,7 @@ public final class SkillTreeScreen extends Screen {
 		if (skill.tier() == Skill.LAST_TIER && height >= 300) {
 			Component name = Component.translatable("skill.branch.elementalmod." + skill.branch().id());
 			int aside = look.isNamedBelow(skill.branch()) ? size / 2 + 8 : -size / 2 - 16;
-			graphics.drawCenteredString(font, name, Math.round(center.x), Math.round(center.y) + aside, palette.barLight());
+			graphics.drawString(font, name, Math.round(center.x) - font.width(name) / 2, Math.round(center.y) + aside, look.nameColor(), look.nameColor() == look.palette.barLight());
 			RenderSystem.enableBlend();
 		}
 	}

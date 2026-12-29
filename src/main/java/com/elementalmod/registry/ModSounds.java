@@ -225,6 +225,39 @@ public final class ModSounds {
 	public static final SoundEvent VOLCANO_SPIT = register("volcano_spit");
 	public static final SoundEvent VOLCANO_END = register("volcano_end");
 	public static final SoundEvent SKILL_LEARN_LAVA = register("skill_learn_lava");
+	public static final SoundEvent INK_GROW = register("ink_grow");
+	public static final SoundEvent INK_GROWN = register("ink_grown");
+	public static final SoundEvent INK_FALL = register("ink_fall");
+	public static final SoundEvent BRUSH_STROKE = register("brush_stroke");
+	public static final SoundEvent BRUSH_SWEEP = register("brush_sweep");
+	public static final SoundEvent BRUSH_HIT = register("brush_hit");
+	public static final SoundEvent TIGER_PAINT = register("tiger_paint");
+	public static final SoundEvent TIGER_ROAR = register("tiger_roar");
+	public static final SoundEvent TIGER_STEP = register("tiger_step");
+	public static final SoundEvent TIGER_POUNCE = register("tiger_pounce");
+	public static final SoundEvent SCREEN_OPEN = register("screen_open");
+	public static final SoundEvent SCREEN_CATCH = register("screen_catch");
+	public static final SoundEvent SCREEN_THROW = register("screen_throw");
+	public static final SoundEvent SCREEN_FOLD = register("screen_fold");
+	public static final SoundEvent SLIDE_START = register("slide_start");
+	public static final SoundEvent SLIDE_END = register("slide_end");
+	public static final SoundEvent BLACKOUT = register("blackout");
+	public static final SoundEvent BLACKOUT_HIT = register("blackout_hit");
+	public static final SoundEvent CRANES_CALL = register("cranes_call");
+	public static final SoundEvent CRANES_PECK = register("cranes_peck");
+	public static final SoundEvent CRANES_DIVE = register("cranes_dive");
+	public static final SoundEvent CRANES_LAND = register("cranes_land");
+	public static final SoundEvent INKWELL_POUR = register("inkwell_pour");
+	public static final SoundEvent INKWELL_SINK = register("inkwell_sink");
+	public static final SoundEvent INKWELL_RISE = register("inkwell_rise");
+	public static final SoundEvent SEAL_PAINT = register("seal_paint");
+	public static final SoundEvent SEAL_FALL = register("seal_fall");
+	public static final SoundEvent SEAL_LAND = register("seal_land");
+	public static final SoundEvent PAINTING_START = register("painting_start");
+	public static final SoundEvent PAINTING_PEAK = register("painting_peak");
+	public static final SoundEvent PAINTING_FINISH = register("painting_finish");
+	public static final SoundEvent PAINTING_END = register("painting_end");
+	public static final SoundEvent SKILL_LEARN_INK = register("skill_learn_ink");
 
 	private ModSounds() {
 	}

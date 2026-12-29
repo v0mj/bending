@@ -15,6 +15,7 @@ from PIL import Image
 import blood_icons
 import earth_icons
 import fire_icons
+import ink_icons
 import lava_icons
 import lightning_icons
 import sound_icons
@@ -78,6 +79,13 @@ LAVA_RAMP = np.array([
     (40, 16, 24), (92, 24, 24), (156, 40, 20), (222, 74, 16), (255, 126, 28), (255, 190, 72), (255, 244, 176)], dtype=float)
 LAVA_OUTLINE = (18, 9, 17)
 LAVA_HOLLOW = ((37, 20, 31), (56, 31, 41))
+
+# Ink goes from wet black over washes to paper, with the red of a seal beside it.
+INK_RAMP = np.array([
+    (17, 16, 23), (42, 40, 51), (84, 80, 91), (140, 133, 134), (194, 183, 168), (232, 221, 198), (252, 246, 230)], dtype=float)
+INK_REDS = np.array([(142, 30, 22), (206, 54, 34)], dtype=float)
+INK_OUTLINE = (12, 11, 17)
+INK_HOLLOW = ((24, 22, 31), (36, 33, 44))
 
 GEMS = {
     "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
@@ -2738,6 +2746,268 @@ def lava_sprites():
     return sprites
 
 
+def ink_picture(rows):
+    """An icon of ink. It may also use the two reds of the seal."""
+    global RAMP
+    before = RAMP
+    RAMP = np.vstack([INK_RAMP, INK_REDS])
+    image = pixel_icon(rows)
+    RAMP = before
+    return image
+
+
+def ink_stream_frame(t, width=200, height=22):
+    """One stroke of a wide brush. The hairs of the brush leave streaks that run along, and it is dry at its end."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    px = np.floor(x)
+    top = 6.6 + 0.8 * np.sin(px * 0.045 + 0.4) + 0.6 * lava_noise(px * 0.3, np.zeros_like(x), 3)
+    low = 6.4 + 0.9 * np.sin(px * 0.052 + 2) + 0.7 * lava_noise(px * 0.26, np.zeros_like(x), 5)
+    gap = y - 11
+    # Every hair stops at a place of its own.
+    hair = lava_noise(np.zeros_like(x), np.floor(y) * 1.7, 8)
+    ends = width - 3 - 30 * hair
+    solid = (gap > -top) & (gap < low) & (x < ends)
+    paint(image, (gap > -top - 1.2) & (gap < low + 1.2) & (x < ends + 1.4), INK_RAMP[5], 190)
+    paint(image, solid, INK_RAMP[0])
+    # The streaks repeat every 50 pixels, so that they can move along without a seam.
+    run = (x - 50 * t) % 50 / 50 * TAU
+    row = np.floor(y)
+    streak = lava_noise(12 + 1.7 * np.cos(run), row * 1.9 + 40, 4) * 0.6 + lava_noise(30 + 1.7 * np.sin(run), row * 2.3 + 9, 6) * 0.4
+    paint(image, solid & (streak > 0.56), INK_RAMP[1])
+    paint(image, solid & (streak > 0.68), INK_RAMP[2])
+    paint(image, solid & (streak > 0.68) & (px > 40) & (streak * (px / width) > 0.55), INK_RAMP[3])
+    return image
+
+
+def ink_blot(size, seed):
+    """How far a pixel is from the middle of a round stain with an uneven edge, 1 at its edge."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    angle = np.arctan2(dy, dx)
+    reach = (size / 2 - 1.4) * (0.94 + 0.03 * np.sin(angle * 5 + seed) + 0.03 * np.sin(angle * 9 + 2 * seed) + 0.02 * np.sin(angle * 14 + 3 * seed))
+    return np.hypot(dx, dy) / reach, (-dx - dy) / size
+
+
+def ink_node(size, is_open):
+    """A stain of thin ink that has dried. Within reach it is wet and black."""
+    image = blank(size, size)
+    far, light = ink_blot(size, 1)
+    x, y = grid(size, size)
+    grain = lava_noise(x * 0.34, y * 0.34, 5)
+    solid = far <= 1
+    if is_open:
+        paint(image, far <= 1.1, INK_RAMP[6], 235)
+        paint(image, solid, INK_RAMP[0])
+        paint(image, solid & (grain > 0.62) & (far < 0.9), INK_RAMP[1])
+        paint(image, solid & (np.abs(far - 0.84) < 0.05) & (light > 0.2), INK_RAMP[4])
+    else:
+        # A stain is darkest where it stopped.
+        paint(image, far <= 1.1, INK_RAMP[5], 150)
+        paint(image, solid, (112, 107, 112))
+        paint(image, solid & (grain > 0.5), (124, 119, 121))
+        paint(image, solid & (far > 0.86), (82, 78, 88))
+    return image
+
+
+def ink_node_full_frame(t, size):
+    """The print of a red seal, with a light that runs over the wet color."""
+    image = blank(size, size)
+    far, _ = ink_blot(size, 1)
+    x, y = grid(size, size)
+    solid = far <= 1
+    paint(image, far <= 1.1, INK_RAMP[6], 235)
+    paint(image, solid, INK_REDS[1])
+    gleam = (x + y) / (2 * size) - (t * 1.9 - 0.45)
+    paint(image, solid & (np.abs(gleam) < 0.07), (232, 92, 62))
+    worn = lava_noise(x * 0.6 + 7, y * 0.6, 9)
+    paint(image, solid & (worn < 0.24) & (far > 0.5), INK_REDS[0])
+    paint(image, (np.abs(far - 0.82) < 0.055) & (worn > 0.16), INK_RAMP[6])
+    paint(image, far <= 0.70, INK_REDS[0])
+    paint(image, far <= 0.66, (112, 22, 18))
+    return image
+
+
+def ink_ring_frame(t, size):
+    """A stroke that goes round and round a skill that can be learned."""
+    image = blank(size, size)
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    radius = np.hypot(dx, dy)
+    turned = np.mod(np.arctan2(dy, dx) / TAU - t, 1)
+    # Thick where the brush was put down, and gone before it is back there.
+    wide = 2.6 * (1 - turned) ** 0.7 * (turned < 0.93)
+    paint(image, np.abs(radius - size / 2 + 2.4) <= wide / 2 + 0.7, INK_RAMP[6], 170)
+    paint(image, np.abs(radius - size / 2 + 2.4) <= wide / 2, INK_REDS[1])
+    return image
+
+
+def ink_ridge(x, seed, rough=1.0):
+    """The outline of far mountains, 0 to 1."""
+    zero = np.zeros_like(x)
+    return 0.62 * lava_noise(x * 4.2 + seed * 7, zero, seed) + rough * (0.26 * lava_noise(x * 13, zero, seed + 1) + 0.12 * lava_noise(x * 37, zero, seed + 2))
+
+
+def ink_landscape(width=480, height=270):
+    """A picture on paper: a red sun, mountains that get paler with the distance, mist between them, water and a rock."""
+    px, py = grid(width, height)
+    x, y = px / width, py / height
+    paper = np.array((240, 230, 208), dtype=float)
+    color = np.ones((height, width, 3)) * paper
+    fibre = lava_noise(px * 0.12, py * 0.9, 21) * 0.5 + lava_noise(px * 0.8, py * 0.14, 22) * 0.5
+    color += (fibre[..., None] - 0.5) * 14
+    color -= 16 * (lava_noise(x * 5, y * 4, 23) ** 2)[..., None]
+
+    def lay(mask, tone, share):
+        part = np.clip(np.broadcast_to(share, mask.shape), 0, 1)[..., None] * mask[..., None]
+        color[:] = color * (1 - part) + np.array(tone, dtype=float) * part
+
+    sun = np.hypot((x - 0.735) * width, (y - 0.335) * height)
+    lay(sun < 27, (206, 66, 42), 0.62 + 0.25 * lava_noise(px * 0.16, py * 0.3, 24))
+    ink = (38, 36, 48)
+    step = np.floor(px)
+    for seed, base, tall, strength in ((3, 0.60, 0.30, 0.17), (9, 0.70, 0.34, 0.30), (14, 0.80, 0.30, 0.46)):
+        ridge = base - tall * ink_ridge(step / width, seed)
+        below = y - ridge
+        wash = strength * np.exp(-np.maximum(below, 0) / 0.085) * (0.72 + 0.5 * lava_noise(px * 0.09, py * 0.22, seed + 30))
+        lay(below > 0, ink, wash)
+        lay((below > 0) & (below < 0.0085 + 0.006 * lava_noise(px * 0.2, np.zeros_like(px), seed + 4)), ink, strength * 1.15)
+        fold = lava_noise(px * 0.16 + below * 60, below * 9, seed + 40)
+        lay((below > 0.01) & (below < 0.13) & (fold > 0.72), ink, strength * 0.7 * np.exp(-np.maximum(below, 0) / 0.07))
+    # Water in long strokes.
+    wave = lava_noise(px * 0.022, np.floor(py / 2) * 1.7, 50)
+    lay((y > 0.86) & (wave > 0.62), ink, 0.20 + 0.9 * (y - 0.86))
+    # A rock in the middle, out of which everything grows.
+    rock = 0.955 - 0.115 * np.sqrt(np.maximum(0, 1 - ((x - 0.5) / 0.145) ** 2)) * (0.7 + 0.55 * lava_noise(px * 0.09, np.zeros_like(px), 61))
+    inside = (y > rock) & (np.abs(x - 0.5) < 0.145)
+    depth = y - rock
+    lay(inside, ink, 0.55 + 0.4 * lava_noise(px * 0.2 + py * 0.3, py * 0.5, 62) - 2.2 * np.maximum(depth, 0))
+    lay(inside & (depth < 0.012), (20, 19, 26), 0.95)
+    # Silk with small golden flowers on both sides.
+    side = 11
+    near = np.minimum(px, width - px)
+    silk = near < side
+    cell = np.mod(np.floor(near) + 6 * (np.floor(py / 12) % 2), 12) - 5
+    row = np.mod(np.floor(py), 12) - 5
+    flower = (np.abs(cell) + np.abs(row) <= 2) & (np.abs(cell) + np.abs(row) > 0)
+    color[silk] = (46, 38, 50)
+    color[silk & flower] = (112, 88, 62)
+    color[(near >= side) & (near < side + 1.5)] = (164, 128, 74)
+    low = height - py
+    color[low < 6] = (34, 26, 30)
+    color[(low >= 6) & (low < 7.5)] = (164, 128, 74)
+    lay((near > side + 1.5) & (near < side + 5), (90, 78, 66), 0.20)
+    image = blank(width, height)
+    image[..., :3] = np.clip(color, 0, 255)
+    image[..., 3] = 255
+    return image
+
+
+def ink_silk(width=72, height=46):
+    """The silk above the picture, which carries the level. It repeats to the sides."""
+    px, py = grid(width, height)
+    image = blank(width, height)
+    paint(image, px > 0, (46, 38, 50))
+    cx = np.mod(np.floor(px) + 12 * (np.floor(py / 12) % 2), 24) - 11
+    cy = np.mod(np.floor(py), 12) - 5
+    paint(image, (np.abs(cx) + np.abs(cy) <= 2) & (np.abs(cx) + np.abs(cy) > 0), (66, 54, 62))
+    paint(image, np.abs(np.abs(cx) * 0.5 + np.abs(cy) - 5) < 0.4, (56, 46, 57))
+    paint(image, py > height - 4, (164, 128, 74))
+    paint(image, py > height - 2, (92, 68, 44))
+    return image
+
+
+def ink_leaf():
+    """A leaf of bamboo that points to the right, white so that it can get any tone."""
+    x, y = grid(18, 7)
+    share = x / 18
+    image = blank(18, 7)
+    paint(image, np.abs(y - 3.5) <= 3.0 * np.sin(np.pi * share ** 0.6) ** 0.8, (255, 255, 255))
+    return image
+
+
+def ink_needles():
+    """Needles of a pine that spread upward like a fan."""
+    x, y = grid(33, 19)
+    dx, dy = x - 16.5, 18 - y
+    radius, angle = np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx))
+    image = blank(33, 19)
+    spoke = np.abs(np.mod(angle, 15) - 7.5) / 180 * np.pi * radius
+    reach = 16 - 2.4 * (np.floor(angle / 15) % 2)
+    paint(image, (dy > 0) & (radius < reach) & (spoke < 0.62), (255, 255, 255))
+    paint(image, (radius < 5) & (dy > -1), (255, 255, 255))
+    return image
+
+
+def ink_blossom(size=13):
+    """Five red petals."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    image = blank(size, size)
+    for i in range(5):
+        a = TAU * i / 5 - np.pi / 2
+        petal = np.hypot(dx - 3.4 * np.cos(a), dy - 3.4 * np.sin(a))
+        paint(image, petal < 2.7, (214, 62, 44))
+        paint(image, petal < 1.5, (236, 104, 78))
+    paint(image, np.hypot(dx, dy) < 1.4, (255, 226, 150))
+    return image
+
+
+def ink_skill_sprites():
+    """The skill tree of ink: a pine, a bamboo and a plum tree on a hanging scroll."""
+    sprites = {f"skill/ink_{name}": [ink_picture(rows)] for name, rows in ink_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/ink_node{suffix}"] = [ink_node(size, False)]
+        sprites[f"skill/ink_node_open{suffix}"] = [ink_node(size, True)]
+        sprites[f"skill/ink_node_full{suffix}"] = [ink_node_full_frame(i / 48, size) for i in range(48)]
+        sprites[f"skill/ink_ring{suffix}"] = [ink_ring_frame(i / 24, size + 8) for i in range(24)]
+    for size in (3, 5, 11, 35, 61):
+        sprites[f"skill/ink_puff_{size}"] = [puff(size)]
+    sprites["skill/ink_landscape"] = [ink_landscape()]
+    sprites["skill/ink_silk"] = [ink_silk()]
+    sprites["skill/ink_leaf"] = [ink_leaf()]
+    sprites["skill/ink_needles"] = [ink_needles()]
+    sprites["skill/ink_blossom"] = [ink_blossom()]
+    return sprites
+
+
+def ink_screen_blot(size=64):
+    """Ink that hit the eyes: a splash with drops around it that runs down."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size * 0.42
+    angle = np.arctan2(dy, dx)
+    image = blank(size, size)
+    reach = size * (0.24 + 0.06 * np.sin(angle * 5 + 1) + 0.05 * np.sin(angle * 11) + 0.03 * np.sin(angle * 17 + 2))
+    solid = np.hypot(dx, dy) <= reach
+    rng = np.random.default_rng(4)
+    for _ in range(13):
+        a, far, big = rng.uniform(0, TAU), rng.uniform(0.32, 0.41) * size, rng.uniform(1, 3.4)
+        solid |= np.hypot(dx - far * np.cos(a), dy - far * np.sin(a)) <= big
+    for cx, end, wide in ((22, 57, 2.0), (31, 63, 2.6), (39, 52, 1.6), (45, 46, 1.3)):
+        solid |= (np.abs(x - cx) <= wide * (0.7 + 0.3 * np.sin(y * 0.4))) & (y > size * 0.42) & (y < end - 2)
+        solid |= np.hypot(x - cx, y - end + 3) <= wide + 0.9
+    paint(image, solid, INK_RAMP[0], 246)
+    paint(image, solid & (lava_noise(x * 0.2, y * 0.2, 11) > 0.72), INK_RAMP[1], 246)
+    return image
+
+
+def ink_sprites():
+    """The HUD for ink, the fifth element. It has no orb."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = INK_RAMP, INK_OUTLINE, INK_HOLLOW, INK_HOLLOW
+    sprites = {
+        "hud/ink_stream": [ink_stream_frame(i / 48) for i in range(48)],
+        "hud/ink_bubble": [bubble()],
+        "hud/ink_bubble_empty": [small_bubble()],
+        "hud/ink_ring": [ink_ring_frame(i / 16, 28) for i in range(16)],
+        "hud/ink_blot": [ink_screen_blot()],
+    }
+    sprites.update({f"ability/{name}": [ink_picture(rows)] for name, rows in ink_icons.MOVES.items()})
+    sprites.update(ink_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    return sprites
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -2767,6 +3037,7 @@ def draw_all():
     sprites.update(lightning_sprites())
     sprites.update(sound_sprites())
     sprites.update(lava_sprites())
+    sprites.update(ink_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -2785,7 +3056,7 @@ def preview(sprites, out, scale=5, element=""):
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
         put(f"hud/{element}stream", 24, 20)
-        if element not in ("wind_", "sound_", "lava_"):
+        if element not in ("wind_", "sound_", "lava_", "ink_"):
             put(f"hud/{element}orb_back", 6, 5)
             if element != "earth_":
                 fill = sprites[f"hud/{element}orb_fill"]
@@ -2793,7 +3064,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(lava_icons.MOVES) if element == "lava_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(lava_icons.MOVES) if element == "lava_" else list(ink_icons.MOVES) if element == "ink_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -2814,5 +3085,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound", "lava"):
+        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound", "lava", "ink"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

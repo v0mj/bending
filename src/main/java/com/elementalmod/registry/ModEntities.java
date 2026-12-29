@@ -50,6 +50,18 @@ import com.elementalmod.entity.GreatBellEntity;
 import com.elementalmod.entity.HumEntity;
 import com.elementalmod.entity.SnapEntity;
 import com.elementalmod.entity.SoundBarrierEntity;
+import com.elementalmod.entity.BlackoutEntity;
+import com.elementalmod.entity.BrushStrokeEntity;
+import com.elementalmod.entity.CranesEntity;
+import com.elementalmod.entity.InkBlotEntity;
+import com.elementalmod.entity.InkPeakEntity;
+import com.elementalmod.entity.InkShotEntity;
+import com.elementalmod.entity.InkSlideEntity;
+import com.elementalmod.entity.InkTigerEntity;
+import com.elementalmod.entity.InkwellEntity;
+import com.elementalmod.entity.LivingPaintingEntity;
+import com.elementalmod.entity.PaperScreenEntity;
+import com.elementalmod.entity.SealEntity;
 import com.elementalmod.entity.LavaFloorEntity;
 import com.elementalmod.entity.LavaPuddleEntity;
 import com.elementalmod.entity.LavaSurfEntity;
@@ -232,6 +244,19 @@ public final class ModEntities {
 	public static final EntityType<VolcanoEntity> VOLCANO = registerBent("volcano", VolcanoEntity::new);
 	public static final EntityType<LavaSurfEntity> LAVA_SURF = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("lava_surf"), ride(LavaSurfEntity::new));
+	public static final EntityType<BrushStrokeEntity> BRUSH_STROKE = registerBent("brush_stroke", BrushStrokeEntity::new);
+	public static final EntityType<InkTigerEntity> INK_TIGER = registerBent("ink_tiger", InkTigerEntity::new);
+	public static final EntityType<PaperScreenEntity> PAPER_SCREEN = registerBent("paper_screen", PaperScreenEntity::new);
+	public static final EntityType<BlackoutEntity> BLACKOUT = registerBent("blackout", BlackoutEntity::new);
+	public static final EntityType<InkBlotEntity> INK_BLOT = registerBent("ink_blot", InkBlotEntity::new);
+	public static final EntityType<CranesEntity> CRANES = registerBent("cranes", CranesEntity::new);
+	public static final EntityType<InkwellEntity> INKWELL = registerBent("inkwell", InkwellEntity::new);
+	public static final EntityType<SealEntity> SEAL = registerBent("seal", SealEntity::new);
+	public static final EntityType<LivingPaintingEntity> LIVING_PAINTING = registerBent("living_painting", LivingPaintingEntity::new);
+	public static final EntityType<InkPeakEntity> INK_PEAK = registerBent("ink_peak", InkPeakEntity::new);
+	public static final EntityType<InkShotEntity> INK_SHOT = registerShot("ink_shot", InkShotEntity::new);
+	public static final EntityType<InkSlideEntity> INK_SLIDE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("ink_slide"), ride(InkSlideEntity::new));
 
 	private ModEntities() {
 	}

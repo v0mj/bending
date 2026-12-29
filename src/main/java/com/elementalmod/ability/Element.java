@@ -11,7 +11,7 @@ import java.util.Locale;
 
 /** What a move bends. Each element has moves and a look of its own. */
 public enum Element implements Art {
-	WATER, WIND, FIRE, EARTH;
+	WATER, WIND, FIRE, EARTH, INK;
 
 	public static final Codec<Element> CODEC = Codec.STRING.comapFlatMap(
 			id -> Arrays.stream(values()).filter(element -> element.id().equals(id)).findFirst().map(DataResult::success)
@@ -28,7 +28,7 @@ public enum Element implements Art {
 		return this;
 	}
 
-	/** Air is everywhere, fire comes from within, and earth lies under the feet. Water has to be carried. */
+	/** Air is everywhere, fire comes from within, earth lies under the feet, and a brush never runs dry. Water has to be carried. */
 	public boolean hasMeter() {
 		return this == WATER;
 	}

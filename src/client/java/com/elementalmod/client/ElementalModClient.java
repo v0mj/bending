@@ -21,7 +21,12 @@ import com.elementalmod.client.bending.BloodMoonEffect;
 import com.elementalmod.client.bending.ThunderstormEffect;
 import com.elementalmod.client.bending.EarwormEffect;
 import com.elementalmod.client.bending.LavaFloorEffect;
+import com.elementalmod.client.bending.BlackoutEffect;
+import com.elementalmod.client.bending.InkEffects;
+import com.elementalmod.client.bending.InkSlideEffect;
 import com.elementalmod.client.bending.LavaSurfEffect;
+import com.elementalmod.client.bending.LivingPaintingEffect;
+import com.elementalmod.client.render.InkScreen;
 import com.elementalmod.client.bending.MagmaBombEffect;
 import com.elementalmod.client.bending.ObsidianEffect;
 import com.elementalmod.client.bending.VolcanoEffect;
@@ -98,6 +103,7 @@ import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.entity.FireJetsEntity;
 import com.elementalmod.entity.LavaFloorEntity;
 import com.elementalmod.entity.LavaPuddleEntity;
+import com.elementalmod.entity.InkSlideEntity;
 import com.elementalmod.entity.LavaSurfEntity;
 import com.elementalmod.entity.MagmaBombEntity;
 import com.elementalmod.entity.ObsidianEntity;
@@ -132,6 +138,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
@@ -235,6 +242,20 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.MAGMA_BOMB, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.OBSIDIAN, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.VOLCANO, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.BRUSH_STROKE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INK_TIGER, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PAPER_SCREEN, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INK_SHOT, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INK_SLIDE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.BLACKOUT, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INK_BLOT, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CRANES, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INKWELL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SEAL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.LIVING_PAINTING, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.INK_PEAK, NoopRenderer::new);
+		InkScreen.init();
+		HudRenderCallback.EVENT.register(BlackoutEffect::renderScreen);
 		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);
 		// Stone Armor is a layer of the player instead.
@@ -298,6 +319,7 @@ public class ElementalModClient implements ClientModInitializer {
 			EarwormEffect.reset();
 			GreatBellEffect.reset();
 			LavaFloorEffect.reset();
+			InkEffects.reset();
 			LavaSurfEffect.reset();
 			MagmaBombEffect.reset();
 			ObsidianEffect.reset();
@@ -416,6 +438,7 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(MagmaBombEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(ObsidianEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(VolcanoEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(InkEffects::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SoundWaves::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Flames::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Rubble::tick);
@@ -455,6 +478,8 @@ public class ElementalModClient implements ClientModInitializer {
 				LavaFloorEffect.onRemoved(floor);
 			} else if (entity instanceof LavaPuddleEntity puddle) {
 				MagmaBombEffect.onRemoved(puddle);
+			} else if (entity instanceof InkSlideEntity slide) {
+				InkSlideEffect.onRemoved(slide);
 			} else if (entity instanceof LavaSurfEntity surf) {
 				LavaSurfEffect.onRemoved(surf);
 			} else if (entity instanceof MagmaBombEntity bomb) {
@@ -548,6 +573,8 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(LavaSurfEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(ObsidianEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(VolcanoEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(InkEffects::render);
+		WorldRenderEvents.LAST.register(context -> LivingPaintingEffect.renderScreen(context.tickCounter().getGameTimeDeltaPartialTick(true)));
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(GreatBellEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HumEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(EarwormEffect::render);

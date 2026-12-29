@@ -15,6 +15,15 @@ import com.elementalmod.ability.blood.HeartstopAbility;
 import com.elementalmod.ability.blood.PuppetAbility;
 import com.elementalmod.ability.blood.RedThornsAbility;
 import com.elementalmod.ability.blood.TransfusionAbility;
+import com.elementalmod.ability.ink.BlackoutAbility;
+import com.elementalmod.ability.ink.BrushStrokeAbility;
+import com.elementalmod.ability.ink.CranesAbility;
+import com.elementalmod.ability.ink.InkSlideAbility;
+import com.elementalmod.ability.ink.InkTigerAbility;
+import com.elementalmod.ability.ink.InkwellAbility;
+import com.elementalmod.ability.ink.LivingPaintingAbility;
+import com.elementalmod.ability.ink.PaperScreenAbility;
+import com.elementalmod.ability.ink.SealAbility;
 import com.elementalmod.ability.lava.FloorIsLavaAbility;
 import com.elementalmod.ability.lava.LavaSurfAbility;
 import com.elementalmod.ability.lava.MagmaBombAbility;
@@ -140,6 +149,17 @@ public final class Abilities {
 	public static final Ability OBSIDIAN = register(new ObsidianAbility(ElementalMod.id("obsidian")));
 	public static final Ability FLOOR_IS_LAVA = register(new FloorIsLavaAbility(ElementalMod.id("floor_is_lava")));
 	public static final Ability VOLCANO = register(new VolcanoAbility(ElementalMod.id("volcano")));
+
+	// The nine slots of ink.
+	public static final Ability BRUSH_STROKE = register(new BrushStrokeAbility(ElementalMod.id("brush_stroke")));
+	public static final Ability INK_TIGER = register(new InkTigerAbility(ElementalMod.id("ink_tiger")));
+	public static final Ability PAPER_SCREEN = register(new PaperScreenAbility(ElementalMod.id("paper_screen")));
+	public static final Ability INK_SLIDE = register(new InkSlideAbility(ElementalMod.id("ink_slide")));
+	public static final Ability BLACKOUT = register(new BlackoutAbility(ElementalMod.id("blackout")));
+	public static final Ability CRANES = register(new CranesAbility(ElementalMod.id("cranes")));
+	public static final Ability INKWELL = register(new InkwellAbility(ElementalMod.id("inkwell")));
+	public static final Ability SEAL = register(new SealAbility(ElementalMod.id("seal")));
+	public static final Ability LIVING_PAINTING = register(new LivingPaintingAbility(ElementalMod.id("living_painting")));
 
 	private Abilities() {
 	}

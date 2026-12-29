@@ -39,6 +39,7 @@ abstract class SkillTreeLook {
 			case Element.WIND -> new WindSkillTree();
 			case Element.FIRE -> new FireSkillTree();
 			case Element.EARTH -> new EarthSkillTree();
+			case Element.INK -> new InkSkillTree();
 			case SubBending.BLOOD -> new BloodSkillTree();
 			case SubBending.LIGHTNING -> new LightningSkillTree();
 			case SubBending.SOUND -> new SoundSkillTree();
@@ -81,6 +82,11 @@ abstract class SkillTreeLook {
 	/** Whether the name of a branch goes below its last skill, because the way there comes from above. */
 	boolean isNamedBelow(Skill.Branch branch) {
 		return false;
+	}
+
+	/** The color of the names of the branches, which lie right on the background. */
+	int nameColor() {
+		return palette.barLight();
 	}
 
 	/** The filled part of the bar that shows the way to the next level, 7 pixels high. */

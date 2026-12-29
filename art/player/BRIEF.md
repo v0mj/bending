@@ -146,3 +146,20 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `floor_harden` | 24 | The right fist turns and pulls shut by tick 2.5, held until 12. Aim 0.4 |
 | `volcano` | 32 | Deep over the ground by tick 4, then both hands lift the mountain until 13 and wait there while it grows. Aim 0 |
 | `volcano_erupt` | 40 | Both arms thrown up and open by tick 3, held until 22. Aim 0 |
+| `brush_stroke` | 24 | From the hip into a long lunge, the arm a line with the ink by tick 2, held until 11. Aim 0.9 |
+| `brush_sweep` | 32 | From the upper right across to the lower left by tick 5, hips turn along, held until 15. Aim 0.6 |
+| `brush_stance` | 40 | The right arm held far back like a heavy brush. Aim 0.5 |
+| `ink_tiger` | 34 | Back, belly and tail painted until tick 8, then the hand points and lets it go at 9.5, held until 18. Aim 0.5 |
+| `paper_screen` | 30 | Both hands part from the chest and pull the paper open by tick 6, held until 15. Aim 0 |
+| `paper_screen_throw` | 26 | Both palms push ahead by tick 2.2, held until 12. Aim 0.4 |
+| `ink_slide_stance` | 40 | A long, low glide, side-on. The left hand draws the way ahead, the right one trails high. Aim 0 |
+| `blackout` | 28 | Scooped from the lower right and thrown up ahead by tick 3, held until 13. Aim 0.7 |
+| `cranes` | 34 | The arms beat like wings: up at 8, down at 11, up at 15, held until 22. Aim 0 |
+| `cranes_dive` | 28 | Both arms from above down ahead by tick 3, held until 13. Aim 0.5 |
+| `inkwell` | 28 | One hand pours toward the ground by tick 5, the other holds the sleeve, until 14. Aim 0.4 |
+| `inkwell_dive` | 12 | Straight down, both hands above the head by tick 3. Aim 0 |
+| `inkwell_rise` | 28 | From a crouch, one palm to the sky by tick 3, held until 13. Aim 0 |
+| `seal` | 30 | Writes above the head, both hands high at tick 11, where it waits while the seal grows. Aim 0 |
+| `seal_slam` | 34 | Both hands bring it down to the ground by tick 5, held until 15. Aim 0 |
+| `living_painting` | 44 | The right arm paints one large circle until tick 18, both arms open at 21, held until 30. Aim 0 |
+| `painting_finish` | 42 | One turn of the whole body from high right to low left until tick 8, held low until 24. Aim 0 |

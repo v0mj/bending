@@ -80,7 +80,7 @@ public final class BendingAnimations {
 		bender.charging = motion == BendingMotion.CHARGE;
 		String clip = switch (motion) {
 			// The run itself is a stance.
-			case CHARGE, CHARGE_END, SOUND_BARRIER, LAVA_SURF -> null;
+			case CHARGE, CHARGE_END, SOUND_BARRIER, LAVA_SURF, INK_SLIDE -> null;
 			case SHOT -> "shot";
 			case BIG_SHOT -> "big_shot";
 			case UNDERTOW -> "undertow";
@@ -167,6 +167,21 @@ public final class BendingAnimations {
 			case FLOOR_HARDEN -> "floor_harden";
 			case VOLCANO -> "volcano";
 			case VOLCANO_ERUPT -> "volcano_erupt";
+			case BRUSH_STROKE -> "brush_stroke";
+			case BRUSH_SWEEP -> "brush_sweep";
+			case INK_TIGER -> "ink_tiger";
+			case PAPER_SCREEN -> "paper_screen";
+			case PAPER_SCREEN_THROW -> "paper_screen_throw";
+			case BLACKOUT -> "blackout";
+			case CRANES -> "cranes";
+			case CRANES_DIVE -> "cranes_dive";
+			case INKWELL -> "inkwell";
+			case INKWELL_DIVE -> "inkwell_dive";
+			case INKWELL_RISE -> "inkwell_rise";
+			case SEAL -> "seal";
+			case SEAL_SLAM -> "seal_slam";
+			case LIVING_PAINTING -> "living_painting";
+			case PAINTING_FINISH -> "painting_finish";
 			case LAUNCH_PAD -> "launch_pad";
 			case FISSURE -> "fissure";
 			case FISSURE_SHUT -> "fissure_shut";
@@ -177,7 +192,7 @@ public final class BendingAnimations {
 		if (clip != null) {
 			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
 					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS || SoundBarrierEffect.isRunning(player)
-					|| LavaSurfEffect.isSurfing(player) || CloudDragonEffect.isRiding(player) && motion != BendingMotion.DRAGON_MOUNT;
+					|| LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player) || CloudDragonEffect.isRiding(player) && motion != BendingMotion.DRAGON_MOUNT;
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, onlyArms, pauses(player, motion)));
 		}
 	}
@@ -194,6 +209,7 @@ public final class BendingAnimations {
 			case BOULDER -> age -> age == 5 && BoulderEffect.isGrowing(player);
 			case MAGMA_BOMB -> age -> age == 5 && MagmaBombEffect.isGrowing(player);
 			case VOLCANO -> age -> age == 13 && VolcanoEffect.isGrowing(player);
+			case SEAL -> age -> age == 11 && SealEffect.isGrowing(player);
 			case TITAN_HAND -> age -> age == 13 && TitanHandEffect.isGrowing(player);
 			case PHOENIX -> age -> age == 13 && PhoenixEffect.isGrowing(player);
 			case GOLEM -> age -> age == 13 && GolemEffect.isGrowing(player);
@@ -228,7 +244,8 @@ public final class BendingAnimations {
 					|| FireDanceEffect.isDancing(player) || PuppetEffect.isLeading(player) || HeartstopEffect.isClutching(player)
 					|| ThunderboltEffect.isGathering(player) || RedirectEffect.isWaiting(player)
 					|| SnapEffect.isInhaling(player) || HumEffect.isHumming(player) || SoundBarrierEffect.isRunning(player)
-					|| LavaSurfEffect.isSurfing(player) || ObsidianEffect.isInside(player)) {
+					|| LavaSurfEffect.isSurfing(player) || ObsidianEffect.isInside(player)
+					|| BrushStrokeEffect.isGathering(player) || InkSlideEffect.isSliding(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -240,11 +257,11 @@ public final class BendingAnimations {
 		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf on water or lava, fly, run faster than sound, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf on water, lava or ink, fly, run faster than sound, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
 		if (WaterSurfEffect.isSurfing(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 				|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || SoundBarrierEffect.isRunning(player)
-				|| player.getVehicle() instanceof MoleEntity || LavaSurfEffect.isSurfing(player)) {
+				|| player.getVehicle() instanceof MoleEntity || LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player)) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -547,7 +564,9 @@ public final class BendingAnimations {
 		private static final int RUNNING = 20;
 		private static final int LAVA_SURFING = 21;
 		private static final int ENCLOSED = 22;
-		private static final int STANCES = 23;
+		private static final int INK_GATHERING = 23;
+		private static final int SLIDING = 24;
+		private static final int STANCES = 25;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -599,10 +618,12 @@ public final class BendingAnimations {
 			fade(RUNNING, SoundBarrierEffect.isRunning(player), 1.0f);
 			fade(LAVA_SURFING, LavaSurfEffect.isSurfing(player), 1.0f);
 			fade(ENCLOSED, ObsidianEffect.isInside(player), STANCE_FADE);
+			fade(INK_GATHERING, BrushStrokeEffect.isGathering(player), STANCE_FADE);
+			fade(SLIDING, InkSlideEffect.isSliding(player), 1.0f);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
 			fade(RIDING, CloudDragonEffect.isRiding(player), 1.0f);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player) || SoundBarrierEffect.isRunning(player)
-					|| LavaSurfEffect.isSurfing(player))) {
+					|| LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
 			} else if (CloudDragonEffect.isRiding(player)) {
@@ -624,14 +645,14 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING && which != RUNNING && which != LAVA_SURFING) && isCarried();
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING && which != RUNNING && which != LAVA_SURFING && which != SLIDING) && isCarried();
 				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
 		}
 
 		/** Whoever sits, flies or rides goes on doing so, and only the arms are free for a move. */
 		private boolean isCarried() {
-			return stance[BALLING] + stance[FLYING] + stance[RIDING] + stance[RUNNING] + stance[LAVA_SURFING] > 0.0f;
+			return stance[BALLING] + stance[FLYING] + stance[RIDING] + stance[RUNNING] + stance[LAVA_SURFING] + stance[SLIDING] > 0.0f;
 		}
 
 		private PlayerPose sample(float partialTick) {
@@ -643,9 +664,11 @@ public final class BendingAnimations {
 			addStance(sample, RIDING, DRAGON_STANCE, ticks, partialTick);
 			addStance(sample, RUNNING, "barrier_run", SoundBarrierEffect.stride(player, partialTick), partialTick);
 			addStance(sample, LAVA_SURFING, "lava_surf_stance", ticks, partialTick);
+			addStance(sample, SLIDING, "ink_slide_stance", ticks, partialTick);
 			addStance(sample, ENCLOSED, "obsidian_stance", ticks, partialTick);
 			addStance(sample, HUMMING, "hum_stance", ticks, partialTick);
 			addStance(sample, INHALING, "shout_stance", ticks, partialTick);
+			addStance(sample, INK_GATHERING, "brush_stance", ticks, partialTick);
 			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
 			addStance(sample, LEADING, "puppet_stance", ticks, partialTick);

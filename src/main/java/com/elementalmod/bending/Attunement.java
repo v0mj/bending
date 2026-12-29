@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +23,8 @@ import java.util.UUID;
 /**
  * The element a player has in their slots while bending mode is on. It keeps them safe from its own danger:
  * fire does not burn them, water does not drown them, with wind they can breathe inside a wall, and earth
- * catches them when they fall. Lava does not burn whoever bends it. Blows with bent elements still hurt, or two benders of the same element could
+ * catches them when they fall. Lava does not burn whoever bends it, and ink cannot
+ * blind whoever paints with it. Blows with bent elements still hurt, or two benders of the same element could
  * not fight. Nothing reaches whoever is under the ground as a mole.
  */
 public final class Attunement {
@@ -51,6 +53,10 @@ public final class Attunement {
 			// Somebody may have run out of breath before they turned to water.
 			if (player.isAlive() && player.getAirSupply() < player.getMaxAirSupply() && is(player, Element.WATER)) {
 				player.setAirSupply(Math.min(player.getMaxAirSupply(), player.getAirSupply() + AIR_PER_TICK));
+			}
+			if (is(player, Element.INK)) {
+				player.removeEffect(MobEffects.BLINDNESS);
+				player.removeEffect(MobEffects.DARKNESS);
 			}
 		}));
 	}

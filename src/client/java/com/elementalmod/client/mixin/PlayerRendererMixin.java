@@ -3,6 +3,7 @@ package com.elementalmod.client.mixin;
 import com.elementalmod.client.bending.CloudDragonEffect;
 import com.elementalmod.client.bending.FireDanceEffect;
 import com.elementalmod.client.bending.FireJetsEffect;
+import com.elementalmod.client.bending.InkSlideEffect;
 import com.elementalmod.client.bending.LavaSurfEffect;
 import com.elementalmod.client.bending.SoundBarrierEffect;
 import com.elementalmod.client.bending.StoneArmorEffect;
@@ -28,6 +29,7 @@ abstract class PlayerRendererMixin {
 		FireJetsEffect.turnBody(player, pose, partialTick);
 		SoundBarrierEffect.turnBody(player, pose, partialTick);
 		LavaSurfEffect.turnBody(player, pose, bodyYaw, partialTick);
+		InkSlideEffect.turnBody(player, pose, bodyYaw, partialTick);
 		CloudDragonEffect.turnBody(player, pose, bodyYaw, partialTick);
 		FireDanceEffect.turnBody(player, pose, bodyYaw, partialTick);
 	}
