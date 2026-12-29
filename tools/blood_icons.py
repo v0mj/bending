@@ -1,4 +1,5 @@
 """Pixel maps of the icons of blood, for draw_bending_hud.py. Digits are tones of the ramp, dark to bright."""
+from icon_shapes import Icon
 
 MOVES = {
     # A figure that hangs from a cross on its strings.
@@ -59,3 +60,36 @@ MOVES = {
 ................
 """,
 }
+
+
+def star(count, inner, outer, turn=0.0, cx=8.0, cy=8.0):
+    """The corners of a star with this many points."""
+    import math
+    return [(cx + (outer if i % 2 == 0 else inner) * math.sin(math.pi * i / count + turn), cy - (outer if i % 2 == 0 else inner) * math.cos(math.pi * i / count + turn))
+            for i in range(2 * count)]
+
+
+MOVES["red_thorns"] = (Icon().poly(star(8, 3.0, 8.0), 4).disc(8, 8, 3.2, 3).dots(6, (7, 6), (6, 7))).rows()
+MOVES["blood_moon"] = (Icon().disc(8, 6, 5.6, 4).disc(6, 4.6, 1.3, 2, False).disc(10, 7.4, 1.7, 2, False).disc(9.6, 3.2, 0.9, 3, False)
+                       .line([(4.5, 13), (4.5, 15)], 5).line([(8.5, 12.8), (8.5, 14.4)], 6).line([(12.5, 13.4), (12.5, 15.2)], 5)).rows()
+
+# The skill tree.
+SKILLS = {name: icon.rows() for name, icon in {
+    "first_drop": Icon().drop(8, 10, 4.4, 4),
+    "thin_blood": Icon().drop(5, 9.5, 2.6, 4).line([(10, 4), (10, 12)], 5).line([(7.8, 9.5), (10, 12), (12.6, 9.5)], 5),
+    "quick_pulse": Icon().line([(0.5, 9), (4, 9), (6, 3), (9, 13.5), (11, 9), (15.5, 9)], 4, 2.2).line([(0.5, 9), (4, 9), (6, 3), (9, 13.5), (11, 9), (15.5, 9)], 6, 1.0),
+    "night_blood": Icon().disc(7, 7.5, 6.2, 5).cut(9.8, 5.8, 5.2).drop(11.2, 11, 2.2, 4),
+    "racing_heart": Icon().heart(10, 8, 5.4, 4).line([(0.5, 5), (3.5, 5)], 6).line([(0.5, 8), (3, 8)], 5).line([(1.5, 11), (4.5, 11)], 6),
+    "red_harvest": Icon().disc(7.5, 7, 6.4, 5).cut(5.6, 8.6, 5.6).line([(12.4, 9.4), (14.6, 15)], 3, 1.8).drop(5.6, 10.6, 2.0, 4),
+    "tight_strings": Icon().line([(2, 2.5), (14, 2.5)], 5, 2).line([(2, 13.5), (14, 13.5)], 5, 2).line([(4.5, 3), (4.5, 13)], 4).line([(8.5, 3), (8.5, 13)], 6).line([(12.5, 3), (12.5, 13)], 4),
+    "long_strings": Icon().disc(12.5, 3.6, 2.4, 5).line([(1, 15), (6, 11.5), (11, 5)], 4).line([(4, 15.5), (9, 11), (12, 6)], 6),
+    "cruel_hands": Icon().line([(3, 2), (5, 14)], 5, 2).line([(8, 1), (8.6, 15)], 6, 2).line([(13, 2), (12, 14)], 5, 2).dots(3, (3, 13), (8, 15), (12, 14)),
+    "crushing_fist": Icon().poly([(3, 5), (12, 5), (13.4, 7), (13.4, 11.5), (11, 14), (5, 14), (3, 12)], 4).line([(5.7, 5.5), (5.7, 9)], 2).line([(8.4, 5.5), (8.4, 9)], 2).line([(11, 5.5), (11, 9)], 2)
+        .line([(3, 1), (4, 3)], 6).line([(8, 0.5), (8, 2.8)], 6).line([(13, 1), (12, 3)], 6),
+    "burst_vessel": Icon().poly(star(7, 2.6, 6.2, 0.3), 5).disc(8, 8, 2.0, 3, False).dots(6, (1, 3), (14, 2), (1, 13), (14, 13), (8, 0)),
+    "deep_draught": Icon().poly([(2.5, 2), (13.5, 2), (12, 7.5), (9.4, 9.4), (6.6, 9.4), (4, 7.5)], 5).line([(4, 3.6), (12, 3.6)], 3, 1.6).line([(8, 9), (8, 13)], 5, 1.6).line([(4.6, 14), (11.4, 14)], 5, 1.8),
+    "rich_blood": Icon().drop(8, 9.8, 5.0, 3).line([(8, 7.2), (8, 12.6)], 6, 1.6).line([(5.4, 10), (10.8, 10)], 6, 1.6),
+    "long_thorns": Icon().poly([(1.5, 14.8), (14.8, 1.2), (5.4, 15)], 5).poly([(1, 11), (5.6, 3), (4, 12)], 3).poly([(8, 15), (15, 9.6), (10.4, 15.4)], 3),
+    "long_night": Icon().disc(7, 8, 6.4, 5).cut(9.8, 6.6, 5.6).dots(6, (11, 4), (13, 7), (11, 10)).dots(4, (10, 7), (14, 10), (13, 3)),
+    "iron_blood": Icon().poly([(2, 2), (8, 1), (14, 2), (13.6, 8.4), (8, 15), (2.4, 8.4)], 5).drop(8, 8.8, 2.6, 3),
+}.items()}

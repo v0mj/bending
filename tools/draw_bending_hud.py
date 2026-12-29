@@ -15,6 +15,7 @@ from PIL import Image
 import blood_icons
 import earth_icons
 import fire_icons
+import lightning_icons
 
 SPRITES = Path(__file__).resolve().parent.parent / "src/main/resources/assets/elementalmod/textures/gui/sprites"
 TAU = 2 * np.pi
@@ -56,6 +57,12 @@ BLOOD_RAMP = np.array([
     (42, 4, 16), (78, 8, 24), (118, 14, 30), (162, 20, 36), (206, 34, 44), (240, 92, 82), (255, 196, 176)], dtype=float)
 BLOOD_OUTLINE = (24, 4, 12)
 BLOOD_HOLLOW = ((44, 9, 20), (68, 14, 28))
+
+# Lightning goes from a storm cloud at night over violet to white.
+LIGHTNING_RAMP = np.array([
+    (18, 18, 44), (38, 38, 88), (64, 66, 156), (98, 114, 232), (146, 182, 255), (206, 230, 255), (255, 255, 255)], dtype=float)
+LIGHTNING_OUTLINE = (9, 9, 26)
+LIGHTNING_HOLLOW = ((18, 19, 44), (30, 32, 70))
 
 GEMS = {
     "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
@@ -2156,9 +2163,245 @@ def blood_sprites():
         "hud/blood_orb_glass": [orb_glass()],
     }
     sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in blood_icons.MOVES.items()})
+    sprites.update(blood_skill_sprites())
     RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
     for name in blood_icons.MOVES:
         assert sprites[f"ability/{name}"][0].shape == (16, 16, 4), name
+    return sprites
+
+
+def drop_mask(size, grow=0.0):
+    """A hanging drop: a ball with a tip above it."""
+    x, y = grid(size, size)
+    dx, low = x - size / 2, size * 0.56
+    radius = size * 0.4 + grow
+    ball = np.hypot(dx, y - low) <= radius
+    up = np.clip((low - y) / (size * 0.56 + grow), 0, 1)
+    tip = (y <= low) & (y >= -grow) & (np.abs(dx) <= radius * np.sqrt(np.clip(1 - up ** 1.5, 0, 1)) * (1 - 0.35 * up))
+    return ball | tip
+
+
+def blood_node(size, is_open):
+    """A drop of dried blood. Within reach it is wet again along its rim."""
+    x, y = grid(size, size)
+    image = blank(size, size)
+    paint(image, drop_mask(size, 1.0), (14, 2, 7), 255)
+    body = drop_mask(size, -0.6)
+    paint(image, body, (40, 10, 17) if not is_open else (62, 9, 20))
+    rim = body & ~drop_mask(size, -2.4)
+    paint(image, rim, (66, 22, 29) if not is_open else BLOOD_RAMP[3])
+    paint(image, rim & (x + y < size * 0.92), (96, 40, 45) if not is_open else BLOOD_RAMP[5])
+    return image
+
+
+def blood_node_full_frame(t, size):
+    """A full drop. The blood in it turns slowly, and a light lies on it."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size * 0.56
+    image = blank(size, size)
+    paint(image, drop_mask(size, 1.0), (26, 2, 9), 255)
+    body = drop_mask(size, -0.4)
+    r = np.hypot(dx, dy) / (size * 0.4)
+    swirl = np.sin(2 * np.arctan2(dy, dx) + 4.0 * r - TAU * t) * np.clip(r, 0, 1)
+    paint_tone(image, body, np.clip(3.4 - 1.1 * (dx + dy) / (size * 0.4) + 0.8 * swirl, 1, 5.4))
+    paint(image, r <= 0.72, RAMP[1])
+    paint(image, (r <= 0.72) & (dy > size * 0.1), RAMP[2])
+    paint(image, (np.hypot(dx + size * 0.22, dy + size * 0.2) <= size * 0.05), RAMP[6])
+    paint(image, (np.hypot(dx - size * 0.24, dy - size * 0.2) <= size * 0.035), RAMP[5])
+    return image
+
+
+def blood_ring_frame(t, size):
+    """Drops that run around a skill that can be learned."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    image = blank(size, size)
+    base = size / 2 - 2.4
+    for i in range(6):
+        angle = TAU * (i + t) / 6
+        for back, radius, tone in ((0.0, 1.7, 5), (0.13, 1.3, 4), (0.24, 0.9, 3)):
+            paint(image, np.hypot(dx - base * np.cos(angle - back), dy - base * np.sin(angle - back)) <= radius, RAMP[tone])
+    return image
+
+
+def red_moon(size=168):
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    edge = size * 0.36
+    image = blank(size, size)
+    for grow, alpha in ((1.36, 26), (1.22, 44), (1.1, 70)):
+        paint(image, r <= edge * grow, (190, 30, 40), alpha)
+    disc = r <= edge
+    noise = ground_noise(size, size, 21, 4) * 0.65 + ground_noise(size, size, 12, 9) * 0.35
+    light = -(dx * 0.6 + dy) / edge
+    tone = np.clip(np.floor(2.9 + 1.0 * light + 3.2 * (noise - 0.5)), 0, 5).astype(int)
+    shades = np.array([(96, 10, 22), (124, 15, 27), (154, 22, 33), (184, 33, 40), (212, 52, 50), (234, 84, 70)])
+    image[disc, :3] = shades[tone][disc]
+    image[disc, 3] = 255
+    for cx, cy, radius in ((-20, -22, 10), (17, -30, 6), (25, 9, 12), (-31, 13, 7), (-5, 33, 9), (7, -8, 5), (36, -14, 4)):
+        away = np.hypot(dx - cx, dy - cy)
+        paint(image, disc & (away <= radius), shades[1])
+        paint(image, disc & (away <= radius) & (np.hypot(dx - cx - 1.6, dy - cy - 1.6) > radius), shades[0])
+        paint(image, disc & (away > radius) & (away <= radius + 1.4) & (dx - cx + dy - cy > 0), shades[4])
+    return image
+
+
+def blood_skill_sprites():
+    """The skill tree of blood: drops on a tree of veins before a red moon. Runs with the colors of blood already set."""
+    sprites = {f"skill/blood_{name}": [pixel_icon(rows)] for name, rows in blood_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/blood_node{suffix}"] = [blood_node(size, False)]
+        sprites[f"skill/blood_node_open{suffix}"] = [blood_node(size, True)]
+        sprites[f"skill/blood_node_full{suffix}"] = [blood_node_full_frame(i / 32, size) for i in range(32)]
+        sprites[f"skill/blood_ring{suffix}"] = [blood_ring_frame(i / 16, size + 8) for i in range(16)]
+    for size in (3, 5, 7, 9):
+        sprites[f"skill/blood_puff_{size}"] = [puff(size)]
+    sprites["skill/blood_moon"] = [red_moon()]
+    sprites["skill/blood_hill"] = [ridge(seed=5, trees=False)]
+    return sprites
+
+
+def zigzag(width, seed, step=9, low=5.0, high=17.0):
+    """The height of a jagged line in every column. It begins and ends in the middle."""
+    rng = np.random.default_rng(seed)
+    corners = np.arange(0, width + step, step)
+    heights = rng.uniform(low, high, len(corners))
+    heights[0] = heights[-1] = (low + high) / 2
+    return np.interp(np.arange(width) + 0.5, corners, heights)
+
+
+def lightning_stream_frame(i, count=32, width=200, height=22):
+    """A long storm cloud. A bolt runs through it and takes another way every few frames."""
+    x, y = grid(width, height)
+    t = i / count
+    image = blank(width, height)
+    end = np.sqrt(np.clip((width - x) / 26, 0, 1))
+    lumps = np.zeros((height, width), dtype=bool)
+    for k in range(27):
+        middle = k * 8 + 2.0 * np.sin(k * 2.1)
+        radius = (5.6 + 1.7 * np.sin(k * 1.7) + 0.5 * np.sin(TAU * (t + k * 0.37))) * end[0, min(width - 1, max(0, int(middle)))]
+        lumps |= np.hypot(x - middle, y - 11.4 - 1.4 * np.sin(k * 1.3)) <= radius
+    noise = rising_noise(width, height, 64, 0, 7, 77)
+    tone = 1.9 - 0.13 * (y - 11) + 1.5 * (noise - 0.5)
+    paint_tone(image, lumps, np.clip(tone, 0, 2.6), 236)
+    moment = i // 4
+    line = zigzag(width, moment * 7 + 1)
+    # Only pieces of it are lit, and they race to the right.
+    lit = np.sin(TAU * (x[0] / 100 - 2 * t)) > -0.35
+    gap = np.abs(y - line[None, :])
+    slope = np.abs(np.gradient(line))[None, :] * 0.5
+    paint(image, lumps & lit[None, :] & (gap <= 1.7 + slope), RAMP[3], 250)
+    paint(image, lumps & lit[None, :] & (gap <= 0.6 + slope), RAMP[6], 255)
+    grown = np.zeros_like(lumps)
+    grown[1:] |= lumps[:-1]
+    grown[:-1] |= lumps[1:]
+    paint(image, grown & ~lumps, OUTLINE, 180)
+    return image
+
+
+def plasma(size, i, count, radius, arms, seed):
+    """Arcs from the middle of a globe to its wall. They creep around and tremble."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    glow, core = np.zeros((size, size), dtype=bool), np.zeros((size, size), dtype=bool)
+    rng = np.random.default_rng(seed + i // 2)
+    for arm in range(arms):
+        angle = TAU * (arm / arms + i / count / arms)
+        steps = np.linspace(0, 1, 26)
+        wobble = np.interp(steps, np.linspace(0, 1, 6), np.concatenate(([0], rng.uniform(-0.4, 0.4, 5))))
+        for share, turn in zip(steps, wobble):
+            px, py = share * radius * np.cos(angle + turn), share * radius * np.sin(angle + turn)
+            near = np.hypot(dx - px, dy - py)
+            glow |= near <= 1.35
+            core |= near <= 0.62
+    return glow, core
+
+
+def lightning_node(size, is_open):
+    """A globe of dark glass. Within reach its rim is charged."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, r <= edge + 0.6, LIGHTNING_OUTLINE, 255)
+    paint(image, r <= edge - 0.6, (24, 26, 54) if not is_open else (30, 32, 78))
+    paint(image, (r <= edge - 0.6) & (dx + dy > size * 0.28), (17, 18, 40) if not is_open else (22, 23, 58))
+    rim = (r <= edge - 0.6) & (r > edge - 2.2)
+    paint(image, rim, (50, 54, 94) if not is_open else RAMP[3])
+    paint(image, rim & (dx + dy < -size * 0.2), (84, 90, 138) if not is_open else RAMP[5])
+    return image
+
+
+def lightning_node_full_frame(i, count, size):
+    """A globe full of plasma."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, r <= edge + 0.8, LIGHTNING_OUTLINE, 255)
+    paint(image, r <= edge - 0.4, (44, 42, 128))
+    glow, core = plasma(size, i, count, edge - 1.5, 7, 400 + size)
+    inside = r <= edge - 0.6
+    paint(image, inside & glow, RAMP[3])
+    paint(image, inside & core, RAMP[6])
+    rim = (r <= edge - 0.4) & (r > edge - 1.8)
+    paint(image, rim, RAMP[4])
+    paint(image, rim & (dx + dy < -size * 0.12), RAMP[6])
+    # Room for the icon.
+    paint(image, r <= size * 0.285, (20, 20, 58))
+    return image
+
+
+def lightning_ring_frame(i, size):
+    """A jagged ring around a skill that can be learned."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.mod(np.arctan2(dy, dx), TAU)
+    rng = np.random.default_rng(900 + size + i // 2)
+    corners = rng.uniform(-1.5, 1.5, 19)
+    corners[-1] = corners[0]
+    base = size / 2 - 2.6 + np.interp(angle, np.linspace(0, TAU, 19), corners)
+    image = blank(size, size)
+    paint(image, np.abs(r - base) <= 1.25, RAMP[3])
+    paint(image, np.abs(r - base) <= 0.62, RAMP[6])
+    return image
+
+
+def lightning_skill_sprites():
+    """The skill tree of lightning: globes of plasma in a thunderstorm. Runs with the colors of lightning already set."""
+    sprites = {f"skill/lightning_{name}": [pixel_icon(rows)] for name, rows in lightning_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/lightning_node{suffix}"] = [lightning_node(size, False)]
+        sprites[f"skill/lightning_node_open{suffix}"] = [lightning_node(size, True)]
+        sprites[f"skill/lightning_node_full{suffix}"] = [lightning_node_full_frame(i, 32, size) for i in range(32)]
+        sprites[f"skill/lightning_ring{suffix}"] = [lightning_ring_frame(i, size + 8) for i in range(16)]
+    for size in (3, 19, 27, 35):
+        sprites[f"skill/lightning_puff_{size}"] = [puff(size)]
+    sprites["skill/lightning_ridge_0"] = [ridge(seed=12, trees=False)]
+    sprites["skill/lightning_ridge_1"] = [ridge(seed=21)]
+    return sprites
+
+
+def lightning_sprites():
+    """The HUD for lightning, the sub bending of fire. The orb still shows the heat."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = LIGHTNING_RAMP, LIGHTNING_OUTLINE, LIGHTNING_HOLLOW, LIGHTNING_HOLLOW
+    sprites = {
+        "hud/lightning_stream": [lightning_stream_frame(i) for i in range(32)],
+        "hud/lightning_bubble": [bubble()],
+        "hud/lightning_bubble_empty": [small_bubble()],
+        "hud/lightning_ring": [ring_frame(i / 16) for i in range(16)],
+        "hud/lightning_orb_back": [orb_back()],
+        "hud/lightning_orb_fill": [fire_orb_frame(i / 48) for i in range(48)],
+        "hud/lightning_orb_glass": [orb_glass()],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in lightning_icons.MOVES.items()})
+    sprites.update(lightning_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
     return sprites
 
 
@@ -2188,6 +2431,7 @@ def draw_all():
     sprites.update(fire_sprites())
     sprites.update(earth_sprites())
     sprites.update(blood_sprites())
+    sprites.update(lightning_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -2214,7 +2458,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -2235,5 +2479,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "earth", "blood"):
+        for kind in ("wind", "fire", "earth", "blood", "lightning"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

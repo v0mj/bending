@@ -3,13 +3,16 @@ package com.elementalmod.bending;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
+import com.elementalmod.ability.Art;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
 import com.elementalmod.entity.BentBlood;
+import com.elementalmod.entity.BentLightning;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.PhoenixEntity;
+import com.elementalmod.entity.RedirectEntity;
 import com.elementalmod.entity.StoneArmorEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.WindEntity;
@@ -54,6 +57,9 @@ public final class BendingManager {
 	private static final int NEAR_WATER_TICKS = 10;
 	/** What Returning Tide gives back for each defeated target. */
 	private static final int TIDE_WATER = 20;
+	/** What Red Harvest gives back for each defeated target. */
+	private static final int HARVEST_WATER = 30;
+	private static final float HARVEST_HEALING = 4.0f;
 	/** How often Healing Spring gives back half a heart. */
 	private static final int HEAL_INTERVAL_TICKS = 40;
 	/** A key let go this quickly was only tapped, so the move does not grow yet. */
@@ -83,13 +89,14 @@ public final class BendingManager {
 			OWED.remove(handler.getPlayer().getUUID());
 			NEAR_WATER.remove(handler.getPlayer().getUUID());
 			Ground.forget(handler.getPlayer().getUUID());
+			Lightning.forget(handler.getPlayer().getUUID());
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (isBentWater(source) && !(source.getDirectEntity() instanceof BentBlood)) {
 				Soaked.soak(entity);
 			}
 			if (source.getDirectEntity() instanceof BentFire && source.getEntity() instanceof ServerPlayer player && taken > 0.0f) {
-				Heat.add(player, taken);
+				Heat.add(player, taken, source.getDirectEntity() instanceof BentLightning);
 			}
 			if (source.getEntity() != null && taken > 0.0f) {
 				FrozenEntity.onBlow(entity, source.getEntity());
@@ -99,12 +106,21 @@ public final class BendingManager {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Soaked.reset();
 			Heat.reset();
+			Lightning.reset();
 			Ground.reset();
 		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer player && RedirectEntity.takesIn(player, source, amount)));
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !(entity instanceof ServerPlayer player && PhoenixEntity.saves(player, source)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			returnTide(source);
 			catchSecondWind(source);
+			if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() instanceof BentBlood && has(player, Skill.RED_HARVEST)) {
+				set(player, get(player).withWater(get(player).water() + HARVEST_WATER));
+				Blood.heal(player, HARVEST_HEALING);
+			}
+			if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() instanceof BentLightning lightning) {
+				Lightning.overload(player, lightning, entity);
+			}
 			if (source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() instanceof BentFire) {
 				Heat.rekindle(player);
 			}
@@ -135,10 +151,10 @@ public final class BendingManager {
 		BendingData before = get(player);
 		player.setAttached(BENDING, data);
 		sync(player);
-		for (Element element : Element.values()) {
-			if (data.level(element) > before.level(element)) {
+		for (Art art : Art.all()) {
+			if (data.level(art) > before.level(art)) {
 				player.displayClientMessage(Component.translatable("message.elementalmod.level_up",
-						Component.translatable("element.elementalmod." + element.id()), data.level(element),
+						Component.translatable("element.elementalmod." + art.id()), data.level(art),
 						Component.keybind("key.elementalmod.skill_tree")), true);
 				player.playNotifySound(ModSounds.LEVEL_UP, SoundSource.PLAYERS, 0.6f, 1.2f);
 			}
@@ -184,19 +200,19 @@ public final class BendingManager {
 		return pay(player, Element.WATER, water, get(player).has(halvedBy) ? 0.5f : 1.0f, 0);
 	}
 
-	private static boolean pay(ServerPlayer player, Element element, int amount, float share, int practice) {
+	private static boolean pay(ServerPlayer player, Art art, int amount, float share, int practice) {
 		BendingData data = get(player);
-		if (isFree(player, element)) {
-			set(player, data.withPractice(element, practice));
+		if (isFree(player, art.element())) {
+			set(player, data.withPractice(art, practice));
 			return true;
 		}
-		float exact = amount * share * data.costShare() + OWED.getOrDefault(player.getUUID(), 0.0f);
+		float exact = amount * share * data.costShare(art) + OWED.getOrDefault(player.getUUID(), 0.0f);
 		int whole = (int) (exact + 0.001f);
 		if (data.water() < whole) {
 			return false;
 		}
 		OWED.put(player.getUUID(), Math.max(0.0f, exact - whole));
-		set(player, data.withWater(data.water() - whole).withPractice(element, practice));
+		set(player, data.withWater(data.water() - whole).withPractice(art, practice));
 		return true;
 	}
 
@@ -266,13 +282,13 @@ public final class BendingManager {
 			if (charged.growsInHand()) {
 				BendingMotion.CHARGE.play(player);
 			}
-			set(player, data.withWater(data.water() - cost).withPractice(ability.element(), ability.cost()));
+			set(player, data.withWater(data.water() - cost).withPractice(ability.art(), ability.cost()));
 			return true;
 		}
 		if (!ability.cast(player)) {
 			return false;
 		}
-		set(player, data.withWater(data.water() - cost).withPractice(ability.element(), ability.cost()).withCooldown(ability, now));
+		set(player, data.withWater(data.water() - cost).withPractice(ability.art(), ability.cost()).withCooldown(ability, now));
 		return true;
 	}
 
@@ -321,7 +337,7 @@ public final class BendingManager {
 		int due = (charge.grownTicks + 1) * (ability.maxCost() - ability.cost()) / charge.ticks - charge.paid;
 		// Before paying, which also tells the client how far it has grown.
 		charge.grownTicks++;
-		if (!pay(player, ability.element(), due, 1.0f, due)) {
+		if (!pay(player, ability.art(), due, 1.0f, due)) {
 			// The meter is empty. It goes on when some has come back.
 			charge.grownTicks--;
 			return true;

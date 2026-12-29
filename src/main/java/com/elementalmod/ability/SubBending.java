@@ -6,11 +6,11 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * A special art within an element. It has slots and a look of its own, but shares the meter, the level and the
- * skills of its element.
+ * A special art within an element. It has slots, a look, a level and a skill tree of its own, but shares the
+ * meter and the protection of its element.
  */
-public enum SubBending {
-	BLOOD(Element.WATER);
+public enum SubBending implements Art {
+	BLOOD(Element.WATER), LIGHTNING(Element.FIRE);
 
 	private final Element element;
 
@@ -18,11 +18,12 @@ public enum SubBending {
 		this.element = element;
 	}
 
+	@Override
 	public Element element() {
 		return element;
 	}
 
-	/** Name in translation keys and textures. */
+	@Override
 	public String id() {
 		return name().toLowerCase(Locale.ROOT);
 	}

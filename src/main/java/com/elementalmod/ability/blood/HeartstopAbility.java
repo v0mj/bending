@@ -2,8 +2,10 @@ package com.elementalmod.ability.blood;
 
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.SubBending;
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Blood;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.entity.HeartstopEntity;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.chat.Component;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
  */
 public class HeartstopAbility extends ChargedAbility {
 	private static final double RANGE = 14.0;
+	private static final double LONG_STRINGS_RANGE = 6.0;
 	private static final float WIDEST = 2.5f;
 	private static final float TALLEST = 3.5f;
 
@@ -42,7 +45,7 @@ public class HeartstopAbility extends ChargedAbility {
 
 	@Override
 	public boolean begin(ServerPlayer player) {
-		LivingEntity target = HeartstopEntity.of(player) == null ? Blood.aim(player, RANGE, WIDEST, TALLEST) : null;
+		LivingEntity target = HeartstopEntity.of(player) == null ? Blood.aim(player, RANGE + (BendingManager.has(player, Skill.LONG_STRINGS) ? LONG_STRINGS_RANGE : 0.0), WIDEST, TALLEST) : null;
 		if (target == null) {
 			return false;
 		}

@@ -13,32 +13,31 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
- * Draws the strings of Puppet: from a cross of blood that floats above somebody down to their wrists, knees and
- * head, and one long string from the cross to the hands of whoever leads them.
+ * Draws the blood of Puppet: thin threads that wind tight around the whole body, loose ends that strain toward
+ * whoever leads them and run out in the air, and single drops that drift over to their hands. There is
+ * no string all the way, because the pull itself cannot be seen. SeizedBodies says where the threads lie.
  */
 public final class PuppetEffect {
-	private static final double CROSS_HEIGHT = 2.1;
-	private static final float BAR = 0.62f;
-	private static final int BAR_PUFFS = 9;
-	private static final int STRINGS = 5;
-	private static final double PUFFS_PER_BLOCK = 14.0;
-	private static final float RISE_TICKS = 7.0f;
+	private static final int END_PUFFS = 24;
+	private static final int DRIFTING_DROPS = 22;
+	private static final float WIND_TICKS = 9.0f;
 
-	private static final Map<PuppetEntity, Cross> CROSSES = new HashMap<>();
+	private static final Set<PuppetEntity> PUPPETS = new HashSet<>();
 
 	private PuppetEffect() {
 	}
 
 	public static void reset() {
-		CROSSES.clear();
+		PUPPETS.clear();
 	}
 
 	public static boolean isLeading(Player player) {
-		return CROSSES.keySet().stream().anyMatch(puppet -> puppet.owner() == player);
+		return PUPPETS.stream().anyMatch(puppet -> puppet.owner() == player);
 	}
 
 	public static void tick(Minecraft client) {
@@ -49,22 +48,17 @@ public final class PuppetEffect {
 			if (!(entity instanceof PuppetEntity puppet) || puppet.target() == null) {
 				continue;
 			}
+			PUPPETS.add(puppet);
 			LivingEntity target = puppet.target();
-			Vec3 above = target.position().add(0.0, target.getBbHeight() + CROSS_HEIGHT, 0.0);
-			Cross cross = CROSSES.computeIfAbsent(puppet, one -> new Cross(above));
-			cross.before = cross.place;
-			// It hurries ahead of the body and drags it along.
-			cross.place = cross.place.add(above.add(target.getDeltaMovement().multiply(3.0, 0.0, 3.0)).subtract(cross.place).scale(0.45));
-			if (puppet.tickCount < RISE_TICKS) {
-				for (int i = 0; i < 4; i++) {
+			if (puppet.tickCount < WIND_TICKS) {
+				for (int i = 0; i < 5; i++) {
 					WaterDrops.bleed(target.position().add(random(target.getBbWidth()), target.getBbHeight() * client.level.random.nextDouble(), random(target.getBbWidth())),
-							new Vec3(random(0.1), 0.16, random(0.1)));
+							new Vec3(random(0.1), 0.2, random(0.1)));
 				}
 			}
-			if (puppet.tickCount % 2 == 0) {
-				int string = client.level.random.nextInt(STRINGS);
-				Vec3 end = end(target, string, 1.0f);
-				WaterDrops.bleed(end.lerp(cross.place, client.level.random.nextDouble() * 0.7), Vec3.ZERO);
+			List<Vec3> threads = SeizedBodies.threads(target);
+			if (!threads.isEmpty() && puppet.tickCount % 3 == 0) {
+				WaterDrops.bleed(target.position().add(threads.get(client.level.random.nextInt(threads.size()))), Vec3.ZERO);
 			}
 		}
 	}
@@ -73,102 +67,75 @@ public final class PuppetEffect {
 		return (Math.random() - 0.5) * width;
 	}
 
-	/** The strings snap. */
+	/** The threads burst off the body. */
 	public static void onRemoved(PuppetEntity puppet) {
-		Cross cross = CROSSES.remove(puppet);
 		LivingEntity target = puppet.target();
-		if (cross == null || target == null || Minecraft.getInstance().level == null) {
+		if (!PUPPETS.remove(puppet) || target == null || Minecraft.getInstance().level == null) {
 			return;
 		}
-		WaterDrops.burstBlood(target.position().add(0.0, target.getBbHeight() * 0.55, 0.0), 34, 0.2, 0.17f);
-		WaterDrops.burstBlood(cross.place, 14, 0.1, 0.12f);
-		for (int string = 0; string < STRINGS; string++) {
-			for (int i = 0; i < 7; i++) {
-				WaterDrops.bleed(end(target, string, 1.0f).lerp(cross.place, i / 7.0), new Vec3(random(0.12), 0.05, random(0.12)));
-			}
+		Vec3 middle = new Vec3(0.0, target.getBbHeight() * 0.55, 0.0);
+		WaterDrops.burstBlood(target.position().add(middle), 34, 0.2, 0.17f);
+		List<Vec3> threads = SeizedBodies.threads(target);
+		for (int i = 0; i < threads.size(); i += 6) {
+			Vec3 place = threads.get(i);
+			WaterDrops.bleed(target.position().add(place), place.subtract(middle).scale(0.22).add(0.0, 0.08, 0.0));
 		}
 	}
 
 	public static void render(WorldRenderContext context) {
-		if (CROSSES.isEmpty()) {
+		if (PUPPETS.isEmpty()) {
 			return;
 		}
 		float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(true);
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-		CROSSES.forEach((puppet, cross) -> {
-			if (puppet.target() != null) {
-				draw(buffers, context.camera(), puppet, cross, puppet.target(), partialTick);
+		for (PuppetEntity puppet : PUPPETS) {
+			if (puppet.target() != null && puppet.owner() != null) {
+				draw(buffers, context.camera(), puppet, puppet.target(), puppet.owner(), partialTick);
 			}
-		});
+		}
 		buffers.endBatch(WaterBlobs.RENDER_TYPE);
 	}
 
-	private static void draw(MultiBufferSource buffers, Camera camera, PuppetEntity puppet, Cross cross, LivingEntity target, float partialTick) {
+	private static void draw(MultiBufferSource buffers, Camera camera, PuppetEntity puppet, LivingEntity target, LivingEntity owner, float partialTick) {
 		float ticks = puppet.tickCount + partialTick;
-		float risen = BendingClip.smooth(ticks / RISE_TICKS);
 		int seed = puppet.getId() * 173;
-		Vec3 place = cross.before.lerp(cross.place, partialTick);
-		WaterBlobs blood = WaterBlobs.blood(buffers, target.getPosition(partialTick).add(0.0, target.getBbHeight(), 0.0));
-		Vec3 ahead = Vec3.directionFromRotation(0.0f, Mth.rotLerp(partialTick, target.yBodyRotO, target.yBodyRot));
-		Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
-		// The cross tips like the hand of a puppeteer.
-		Vec3 longBar = right.add(0.0, 0.35 * SeizedBodies.jerk(target.getId(), ticks, 1), 0.0);
-		Vec3 shortBar = ahead.add(0.0, 0.3 * SeizedBodies.jerk(target.getId(), ticks, 2), 0.0);
-		for (int i = 0; i < BAR_PUFFS; i++) {
-			float along = 2.0f * i / (BAR_PUFFS - 1.0f) - 1.0f;
-			float thick = (0.13f - 0.03f * Math.abs(along)) * risen;
-			blood.blob(place.add(longBar.scale(BAR * along)), thick, seed + i);
-			blood.blob(place.add(shortBar.scale(0.75 * BAR * along)), thick, seed + 20 + i);
-		}
-		for (int string = 0; string < STRINGS; string++) {
-			Vec3 low = end(target, string, partialTick);
-			Vec3 high = switch (string) {
-				case 0 -> place.add(longBar.scale(BAR));
-				case 1 -> place.subtract(longBar.scale(BAR));
-				case 2 -> place.add(shortBar.scale(0.75 * BAR));
-				case 3 -> place.add(longBar.scale(0.3 * BAR)).subtract(shortBar.scale(0.75 * BAR));
-				default -> place.subtract(longBar.scale(0.3 * BAR)).subtract(shortBar.scale(0.75 * BAR));
-			};
-			strand(blood, low, high, 0.0, risen, 0.045f, ticks, seed + 100 * string + 50);
-			// A cuff of blood where it holds.
-			for (int i = 0; i < 6; i++) {
-				float angle = i * Mth.TWO_PI / 6.0f + ticks * 0.15f;
-				blood.blob(low.add(0.14 * Mth.cos(angle), 0.02 * Mth.sin(angle * 2.0f), 0.14 * Mth.sin(angle)), 0.065f * risen, seed + 100 * string + 90 + i);
-			}
-		}
-		LivingEntity owner = puppet.owner();
-		if (owner != null) {
-			Vec3 hands = hands(owner, camera, partialTick);
-			strand(blood, hands, place, 0.13 * hands.distanceTo(place), BendingClip.smooth(ticks / 4.0f), 0.05f, ticks, seed + 900);
-		}
-	}
-
-	/** A thin string with thicker beads that run along it. */
-	private static void strand(WaterBlobs blood, Vec3 from, Vec3 to, double bow, float grown, float radius, float ticks, int seed) {
-		int puffs = Mth.clamp((int) (from.distanceTo(to) * PUFFS_PER_BLOCK), 8, 220);
-		for (int i = 0; i <= puffs * grown; i++) {
-			float share = i / (float) puffs;
-			float bead = Math.max(0.0f, Mth.sin(share * puffs * 0.45f - ticks * 0.7f));
-			double shake = 0.025 * Mth.sin(share * 17.0f + ticks * 1.7f);
-			blood.blob(from.lerp(to, share).add(shake, bow * Mth.sin(share * Mth.PI), -shake), radius * (1.0f + 0.9f * bead * bead * bead), seed + i);
-		}
-	}
-
-	/** Where a string holds the body: the right and left wrist, the head, the right and left knee. */
-	private static Vec3 end(LivingEntity target, int string, float partialTick) {
-		Vec3 ahead = Vec3.directionFromRotation(0.0f, Mth.rotLerp(partialTick, target.yBodyRotO, target.yBodyRot));
-		Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
-		double tall = target.getBbHeight();
-		double wide = target.getBbWidth();
-		boolean stands = SeizedBodies.isTall(target);
 		Vec3 feet = target.getPosition(partialTick);
-		return switch (string) {
-			case 0 -> feet.add(right.scale(stands ? 1.12 * wide : 0.4 * wide)).add(ahead.scale(stands ? 0.0 : 0.6 * wide)).add(0.0, 0.8 * tall, 0.0);
-			case 1 -> feet.add(right.scale(stands ? -1.12 * wide : -0.4 * wide)).add(ahead.scale(stands ? 0.0 : 0.6 * wide)).add(0.0, 0.8 * tall, 0.0);
-			case 2 -> feet.add(ahead.scale(stands ? 0.0 : 0.8 * wide)).add(0.0, 1.02 * tall, 0.0);
-			case 3 -> feet.add(right.scale(0.22 * wide)).add(ahead.scale(stands ? 0.25 * wide : -0.5 * wide)).add(0.0, 0.22 * tall, 0.0);
-			default -> feet.add(right.scale(-0.22 * wide)).add(ahead.scale(stands ? 0.25 * wide : -0.5 * wide)).add(0.0, 0.22 * tall, 0.0);
-		};
+		WaterBlobs blood = WaterBlobs.blood(buffers, feet.add(0.0, target.getBbHeight(), 0.0));
+		List<Vec3> threads = SeizedBodies.threads(target);
+		// They wind on from the head to the feet, and then swell a little with every pulse.
+		int wound = (int) (threads.size() * BendingClip.smooth(ticks / WIND_TICKS));
+		for (int i = 0; i < wound; i++) {
+			float pulse = Mth.sin(i * 0.16f - ticks * 0.5f);
+			blood.dark(feet.add(threads.get(i)), 0.02f + 0.016f * Math.max(0.0f, pulse), seed + i);
+		}
+		Vec3 hands = hands(owner, camera, partialTick);
+		float strain = BendingClip.smooth((ticks - 3.0f) / 6.0f);
+		List<Vec3> ends = SeizedBodies.ends(target);
+		for (int i = 0; i < ends.size(); i++) {
+			Vec3 from = feet.add(ends.get(i));
+			Vec3 way = hands.subtract(from).normalize().add(0.0, 0.3, 0.0).normalize();
+			end(blood, from, way, (1.1 + 0.9 * WaterBlobs.random(seed + i, 5)) * strain, 0.032f, ticks + 9.0f * i, seed + 1000 + 100 * i);
+		}
+		// No string at the hands: only drops that rise off the puppet and drift over.
+		Vec3 over = feet.add(0.0, target.getBbHeight() * 0.6, 0.0).subtract(hands);
+		Vec3 side = over.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+		for (int i = 0; i < DRIFTING_DROPS; i++) {
+			float share = (i / (float) DRIFTING_DROPS + ticks * 0.014f) % 1.0f;
+			float angle = i * 2.4f + ticks * 0.08f;
+			double wide = 0.35 * Mth.sin(share * Mth.PI);
+			Vec3 place = hands.add(over.scale(1.0 - share)).add(side.scale(wide * Mth.cos(angle))).add(0.0, wide * Mth.sin(angle), 0.0);
+			blood.blob(place, 0.05f * Mth.sin(share * Mth.PI) * strain, seed + 4000 + i);
+		}
+	}
+
+	/** A thread that strains away from somewhere and gets thinner until it is gone. */
+	private static void end(WaterBlobs blood, Vec3 from, Vec3 way, double length, float radius, float ticks, int seed) {
+		Vec3 side = way.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+		for (int i = 0; i < END_PUFFS; i++) {
+			float share = i / (END_PUFFS - 1.0f);
+			double shake = 0.07 * share * Mth.sin(share * 7.0f - ticks * 0.55f);
+			blood.blob(from.add(way.scale(length * share)).add(side.scale(shake)).add(0.0, 0.6 * shake, 0.0), radius * (1.0f - 0.85f * share), seed + i);
+		}
 	}
 
 	/** Between both hands of a blood bender, as others see them or in their own view. */
@@ -178,15 +145,5 @@ public final class PuppetEffect {
 		}
 		Vec3 ahead = Vec3.directionFromRotation(0.0f, Mth.rotLerp(partialTick, owner.yBodyRotO, owner.yBodyRot));
 		return owner.getPosition(partialTick).add(ahead.scale(0.7)).add(0.0, 1.35, 0.0);
-	}
-
-	private static final class Cross {
-		private Vec3 place;
-		private Vec3 before;
-
-		private Cross(Vec3 place) {
-			this.place = place;
-			this.before = place;
-		}
 	}
 }

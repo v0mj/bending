@@ -30,6 +30,11 @@ public abstract class Ability {
 		return null;
 	}
 
+	/** Whose level it raises: that of its sub bending, or else that of its element. */
+	public final Art art() {
+		return sub() == null ? element() : sub();
+	}
+
 	/** Taken from the meter, if the element has one. It is also the practice that a cast gives. */
 	public int cost() {
 		return cost;

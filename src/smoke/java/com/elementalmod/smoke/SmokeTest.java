@@ -123,14 +123,16 @@ import java.util.stream.StreamSupport;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 9400;
+	private static final int TIMEOUT_TICKS = 10400;
 	private static final long LONGEST_WAIT_NANOS = 400_000_000L;
+	/** Where to stop, to look at a single scene again. */
+	private static final int END_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_TO", "0"));
 	/** Set the variable to the first tick of a scene on the lake to play only that scene and the ones after it. */
 	private static final int START_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_FROM", "0"));
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
 	private static final int REEL_TICK = 2000;
 	/** Starting here films the moves of wind for a video. */
-	private static final int FILM_TICK = 8600;
+	private static final int FILM_TICK = 9600;
 	/** The last four moves of fire and of earth. */
 	private static final int LAST_SLOTS_TICK = 6190;
 	/** Fire Dance and blood bending. */
@@ -684,7 +686,8 @@ public class SmokeTest implements ClientModInitializer {
 			check(ElementalModClient.bending().water() == 125, "Deep Breath should raise the meter to 125, got " + ElementalModClient.bending().water());
 			key(GLFW.GLFW_KEY_1);
 		});
-		at(1292, () -> {
+		// The shot leaves a few ticks after the key.
+		at(1297, () -> {
 			int water = ElementalModClient.bending().water();
 			check(water >= 117 && water <= 122, "with two skills a tapped Water Shot should cost 8, left are " + water);
 			onServer(() -> {
@@ -884,10 +887,19 @@ public class SmokeTest implements ClientModInitializer {
 			screenshot("x0_blood_b");
 		});
 		testPuppet(start + 44);
-		testHeartstop(start + 160);
-		testTransfusion(start + 300);
-		testFireDance(start + 400);
-		at(start + 600, this::finish);
+		testHeartstop(start + 180);
+		testTransfusion(start + 320);
+		testRedThorns(start + 424);
+		testBloodMoon(start + 490);
+		testSubTree(start + 660, SubBending.BLOOD, "x7", Skill.FIRST_DROP, Skill.THIN_BLOOD, Skill.LONG_THORNS);
+		testFireDance(start + 750);
+		testThunderbolt(start + 950);
+		testFlash(start + 1090);
+		testRedirect(start + 1150);
+		testBallLightning(start + 1220);
+		testThunderstorm(start + 1330);
+		testSubTree(start + 1460, SubBending.LIGHTNING, "xe", Skill.FIRST_CHARGE, Skill.FAR_FLASH, Skill.OVERLOAD);
+		at(start + 1560, this::finish);
 	}
 
 	/** What the puppet has left before it is wrung. The other husk has struck back by then. */
@@ -899,31 +911,42 @@ public class SmokeTest implements ClientModInitializer {
 			view(CameraType.THIRD_PERSON_BACK);
 			onServer(() -> placeHusks(90.5, 46.0, 95.0, 50.0));
 		});
-		at(start + 4, () -> look(0.0f, 4.0f));
-		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
-		shots(start + 8, "x1_seize", 2, 14, 3);
-		at(start + 24, () -> look(-24.0f, 2.0f));
-		shots(start + 24, "x1_lead", 3, 27, 6);
-		at(start + 54, () -> watchFrom(new Vec3(91.0, FLOOR_Y + 2.6, 53.4), -140.0f, 8.0f));
-		shots(start + 54, "x1_close", 2, 26, 3);
-		at(start + 82, () -> {
+		at(start + 4, () -> {
+			look(0.0f, 16.0f);
+			watchFrom(new Vec3(93.6, FLOOR_Y + 1.9, 47.4), 114.0f, 4.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 8, "x1_seize", 2, 30, 2);
+		at(start + 40, () -> {
+			look(-24.0f, 2.0f);
+			watchFrom(new Vec3(97.6, FLOOR_Y + 2.0, 45.0), 62.0f, 6.0f);
+		});
+		shots(start + 40, "x1_drag", 2, 14, 1);
+		at(start + 56, () -> watchFrom(new Vec3(100.4, FLOOR_Y + 2.2, 49.0), 72.0f, 6.0f));
+		shots(start + 56, "x1_close", 1, 30, 1);
+		at(start + 88, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 92, () -> screenshot("x1_back"));
+		at(start + 96, () -> {
 			onServer(() -> {
 				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) puppet: a husk has {} health at {}", husk.getHealth(), husk.position()));
-				check(husks.getFirst().distanceTo(husks.get(1)) < 3.5f, "the puppet should walk to the other husk, it is at " + husks.getFirst().position());
+				check(husks.getFirst().distanceTo(husks.get(1)) < 3.5f, "the puppet should be dragged to the other husk, it is at " + husks.getFirst().position());
 				check(husks.get(1).getHealth() < 56.0f, "the puppet should strike the other husk");
 				check(husks.get(1).getLastHurtByMob() == husks.getFirst(), "the blow should come from the puppet, so the other one turns on it");
+				check(husks.getFirst().getY() > FLOOR_Y + 0.15 && husks.getFirst().getY() < FLOOR_Y + 0.6, "the puppet should float above the ground, it is at " + husks.getFirst().position());
 				puppetHealth = husks.getFirst().getHealth();
 			});
-			watchFrom(null, 0.0f, 0.0f);
 			view(CameraType.FIRST_PERSON);
 			client.options.hideGui = true;
 		});
-		at(start + 86, () -> screenshot("x1_eyes"));
-		at(start + 90, () -> key(GLFW.GLFW_KEY_1));
-		shots(start + 90, "x1_wring", 1, 9, 2);
-		at(start + 104, () -> onServer(() -> {
+		at(start + 100, () -> screenshot("x1_eyes"));
+		at(start + 104, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 104, "x1_wring", 1, 9, 2);
+		at(start + 118, () -> onServer(() -> {
 			check(husks.getFirst().getHealth() < puppetHealth - 5.0f, "wringing should hurt the puppet, it has " + husks.getFirst().getHealth());
-			check(PuppetEntity.of(player()) == null, "the strings should be gone");
+			check(PuppetEntity.of(player()) == null, "the hold should be gone");
 		}));
 	}
 
@@ -933,7 +956,7 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> placeHusks(90.5, 45.5));
 		});
 		at(start + 4, () -> look(0.0f, -2.0f));
-		at(start + 8, () -> hold(numberKey(2), true));
+		at(start + 8, () -> hold(numberKey(3), true));
 		shots(start + 8, "x2_back", 3, 30, 3);
 		at(start + 40, () -> watchFrom(new Vec3(95.6, FLOOR_Y + 2.4, 42.6), 90.0f, 4.0f));
 		shots(start + 40, "x2_side", 2, 20, 3);
@@ -942,7 +965,7 @@ public class SmokeTest implements ClientModInitializer {
 			view(CameraType.FIRST_PERSON);
 		});
 		shots(start + 62, "x2_eyes", 2, 20, 3);
-		at(start + 84, () -> hold(numberKey(2), false));
+		at(start + 84, () -> hold(numberKey(3), false));
 		shots(start + 84, "x2_fling", 1, 11, 2);
 		at(start + 104, () -> onServer(() -> {
 			ElementalMod.LOGGER.info("(smoke) heartstop: the husk has {} health at {}", husks.getFirst().getHealth(), husks.getFirst().position());
@@ -957,7 +980,7 @@ public class SmokeTest implements ClientModInitializer {
 			player().serverLevel().addFreshEntity(bones);
 			hunter = bones;
 		}));
-		at(start + 112, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 112, () -> key(GLFW.GLFW_KEY_3));
 		at(start + 118, () -> onServer(() -> {
 			check(HeartstopEntity.of(player()) == null, "a skeleton has no heart");
 			check(BendingManager.get(player()).water() >= 99, "a refused move should cost nothing");
@@ -990,8 +1013,248 @@ public class SmokeTest implements ClientModInitializer {
 			view(CameraType.FIRST_PERSON);
 			onServer(() -> placeHusks(90.5, 46.5, 94.0, 45.0));
 		});
-		at(start + 78, () -> key(GLFW.GLFW_KEY_3));
+		at(start + 78, () -> key(GLFW.GLFW_KEY_4));
 		shots(start + 78, "x3_eyes", 4, 20, 4);
+	}
+
+	/** Whoever stands beside the target is stabbed too. */
+	private void testRedThorns(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 47.0, 92.0, 47.8));
+		});
+		at(start + 4, () -> look(0.0f, 4.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "x5_back", 2, 14, 2);
+		at(start + 34, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) red thorns: a husk has {} health", husk.getHealth()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 60.0f), "the thorns should stab both");
+				placeHusks(90.5, 47.0, 92.0, 47.8);
+			});
+			watchFrom(new Vec3(94.4, FLOOR_Y + 1.8, 44.0), 48.0f, 6.0f);
+		});
+		at(start + 40, () -> {
+			look(0.0f, 4.0f);
+			key(GLFW.GLFW_KEY_1);
+		});
+		shots(start + 40, "x5_side", 2, 24, 2);
+	}
+
+	private void testBloodMoon(int start) {
+		at(start, () -> {
+			onServer(() -> {
+				placeHusks(88.0, 47.0, 93.5, 46.0);
+				player().setHealth(8.0f);
+				player().getFoodData().setFoodLevel(10);
+			});
+			look(0.0f, 0.0f);
+			watchFrom(new Vec3(102.0, FLOOR_Y + 3.4, 32.0), 42.0f, -12.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "x6_rise", 4, 30, 4);
+		at(start + 60, () -> screenshot("x6_drink_a"));
+		at(start + 72, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			look(0.0f, -38.0f);
+		});
+		at(start + 78, () -> screenshot("x6_eyes_up"));
+		at(start + 80, () -> look(0.0f, 4.0f));
+		at(start + 86, () -> screenshot("x6_eyes"));
+		at(start + 90, () -> view(CameraType.THIRD_PERSON_FRONT));
+		at(start + 104, () -> screenshot("x6_drink_b"));
+		at(start + 106, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 106, "x6_pour", 3, 39, 4);
+		at(start + 156, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) blood moon: a husk has {} health", husk.getHealth()));
+			ElementalMod.LOGGER.info("(smoke) blood moon: the player has {} health", player().getHealth());
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 58.0f), "the moon should drink from both");
+			check(player().getHealth() > 9.5f, "the moon should heal its owner, they have " + player().getHealth());
+		}));
+	}
+
+	/** A sub bending has a level, points and a tree of its own. */
+	private void testSubTree(int start, SubBending sub, String name, Skill root, Skill second, Skill hovered) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			client.options.hideGui = false;
+			bend(sub.element());
+			if (BendingMode.sub() != sub) {
+				key(GLFW.GLFW_KEY_B);
+			}
+			onServer(() -> {
+				placeHusks();
+				BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(sub, BendingData.practiceFor(5) + 90), Set.of()));
+			});
+		});
+		at(start + 14, () -> screenshot(name + "_hud"));
+		at(start + 16, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 34, () -> {
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == sub, "K should open the tree of " + sub.id());
+			screenshot(name + "_tree_locked");
+			clickSkill(root);
+		});
+		at(start + 39, () -> screenshot(name + "_tree_learning"));
+		at(start + 46, () -> clickSkill(second));
+		at(start + 58, () -> hover(hovered));
+		at(start + 61, () -> {
+			screenshot(name + "_tree_some");
+			check(ElementalModClient.bending().skills().equals(Set.of(root, second)), "clicks should learn in the tree of " + sub.id() + ", got " + ElementalModClient.bending().skills());
+			client.screen.onClose();
+			onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(sub, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
+		});
+		at(start + 64, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 80, () -> {
+			screenshot(name + "_tree_full");
+			client.screen.onClose();
+		});
+	}
+
+	/** Held it goes through to those who stand close by. */
+	private void testThunderbolt(int start) {
+		at(start, () -> {
+			bend(Element.FIRE);
+			key(GLFW.GLFW_KEY_B);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 50.0, 94.0, 51.0, 95.5, 54.0));
+		});
+		at(start + 4, () -> {
+			check(BendingMode.sub() == SubBending.LIGHTNING, "B should switch from fire to lightning");
+			look(0.0f, 2.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "x8_tap", 1, 15, 1);
+		at(start + 30, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) thunderbolt: a husk has {} health after a tap", husk.getHealth()));
+			check(husks.getFirst().getHealth() < 58.0f, "a tap should strike who is ahead");
+			placeHusks(90.5, 50.0, 94.0, 51.0, 95.5, 54.0);
+		}));
+		at(start + 34, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 38, () -> hold(numberKey(1), true));
+		shots(start + 38, "x8_gather", 3, 33, 3);
+		at(start + 76, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 80, () -> screenshot("x8_eyes"));
+		at(start + 82, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			hold(numberKey(1), false);
+		});
+		shots(start + 82, "x8_strike", 1, 16, 1);
+		at(start + 106, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) thunderbolt: a husk has {} health after a full one", husk.getHealth()));
+			check(husks.getFirst().getHealth() < 48.0f, "a full bolt should hit hard");
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 60.0f), "it should leap on to the others");
+			placeHusks(90.5, 50.0);
+		}));
+		at(start + 110, () -> {
+			view(CameraType.FIRST_PERSON);
+			look(0.0f, 2.0f);
+		});
+		at(start + 114, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 114, "x8_eyes_shot", 2, 10, 2);
+	}
+
+	/** Through a husk, to where the player looked. */
+	private void testFlash(int start) {
+		at(start, () -> {
+			onServer(() -> placeHusks(90.5, 45.0));
+			look(0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 8, "x9_flash", 1, 15, 1);
+		at(start + 30, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) flash: the player is at {}, the husk has {} health", player().position(), husks.getFirst().getHealth());
+			check(player().getZ() > 48.0, "the flash should carry the player through, they are at " + player().position());
+			check(husks.getFirst().getHealth() < 58.0f, "whoever stands in the way should be hurt");
+		}));
+	}
+
+	/** A husk hits the player and gets it back. */
+	private void testRedirect(int start) {
+		at(start, () -> {
+			onServer(() -> placeHusks(90.5, 43.0));
+			look(0.0f, 4.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "xa_wait", 2, 10, 2);
+		at(start + 20, () -> onServer(() -> {
+			player().invulnerableTime = 0;
+			player().hurt(player().damageSources().mobAttack(husks.getFirst()), 8.0f);
+			check(player().getHealth() == player().getMaxHealth(), "an open hand should take in the blow, they have " + player().getHealth());
+		}));
+		shots(start + 20, "xa_through", 1, 17, 1);
+		at(start + 44, () -> {
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) redirect: the husk has {} health", husks.getFirst().getHealth());
+				check(husks.getFirst().getHealth() < 50.0f, "the blow should go back to who dealt it");
+				placeHusks();
+			});
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 50, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		at(start + 58, () -> screenshot("xa_eyes"));
+	}
+
+	private void testBallLightning(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(89.0, 47.0, 92.5, 48.0));
+			look(0.0f, 4.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		shots(start + 8, "xb_form", 1, 13, 2);
+		at(start + 30, () -> watchFrom(new Vec3(95.6, FLOOR_Y + 2.6, 43.4), 45.0f, 10.0f));
+		shots(start + 30, "xb_zap", 4, 40, 4);
+		at(start + 74, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) ball lightning: a husk has {} health", husk.getHealth()));
+				check(husks.stream().anyMatch(husk -> husk.getHealth() < 57.0f), "the ball should zap who is near");
+			});
+			key(GLFW.GLFW_KEY_4);
+		});
+		shots(start + 74, "xb_burst", 1, 13, 2);
+		at(start + 100, () -> onServer(() -> husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) ball lightning: a husk has {} health after the burst", husk.getHealth()))));
+	}
+
+	private void testThunderstorm(int start) {
+		at(start, () -> {
+			onServer(() -> placeHusks(88.5, 49.0, 92.5, 50.0));
+			look(0.0f, 4.0f);
+			watchFrom(new Vec3(104.0, FLOOR_Y + 3.0, 27.0), 38.0f, -18.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "xc_gather", 3, 27, 3);
+		at(start + 44, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 44, "xc_strike", 1, 10, 1);
+		at(start + 58, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			look(12.0f, 2.0f);
+		});
+		at(start + 64, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 64, "xc_eyes", 1, 6, 1);
+		at(start + 74, () -> look(0.0f, -50.0f));
+		at(start + 80, () -> screenshot("xc_above"));
+		at(start + 82, () -> look(0.0f, 2.0f));
+		for (int i = 0; i < 4; i++) {
+			at(start + 86 + 10 * i, () -> key(GLFW.GLFW_KEY_5));
+		}
+		at(start + 124, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) thunderstorm: a husk has {} health", husk.getHealth()));
+				check(husks.stream().anyMatch(husk -> husk.getHealth() < 52.0f), "the bolts should hit where the player looks");
+			});
+		});
 	}
 
 	private void testFireDance(int start) {
@@ -1466,7 +1729,7 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
 		at(start + 8, () -> screenshot("t0_opening"));
 		at(start + 22, () -> {
-			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.WIND, "K should open the tree of wind");
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.WIND, "K should open the tree of wind");
 			screenshot("t1_locked");
 			clickSkill(Skill.FIRST_BREEZE);
 		});
@@ -1487,13 +1750,13 @@ public class SmokeTest implements ClientModInitializer {
 		at(start + 78, () -> {
 			screenshot("t5_full");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
-			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.FIRE, "V should show the tree of fire");
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.FIRE, "V should show the tree of fire");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
-			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.EARTH, "V should show the tree of earth");
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.EARTH, "V should show the tree of earth");
 			client.screen.keyPressed(GLFW.GLFW_KEY_V, 0, 0);
 		});
 		at(start + 87, () -> {
-			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.WATER, "V should show the tree of water");
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.WATER, "V should show the tree of water");
 			screenshot("t6_water");
 			client.screen.onClose();
 			onServer(() -> {
@@ -2618,7 +2881,7 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
 		at(start + 22, () -> {
-			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.EARTH, "K should open the tree of earth");
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.EARTH, "K should open the tree of earth");
 			screenshot("zo_tree_locked");
 			clickSkill(Skill.FIRM_STANCE);
 		});
@@ -2904,7 +3167,7 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
 		at(start + 22, () -> {
-			check(client.screen instanceof SkillTreeScreen tree && tree.element() == Element.FIRE, "K should open the tree of fire");
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == Element.FIRE, "K should open the tree of fire");
 			screenshot("zh_tree_locked");
 			clickSkill(Skill.FIRST_SPARK);
 		});
@@ -3473,6 +3736,9 @@ public class SmokeTest implements ClientModInitializer {
 		Runnable step = script.get(worldTicks);
 		if (step != null) {
 			step.run();
+		}
+		if (END_TICK > 0 && worldTicks >= END_TICK) {
+			finish();
 		}
 	}
 

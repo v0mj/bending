@@ -10,9 +10,16 @@ import com.elementalmod.ability.earth.FissureAbility;
 import com.elementalmod.ability.earth.GolemAbility;
 import com.elementalmod.ability.earth.LaunchPadAbility;
 import com.elementalmod.ability.earth.StoneArmorAbility;
+import com.elementalmod.ability.blood.BloodMoonAbility;
 import com.elementalmod.ability.blood.HeartstopAbility;
 import com.elementalmod.ability.blood.PuppetAbility;
+import com.elementalmod.ability.blood.RedThornsAbility;
 import com.elementalmod.ability.blood.TransfusionAbility;
+import com.elementalmod.ability.lightning.BallLightningAbility;
+import com.elementalmod.ability.lightning.FlashAbility;
+import com.elementalmod.ability.lightning.RedirectAbility;
+import com.elementalmod.ability.lightning.ThunderboltAbility;
+import com.elementalmod.ability.lightning.ThunderstormAbility;
 import com.elementalmod.ability.fire.DragonBreathAbility;
 import com.elementalmod.ability.fire.FireDanceAbility;
 import com.elementalmod.ability.fire.FireJetsAbility;
@@ -65,9 +72,11 @@ public final class Abilities {
 	public static final Ability WHALE = register(new WhaleAbility(ElementalMod.id("whale")));
 
 	// Blood, the sub bending of water. These have slots of their own.
+	public static final Ability RED_THORNS = register(new RedThornsAbility(ElementalMod.id("red_thorns")));
 	public static final Ability PUPPET = register(new PuppetAbility(ElementalMod.id("puppet")));
 	public static final Ability HEARTSTOP = register(new HeartstopAbility(ElementalMod.id("heartstop")));
 	public static final Ability TRANSFUSION = register(new TransfusionAbility(ElementalMod.id("transfusion")));
+	public static final Ability BLOOD_MOON = register(new BloodMoonAbility(ElementalMod.id("blood_moon")));
 
 	// Homewind, Kite and Vacuum are taken out for now. Registering them here brings them back.
 	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));
@@ -90,6 +99,13 @@ public final class Abilities {
 	public static final Ability PHOENIX = register(new PhoenixAbility(ElementalMod.id("phoenix")));
 	public static final Ability FIRE_WHIP = register(new FireWhipAbility(ElementalMod.id("fire_whip")));
 	public static final Ability FIRE_DANCE = register(new FireDanceAbility(ElementalMod.id("fire_dance")));
+
+	// Lightning, the sub bending of fire.
+	public static final Ability THUNDERBOLT = register(new ThunderboltAbility(ElementalMod.id("thunderbolt")));
+	public static final Ability FLASH = register(new FlashAbility(ElementalMod.id("flash")));
+	public static final Ability REDIRECT = register(new RedirectAbility(ElementalMod.id("redirect")));
+	public static final Ability BALL_LIGHTNING = register(new BallLightningAbility(ElementalMod.id("ball_lightning")));
+	public static final Ability THUNDERSTORM = register(new ThunderstormAbility(ElementalMod.id("thunderstorm")));
 
 	public static final Ability BOULDER = register(new BoulderAbility(ElementalMod.id("boulder")));
 	public static final Ability STONE_JAWS = register(new StoneJawsAbility(ElementalMod.id("stone_jaws")));

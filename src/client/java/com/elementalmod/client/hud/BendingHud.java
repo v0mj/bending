@@ -43,6 +43,9 @@ public final class BendingHud {
 	/** Thick drops. The orb still shows the water that is left, because blood is mostly water. */
 	private static final Look BLOOD_LOOK = new Look("hud/blood_", 0xFFB3A6, 0xE8323C, 0x8E1022, 260.0f);
 
+	/** Sparks that jump to all sides. The orb still shows the heat. */
+	private static final Look LIGHTNING_LOOK = new Look("hud/lightning_", 0xCFE4FF, 0xFFFFFF, 0x7C8CFF, 40.0f);
+
 	private static final int HOTBAR_WIDTH = 182;
 	private static final int SLOT_SPACING = 20;
 	private static final int STREAM_WIDTH = 200;
@@ -87,6 +90,8 @@ public final class BendingHud {
 	private static boolean wasFierce;
 	private static float shownWater = BendingData.MAX_WATER;
 	private static int lastWater = BendingData.MAX_WATER;
+	/** How many slots there is room for. A sub bending has fewer, and the stream gets shorter with them. */
+	private static float shownSlots = BendingMode.SLOTS;
 	private static float slosh;
 	private static float sinceAlert = ALERT_SECONDS;
 	private static float sinceName = NAME_SECONDS;
@@ -113,14 +118,13 @@ public final class BendingHud {
 	}
 
 	private static Look look() {
-		if (BendingMode.sub() == SubBending.BLOOD) {
-			return BLOOD_LOOK;
-		}
-		return switch (BendingMode.element()) {
-			case WATER -> WATER_LOOK;
-			case WIND -> WIND_LOOK;
-			case FIRE -> FIRE_LOOK;
-			case EARTH -> EARTH_LOOK;
+		return switch (BendingMode.art()) {
+			case Element.WATER -> WATER_LOOK;
+			case Element.WIND -> WIND_LOOK;
+			case Element.FIRE -> FIRE_LOOK;
+			case Element.EARTH -> EARTH_LOOK;
+			case SubBending.BLOOD -> BLOOD_LOOK;
+			case SubBending.LIGHTNING -> LIGHTNING_LOOK;
 		};
 	}
 
@@ -211,6 +215,10 @@ public final class BendingHud {
 		shownWater += (water - shownWater) * (1.0f - (float) Math.exp(-9.0f * seconds));
 		slosh *= (float) Math.exp(-2.2f * seconds);
 
+		shownSlots = transition == 0.0f ? BendingMode.slots() : Mth.lerp(1.0f - (float) Math.exp(-14.0f * seconds), shownSlots, BendingMode.slots());
+		if (Math.abs(shownSlots - BendingMode.slots()) < 0.03f) {
+			shownSlots = BendingMode.slots();
+		}
 		sinceAlert += seconds;
 		sinceName += seconds;
 		for (int slot = 0; slot < BendingMode.SLOTS; slot++) {
@@ -245,13 +253,13 @@ public final class BendingHud {
 	}
 
 	private static void drawBending(GuiGraphics graphics, DeltaTracker delta, float enter) {
-		int left = graphics.guiWidth() / 2 - HOTBAR_WIDTH / 2;
+		int left = graphics.guiWidth() / 2 - HOTBAR_WIDTH / 2 + Math.round((BendingMode.SLOTS - shownSlots) * SLOT_SPACING / 2.0f);
 		int bottom = graphics.guiHeight();
 
 		drawStream(graphics, left - 20, bottom - 24, enter);
 
-		for (int slot = 0; slot < BendingMode.SLOTS; slot++) {
-			float pop = popIn(Mth.clamp((enter - 0.2f - slot * 0.055f) / 0.36f, 0.0f, 1.0f));
+		for (int slot = 0; slot < BendingMode.slots(); slot++) {
+			float pop = Mth.clamp(shownSlots - slot, 0.0f, 1.0f) * popIn(Mth.clamp((enter - 0.2f - slot * 0.055f) / 0.36f, 0.0f, 1.0f));
 			if (pop > 0.0f) {
 				drawSlot(graphics, delta, slot, left + 11 + slot * SLOT_SPACING, bottom - 13, pop);
 			}
@@ -266,9 +274,10 @@ public final class BendingHud {
 
 	/** The stream pours out behind a rounded, spraying front. Without the orb it starts in a point. */
 	private static void drawStream(GuiGraphics graphics, int x, int y, float enter) {
-		int length = Math.round(STREAM_WIDTH * easeOut(enter));
+		int whole = STREAM_WIDTH - Math.round((BendingMode.SLOTS - shownSlots) * SLOT_SPACING);
+		int length = Math.round(whole * easeOut(enter));
 		int bodyStart = orb == 1.0f ? 0 : Math.min(STREAM_TAIL, length);
-		int bodyEnd = enter == 1.0f ? length : Math.max(bodyStart, length - STREAM_HEAD);
+		int bodyEnd = whole == STREAM_WIDTH && enter == 1.0f ? length : Math.max(bodyStart, length - STREAM_HEAD);
 		if (bodyEnd > bodyStart) {
 			graphics.blitSprite(look().stream, STREAM_WIDTH, STREAM_HEIGHT, bodyStart, 0, x + bodyStart, y, bodyEnd - bodyStart, STREAM_HEIGHT);
 		}
@@ -279,7 +288,7 @@ public final class BendingHud {
 		for (int column = bodyEnd; column < length; column++) {
 			drawColumn(graphics, x, y, column, (float) Math.pow(1.0f - (column - bodyEnd + 1.0f) / STREAM_HEAD, 0.65));
 		}
-		if (BendingMode.isActive() && length < STREAM_WIDTH - STREAM_HEAD && RANDOM.nextInt(3) != 0) {
+		if (BendingMode.isActive() && length < whole - STREAM_HEAD && RANDOM.nextInt(3) != 0) {
 			// Droplets are placed relative to the orb, whose center is 4 pixels left of the stream's start.
 			DROPLETS.add(new Droplet(length + 2.0f, 6.0f + RANDOM.nextFloat() * 6.0f, look()));
 		}
@@ -413,7 +422,9 @@ public final class BendingHud {
 					+ 0.4f * height * Mth.sin(column * 0.61f - time * 4.7f) + tilt);
 		}
 
-		if (fire) {
+		if (orbLook == LIGHTNING_LOOK) {
+			graphics.setColor(0.55f, 0.58f, 0.85f, 0.8f);
+		} else if (fire) {
 			graphics.setColor(0.75f, 0.62f, 0.66f, 0.8f);
 		} else if (orbLook == BLOOD_LOOK) {
 			graphics.setColor(0.66f, 0.6f, 0.7f, 0.8f);
@@ -463,8 +474,7 @@ public final class BendingHud {
 		}
 		Minecraft client = Minecraft.getInstance();
 		int y = graphics.guiHeight() - (client.gameMode.canHurtPlayer() ? 59 : 45);
-		String bent = BendingMode.sub() == null ? BendingMode.element().id() : BendingMode.sub().id();
-		Component name = namesElement ? Component.translatable("element.elementalmod." + bent)
+		Component name = namesElement ? Component.translatable("element.elementalmod." + BendingMode.art().id())
 				: Component.translatable(move.id().toLanguageKey("ability"));
 		graphics.drawCenteredString(client.font, name, graphics.guiWidth() / 2, y, alpha << 24 | look().nameColor);
 	}

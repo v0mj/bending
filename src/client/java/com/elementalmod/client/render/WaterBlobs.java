@@ -62,7 +62,7 @@ public final class WaterBlobs {
 	private final Vec3 right;
 	private final Vec3 up;
 	private final int color;
-	private final int light;
+	private int light;
 	private final boolean blood;
 	private int alpha = ALPHA;
 	private float closeLimit = MAX_RADIUS_PER_BLOCK;
@@ -107,6 +107,12 @@ public final class WaterBlobs {
 		return new Vec3(Math.cos(around) * ring, height, Math.sin(around) * ring);
 	}
 
+	/** The following puffs shine by themselves. */
+	public WaterBlobs glowing() {
+		light = LightTexture.FULL_BRIGHT;
+		return this;
+	}
+
 	/** How solid the following puffs are, 0 to 255. */
 	public void alpha(int newAlpha) {
 		alpha = newAlpha;
@@ -130,8 +136,17 @@ public final class WaterBlobs {
 	/** One puff of a chosen shade, from 0 for the darkest to 1 for the lightest, for bodies that need light and shadow. */
 	public void shaded(Vec3 center, float radius, int seed, float lightness) {
 		float t = Mth.clamp(lightness, 0.0f, 1.0f);
+		if (blood) {
+			draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE), BLOOD_SHADES[Math.round(t * (BLOOD_SHADES.length - 1))]);
+			return;
+		}
 		draw(center, radius, seed, (int) (random(seed, 0) * DROP_SHAPE),
 				new float[] {Mth.lerp(t, 0.42f, 1.0f), Mth.lerp(t, 0.46f, 1.25f), Mth.lerp(t, 0.68f, 1.12f), 0.72f * t * t * t});
+	}
+
+	/** One puff in one of the darker shades, for thin threads that would look like beads otherwise. */
+	public void dark(Vec3 center, float radius, int seed) {
+		draw(center, radius, seed, DROP_SHAPE, (blood ? BLOOD_SHADES : SHADES)[(int) (random(seed / 6, 1) * 3)]);
 	}
 
 	/** One pale puff, for water that breaks. */

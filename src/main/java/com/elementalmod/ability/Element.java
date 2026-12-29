@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /** What a move bends. Each element has moves and a look of its own. */
-public enum Element {
+public enum Element implements Art {
 	WATER, WIND, FIRE, EARTH;
 
 	public static final Codec<Element> CODEC = Codec.STRING.comapFlatMap(
@@ -18,9 +18,14 @@ public enum Element {
 					.orElseGet(() -> DataResult.error(() -> "Unknown element " + id)), Element::id);
 	public static final StreamCodec<ByteBuf, Element> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(index -> values()[index], Element::ordinal);
 
-	/** Name in translation keys and textures. */
+	@Override
 	public String id() {
 		return name().toLowerCase(Locale.ROOT);
+	}
+
+	@Override
+	public Element element() {
+		return this;
 	}
 
 	/** Air is everywhere, fire comes from within, and earth lies under the feet. Water has to be carried. */

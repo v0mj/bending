@@ -1,6 +1,8 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.Blood;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,6 +29,7 @@ public class TransfusionEntity extends BentEntity implements BentBlood {
 	private static final double SNAPS_AT = 16.0;
 	private static final float DAMAGE = 2.5f;
 	private static final float HEALING = 1.0f;
+	private static final float RICH_HEALING = 1.5f;
 
 	private static final EntityDataAccessor<Integer> TARGET = SynchedEntityData.defineId(TransfusionEntity.class, EntityDataSerializers.INT);
 
@@ -63,7 +66,7 @@ public class TransfusionEntity extends BentEntity implements BentBlood {
 			target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, END_TICK, 1, false, false));
 		}
 		if (tickCount >= ARRIVE_TICK && (tickCount - ARRIVE_TICK) % PULL_INTERVAL_TICKS == 0 && Blood.strike(this, owner, target, DAMAGE)) {
-			owner.heal(HEALING * Blood.power(level()));
+			Blood.heal(owner, (BendingManager.has(owner, Skill.RICH_BLOOD) ? RICH_HEALING : HEALING) * Blood.power(owner));
 			((ServerLevel) level()).sendParticles(ParticleTypes.HEART, owner.getX(), owner.getY(1.0) + 0.2, owner.getZ(), 1, 0.4, 0.2, 0.4, 0.0);
 			level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), ModSounds.TRANSFUSION_HEAL, SoundSource.PLAYERS, 0.6f, 0.8f + 0.012f * tickCount);
 		}

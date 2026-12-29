@@ -41,6 +41,7 @@ abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends Entit
 	private void elementalmod$inflate(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
 		BalloonEffect.inflate(entity, model, pose, partialTick);
 		SeizedBodies.pose(entity, model, partialTick);
+		SeizedBodies.wind(entity, model, pose, partialTick);
 	}
 
 	@Inject(method = RENDER, at = @At("RETURN"))

@@ -2,6 +2,7 @@ package com.elementalmod.client.bending;
 
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
+import com.elementalmod.ability.Art;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
 import com.elementalmod.ability.SubBending;
@@ -39,7 +40,7 @@ public final class BendingMode {
 			"key.elementalmod.tentacles", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.elementalmod"));
 	public static final KeyMapping SWITCH_ELEMENT = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.switch_element", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "category.elementalmod"));
-	private static final KeyMapping SUB_BENDING = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+	public static final KeyMapping SUB_BENDING = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.sub_bending", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "category.elementalmod"));
 	public static final KeyMapping SKILL_TREE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.skill_tree", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "category.elementalmod"));
@@ -94,6 +95,16 @@ public final class BendingMode {
 		return sub;
 	}
 
+	/** What the slots belong to: the sub bending, or else the element. */
+	public static Art art() {
+		return sub == null ? element : sub;
+	}
+
+	/** How many slots there are. An element has all nine, a sub bending only as many as it has moves. */
+	public static int slots() {
+		return sub == null ? SLOTS : Math.min(SLOTS, moves().size());
+	}
+
 	private static List<Ability> moves() {
 		return sub == null ? Abilities.of(element) : Abilities.of(sub);
 	}
@@ -126,7 +137,7 @@ public final class BendingMode {
 		}
 		if (SKILL_TREE.consumeClick()) {
 			release();
-			client.setScreen(new SkillTreeScreen(element));
+			client.setScreen(new SkillTreeScreen(sub == null ? element : sub));
 			return;
 		}
 		while (TOGGLE.consumeClick()) {
@@ -179,11 +190,13 @@ public final class BendingMode {
 				ClientPlayNetworking.send(new TentaclesPayload(true));
 			} else {
 				// The defensive move of what is in the slots.
-				Ability shield = sub == SubBending.BLOOD ? Abilities.TRANSFUSION : switch (element) {
-					case WATER -> Abilities.TIDAL_WALL;
-					case WIND -> Abilities.STORM_EYE;
-					case FIRE -> Abilities.FIRE_WALL;
-					case EARTH -> Abilities.BULWARK;
+				Ability shield = switch (art()) {
+					case Element.WATER -> Abilities.TIDAL_WALL;
+					case Element.WIND -> Abilities.STORM_EYE;
+					case Element.FIRE -> Abilities.FIRE_WALL;
+					case Element.EARTH -> Abilities.BULWARK;
+					case SubBending.BLOOD -> Abilities.TRANSFUSION;
+					case SubBending.LIGHTNING -> Abilities.REDIRECT;
 				};
 				press(client, moves().indexOf(shield), client.options.keyUse);
 			}

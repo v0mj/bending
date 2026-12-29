@@ -1,6 +1,8 @@
 package com.elementalmod.bending;
 
+import com.elementalmod.ability.Art;
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -11,10 +13,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The skill trees, one for each element. They make bending better and never lock a move. What a skill of
+ * The skill trees, one for each element and each sub bending. They make bending better and never lock a move. What a skill of
  * water does is in BendingData, what one of wind, fire or earth does in the entity of its move. RETURNING_TIDE,
- * HEALING_SPRING and SECOND_WIND are in BendingManager, the ones about heat in Heat, ROOTED in Ground. All trees have the
- * same number of skills.
+ * HEALING_SPRING, SECOND_WIND, RED_HARVEST and OVERLOAD are in BendingManager, the ones about heat in Heat, ROOTED in Ground,
+ * NIGHT_BLOOD and IRON_BLOOD in Blood, FIRST_CHARGE in Lightning. All trees have the same number of skills.
  */
 public enum Skill {
 	WATER_SENSE(Branch.SPRING, 0, 1, null),
@@ -95,11 +97,51 @@ public enum Skill {
 	LONG_DIG(Branch.DEEP, 2, 2, SWIFT_DIGGER),
 	STONE_SKIN(Branch.DEEP, 3, 2, LONG_DIG),
 	EARTHQUAKE(Branch.DEEP, 4, 3, STONE_SKIN),
-	ROOTED(Branch.DEEP, 5, 3, EARTHQUAKE);
+	ROOTED(Branch.DEEP, 5, 3, EARTHQUAKE),
+
+	FIRST_DROP(Branch.GRIP, 0, 1, null),
+
+	THIN_BLOOD(Branch.VEIN, 1, 1, FIRST_DROP),
+	QUICK_PULSE(Branch.VEIN, 2, 2, THIN_BLOOD),
+	NIGHT_BLOOD(Branch.VEIN, 3, 2, QUICK_PULSE),
+	RACING_HEART(Branch.VEIN, 4, 3, NIGHT_BLOOD),
+	RED_HARVEST(Branch.VEIN, 5, 3, RACING_HEART),
+
+	TIGHT_STRINGS(Branch.GRIP, 1, 1, FIRST_DROP),
+	LONG_STRINGS(Branch.GRIP, 2, 2, TIGHT_STRINGS),
+	CRUEL_HANDS(Branch.GRIP, 3, 2, LONG_STRINGS),
+	CRUSHING_FIST(Branch.GRIP, 4, 3, CRUEL_HANDS),
+	BURST_VESSEL(Branch.GRIP, 5, 3, CRUSHING_FIST),
+
+	DEEP_DRAUGHT(Branch.THIRST, 1, 1, FIRST_DROP),
+	RICH_BLOOD(Branch.THIRST, 2, 2, DEEP_DRAUGHT),
+	LONG_THORNS(Branch.THIRST, 3, 2, RICH_BLOOD),
+	LONG_NIGHT(Branch.THIRST, 4, 3, LONG_THORNS),
+	IRON_BLOOD(Branch.THIRST, 5, 3, LONG_NIGHT),
+
+	FIRST_CHARGE(Branch.STORM, 0, 1, null),
+
+	FAR_FLASH(Branch.SPEED, 1, 1, FIRST_CHARGE),
+	QUICK_CHARGE(Branch.SPEED, 2, 2, FAR_FLASH),
+	HOT_TRAIL(Branch.SPEED, 3, 2, QUICK_CHARGE),
+	QUICK_NERVES(Branch.SPEED, 4, 3, HOT_TRAIL),
+	TWIN_FLASH(Branch.SPEED, 5, 3, QUICK_NERVES),
+
+	CONDUCTOR(Branch.STORM, 1, 1, FIRST_CHARGE),
+	SHORT_FUSE(Branch.STORM, 2, 2, CONDUCTOR),
+	LONG_ARC(Branch.STORM, 3, 2, SHORT_FUSE),
+	HEAVY_CLOUDS(Branch.STORM, 4, 3, LONG_ARC),
+	OVERLOAD(Branch.STORM, 5, 3, HEAVY_CLOUDS),
+
+	OPEN_PALM(Branch.CIRCUIT, 1, 1, FIRST_CHARGE),
+	LONG_GLOW(Branch.CIRCUIT, 2, 2, OPEN_PALM),
+	RETURN_STROKE(Branch.CIRCUIT, 3, 2, LONG_GLOW),
+	WIDE_FIELD(Branch.CIRCUIT, 4, 3, RETURN_STROKE),
+	LIVING_BATTERY(Branch.CIRCUIT, 5, 3, WIDE_FIELD);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
-	/** Points needed to learn everything of one element. Every tree costs the same. */
+	/** Points needed to learn everything of one tree. Every tree costs the same. */
 	public static final int TREE_COST = of(Element.WATER).stream().mapToInt(Skill::cost).sum();
 	public static final StreamCodec<ByteBuf, Skill> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(index -> values()[index], Skill::ordinal);
@@ -117,14 +159,14 @@ public enum Skill {
 		this.parent = parent;
 	}
 
-	/** The tree of an element, from the root outward. */
-	public static List<Skill> of(Element element) {
-		return Arrays.stream(values()).filter(skill -> skill.element() == element).toList();
+	/** The tree of an element or a sub bending, from the root outward. */
+	public static List<Skill> of(Art art) {
+		return Arrays.stream(values()).filter(skill -> skill.art() == art).toList();
 	}
 
 	/** Whose tree it is in. */
-	public Element element() {
-		return branch.element;
+	public Art art() {
+		return branch.art;
 	}
 
 	/** Name in save files, translation keys and textures. */
@@ -153,22 +195,25 @@ public enum Skill {
 	}
 
 	/**
-	 * Three for each element. Water: less water per move, more water, and less waiting. Wind: the ball of air,
+	 * Three for each tree. Water: less water per move, more water, and less waiting. Wind: the ball of air,
 	 * the shield and the silence, and the balloon with less waiting. Fire: heat and what it is good for, fists and
 	 * breath with less waiting, and the jets, the wall, the Phoenix and the whip. Earth: the boulder and the hand, the wall
-	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive.
+	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive. Blood: cost and waiting, holding
+	 * others, and drinking. Lightning: Flash and speed, bolts and storms, and what circles and comes back.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
 		DRIFT(Element.WIND, 0), STILLNESS(Element.WIND, 1), BREATH(Element.WIND, 2),
 		HEARTH(Element.FIRE, 0), STRIKE(Element.FIRE, 1), BLAZE(Element.FIRE, 2),
-		ROCK(Element.EARTH, 0), WALL(Element.EARTH, 1), DEEP(Element.EARTH, 2);
+		ROCK(Element.EARTH, 0), WALL(Element.EARTH, 1), DEEP(Element.EARTH, 2),
+		VEIN(SubBending.BLOOD, 0), GRIP(SubBending.BLOOD, 1), THIRST(SubBending.BLOOD, 2),
+		SPEED(SubBending.LIGHTNING, 0), STORM(SubBending.LIGHTNING, 1), CIRCUIT(SubBending.LIGHTNING, 2);
 
-		private final Element element;
+		private final Art art;
 		private final int place;
 
-		Branch(Element element, int place) {
-			this.element = element;
+		Branch(Art art, int place) {
+			this.art = art;
 			this.place = place;
 		}
 

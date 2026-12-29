@@ -19,6 +19,13 @@ import com.elementalmod.entity.FireWhipEntity;
 import com.elementalmod.entity.HeartstopEntity;
 import com.elementalmod.entity.PuppetEntity;
 import com.elementalmod.entity.TransfusionEntity;
+import com.elementalmod.entity.RedThornsEntity;
+import com.elementalmod.entity.BloodMoonEntity;
+import com.elementalmod.entity.BoltEntity;
+import com.elementalmod.entity.ThunderboltEntity;
+import com.elementalmod.entity.RedirectEntity;
+import com.elementalmod.entity.BallLightningEntity;
+import com.elementalmod.entity.ThunderstormEntity;
 import com.elementalmod.entity.HotPotatoEntity;
 import com.elementalmod.entity.LaunchPadEntity;
 import com.elementalmod.entity.PhoenixEntity;
@@ -168,6 +175,13 @@ public final class ModEntities {
 	public static final EntityType<PuppetEntity> PUPPET = registerBent("puppet", PuppetEntity::new);
 	public static final EntityType<HeartstopEntity> HEARTSTOP = registerBent("heartstop", HeartstopEntity::new);
 	public static final EntityType<TransfusionEntity> TRANSFUSION = registerBent("transfusion", TransfusionEntity::new);
+	public static final EntityType<RedThornsEntity> RED_THORNS = registerBent("red_thorns", RedThornsEntity::new);
+	public static final EntityType<BloodMoonEntity> BLOOD_MOON = registerBent("blood_moon", BloodMoonEntity::new);
+	public static final EntityType<BoltEntity> BOLT = registerBent("bolt", BoltEntity::new);
+	public static final EntityType<ThunderboltEntity> THUNDERBOLT = registerBent("thunderbolt", ThunderboltEntity::new);
+	public static final EntityType<RedirectEntity> REDIRECT = registerBent("redirect", RedirectEntity::new);
+	public static final EntityType<BallLightningEntity> BALL_LIGHTNING = registerBent("ball_lightning", BallLightningEntity::new);
+	public static final EntityType<ThunderstormEntity> THUNDERSTORM = registerBent("thunderstorm", ThunderstormEntity::new);
 	public static final EntityType<FirefliesEntity> FIREFLIES = registerBent("fireflies", FirefliesEntity::new);
 	public static final EntityType<PhoenixEntity> PHOENIX = registerBent("phoenix", PhoenixEntity::new);
 	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,

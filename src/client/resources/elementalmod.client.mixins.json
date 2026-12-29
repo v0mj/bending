@@ -3,7 +3,7 @@
   "package": "com.elementalmod.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "AbstractClientPlayerMixin", "CameraMixin", "CapeLayerMixin", "ElytraLayerMixin", "GuiMixin", "HumanoidModelMixin", "ItemInHandLayerMixin",
+    "AbstractClientPlayerMixin", "CameraMixin", "CapeLayerMixin", "ClientLevelMixin", "ElytraLayerMixin", "FogRendererMixin", "GuiMixin", "HumanoidModelMixin", "ItemInHandLayerMixin",
     "ItemInHandRendererMixin", "LivingEntityRendererMixin", "ModelPartMixin", "PlayerAccessor", "MouseHandlerMixin", "PlayerModelMixin", "PlayerRendererMixin",
     "QuadrupedModelAccessor", "SoundEngineMixin", "SubtitleOverlayMixin"
   ],

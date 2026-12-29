@@ -34,6 +34,8 @@ public final class FirePuffs {
 	private static final double NEAREST = 0.35;
 	/** From smoke to the hottest. */
 	private static final int[] FIRE = {0x3E2A2C, 0x7E2219, 0xC93416, 0xF05C18, 0xFF8A1E, 0xFFB836, 0xFFDD6E, 0xFFF5CC};
+	/** The same for lightning: from a dark storm over violet and blue to white. */
+	private static final int[] LIGHTNING = {0x23223F, 0x3A3789, 0x5552D6, 0x6F83FA, 0x8FBBFF, 0xBCE2FF, 0xE4F6FF, 0xFFFFFF};
 	private static final PoseStack.Pose POSE = new PoseStack().last();
 
 	private final VertexConsumer out;
@@ -41,6 +43,7 @@ public final class FirePuffs {
 	private final Vec3 right;
 	private final Vec3 up;
 	private float alpha = 1.0f;
+	private int[] tones = FIRE;
 
 	private FirePuffs(VertexConsumer out, Camera camera) {
 		this.out = out;
@@ -51,6 +54,12 @@ public final class FirePuffs {
 
 	public static FirePuffs in(MultiBufferSource buffers) {
 		return new FirePuffs(buffers.getBuffer(RENDER_TYPE), Minecraft.getInstance().gameRenderer.getMainCamera());
+	}
+
+	/** Whether the following puffs have the colors of lightning instead of fire. */
+	public FirePuffs electric(boolean isElectric) {
+		tones = isElectric ? LIGHTNING : FIRE;
+		return this;
 	}
 
 	/** How solid the following puffs are, 0 to 1. */
@@ -90,7 +99,7 @@ public final class FirePuffs {
 			return;
 		}
 		across = across.normalize().scale(Math.min(width, 0.03 * middle.length()));
-		int color = FastColor.ARGB32.color(Math.round(255 * alpha), FIRE[Mth.clamp((int) (heat * FIRE.length), 0, FIRE.length - 1)]);
+		int color = FastColor.ARGB32.color(Math.round(255 * alpha), tones[Mth.clamp((int) (heat * tones.length), 0, tones.length - 1)]);
 		float left = (CELLS - 0.9f) / CELLS;
 		float right = (CELLS - 0.1f) / CELLS;
 		vertex(start.subtract(across), left, 0.9f, color);
@@ -126,7 +135,7 @@ public final class FirePuffs {
 		if (distance < NEAREST * 0.6 || size < 0.002) {
 			return;
 		}
-		int tone = FIRE[Mth.clamp((int) (heat * FIRE.length), 0, FIRE.length - 1)];
+		int tone = tones[Mth.clamp((int) (heat * tones.length), 0, tones.length - 1)];
 		float left = (shape + (mirrored ? 1 : 0)) / (float) CELLS;
 		float end = (shape + (mirrored ? 0 : 1)) / (float) CELLS;
 		float low = upended ? 0.0f : 1.0f;

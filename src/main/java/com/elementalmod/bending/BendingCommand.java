@@ -1,6 +1,6 @@
 package com.elementalmod.bending;
 
-import com.elementalmod.ability.Element;
+import com.elementalmod.ability.Art;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -22,10 +22,10 @@ public final class BendingCommand {
 	public static void init() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
 			LiteralArgumentBuilder<CommandSourceStack> points = Commands.literal("points");
-			for (Element element : Element.values()) {
-				points.then(Commands.literal(element.id())
+			for (Art art : Art.all()) {
+				points.then(Commands.literal(art.id())
 						.then(Commands.argument("amount", IntegerArgumentType.integer(1, BendingData.MAX_LEVEL))
-								.executes(context -> givePoints(context.getSource(), element, IntegerArgumentType.getInteger(context, "amount")))));
+								.executes(context -> givePoints(context.getSource(), art, IntegerArgumentType.getInteger(context, "amount")))));
 			}
 			dispatcher.register(Commands.literal("bending")
 					.requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -34,18 +34,18 @@ public final class BendingCommand {
 	}
 
 	/** A point is a level, so this gives the practice of that many levels. It ends at the last level. */
-	private static int givePoints(CommandSourceStack source, Element element, int amount) throws CommandSyntaxException {
+	private static int givePoints(CommandSourceStack source, Art art, int amount) throws CommandSyntaxException {
 		ServerPlayer player = source.getPlayerOrException();
 		BendingData data = BendingManager.get(player);
-		int before = data.level(element);
+		int before = data.level(art);
 		int after = Math.min(before + amount, BendingData.MAX_LEVEL);
 		if (after == before) {
 			throw HIGHEST_LEVEL.create();
 		}
-		BendingData more = data.withPractice(element, BendingData.practiceFor(after) - BendingData.practiceFor(before));
+		BendingData more = data.withPractice(art, BendingData.practiceFor(after) - BendingData.practiceFor(before));
 		BendingManager.set(player, more);
 		source.sendSuccess(() -> Component.translatable("commands.elementalmod.points.given", after - before,
-				Component.translatable("element.elementalmod." + element.id()), more.points(element)), true);
+				Component.translatable("element.elementalmod." + art.id()), more.points(art)), true);
 		return after - before;
 	}
 }

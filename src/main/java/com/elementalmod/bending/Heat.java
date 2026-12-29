@@ -75,8 +75,8 @@ public final class Heat {
 		return true;
 	}
 
-	/** A hit with fire landed. */
-	static void add(ServerPlayer player, float damage) {
+	/** A hit with fire or lightning landed. */
+	static void add(ServerPlayer player, float damage, boolean lightning) {
 		State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
 		state.lastHit = player.server.getTickCount();
 		if (state.fierce) {
@@ -85,17 +85,17 @@ public final class Heat {
 		float share = BendingManager.has(player, Skill.KINDLING) ? KINDLING_SHARE : 1.0f;
 		state.heat = Math.min(1.0f, state.heat + Math.min(MOST_PER_HIT, damage * PER_DAMAGE) * share);
 		if (state.heat == 1.0f) {
-			flareUp(player, state);
+			flareUp(player, state, lightning);
 		}
 		BendingManager.sync(player);
 	}
 
-	private static void flareUp(ServerPlayer player, State state) {
+	private static void flareUp(ServerPlayer player, State state, boolean lightning) {
 		state.fierce = true;
 		// In a ring around them, because close to their own eyes a flame fills the screen.
 		for (int i = 0; i < 40; i++) {
 			double angle = i * Math.PI / 20.0;
-			player.serverLevel().sendParticles(ParticleTypes.FLAME, player.getX() + 1.3 * Math.cos(angle), player.getY() + 0.15,
+			player.serverLevel().sendParticles(lightning ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.FLAME, player.getX() + 1.3 * Math.cos(angle), player.getY() + 0.15,
 					player.getZ() + 1.3 * Math.sin(angle), 0, 0.5 * Math.cos(angle), 0.6, 0.5 * Math.sin(angle), 0.2);
 		}
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.FULL_HEAT, SoundSource.PLAYERS, 1.0f, 1.0f);

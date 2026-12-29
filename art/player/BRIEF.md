@@ -115,3 +115,15 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `heartstop` | 18 | By tick 3 the right hand has shot out to grab, by tick 9 it lifts. Ends in `heartstop_stance`. Aim 0.7 |
 | `heartstop_fling` | 28 | Starts in `heartstop_stance`: by tick 3 the right arm has thrown somebody across to the left, held until 13. Aim 0.5 |
 | `transfusion` | 60 | By tick 3.5 both hands reach ahead, by tick 12 they have torn the blood out and are wide open, the chest up, until 47. The blood arrives at 12 and ends at 48. Aim 0.3 |
+| `red_thorns` | 24 | By tick 2.5 crouched with the right hand near the ground, by tick 5 it has torn upward, the whole body stretched as the thorns come out, held until 12. Aim 0.2 |
+| `blood_moon` | 46 | By tick 5 both hands reach down, by tick 22 they have heaved the moon up over the head, held until 34. Aim 0 |
+| `blood_moon_pour` | 46 | Starts with both arms up: by tick 4 they pull down before the face, by tick 12 the chest is wide open and the head back, until 34. Aim 0 |
+| `thunderbolt` | 10 | By tick 4 both arms go out low and wide. Ends in `thunderbolt_stance`. Aim 0 |
+| `thunderbolt_stance` | 18 | Both hands circle opposite each other. `ThunderboltEffect.hand` knows the same circles. Aim 0 |
+| `thunderbolt_shoot` | 28 | By tick 2.5 the right arm points, the left one is far behind, held until 14. The bolt leaves at 2. Aim 1 |
+| `flash` | 20 | Arrives in a deep lunge with the right hand ahead, slowed down by tick 6, held until 9. Aim 0.2 |
+| `redirect` | 10 | By tick 3 the open left hand is ahead and the right one at the hip. Ends in `redirect_stance`. Aim 0.8 |
+| `redirect_stance` | 20 | Waiting for a blow like that. `RedirectEffect.palm` knows where the hand is. Aim 0.8 |
+| `ball_lightning` | 28 | By tick 3.5 both hands hold the ball between them, by tick 6.5 they have pushed it off, held until 14. Aim 0.6 |
+| `thunderstorm` | 40 | 4-10 the right hand stirs the sky, by tick 16 it is thrust straight up as the cloud has gathered, held until 27. Aim 0 |
+| `thunderstorm_strike` | 22 | The right arm is up and has come down by tick 2 in a lunge. The bolt strikes at 0. Aim 0.5 |

@@ -1,7 +1,9 @@
 package com.elementalmod.client.hud;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.Art;
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.Skill;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,8 +13,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 
 /**
- * How the skill tree looks for one element: where the skills are, what joins them, and the world around them.
- * What can be learned, and the texts, are up to SkillTreeScreen. A new element needs a class like this one.
+ * How the skill tree looks for one element or sub bending: where the skills are, what joins them, and the world around them.
+ * What can be learned, and the texts, are up to SkillTreeScreen. A new one needs a class like this.
  */
 abstract class SkillTreeLook {
 	static final int NODE_SIZE = 30;
@@ -31,12 +33,14 @@ abstract class SkillTreeLook {
 		this.learnSound = learnSound;
 	}
 
-	static SkillTreeLook of(Element element) {
-		return switch (element) {
-			case WATER -> new WaterSkillTree();
-			case WIND -> new WindSkillTree();
-			case FIRE -> new FireSkillTree();
-			case EARTH -> new EarthSkillTree();
+	static SkillTreeLook of(Art art) {
+		return switch (art) {
+			case Element.WATER -> new WaterSkillTree();
+			case Element.WIND -> new WindSkillTree();
+			case Element.FIRE -> new FireSkillTree();
+			case Element.EARTH -> new EarthSkillTree();
+			case SubBending.BLOOD -> new BloodSkillTree();
+			case SubBending.LIGHTNING -> new LightningSkillTree();
 		};
 	}
 

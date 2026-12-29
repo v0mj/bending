@@ -1,7 +1,9 @@
 package com.elementalmod.entity;
 
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Blood;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.registry.ModEntities;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -27,10 +29,11 @@ public class HeartstopEntity extends BentEntity implements Holder, BentBlood {
 	private static final int FLING_DELAY = 4;
 	private static final double LIFT = 1.4;
 	private static final double LIFT_SPEED = 0.26;
-	private static final double MAX_OWNER_DISTANCE = 26.0;
+	private static final double MAX_OWNER_DISTANCE = 32.0;
 	private static final double FLING_SPEED = 1.5;
 	private static final float BEAT_DAMAGE = 2.5f;
 	private static final float FLING_DAMAGE = 3.0f;
+	private static final float CRUSHING_DAMAGE = 8.0f;
 	/** Without any more water the fist opens after this. */
 	private static final int PATIENCE_TICKS = 12;
 
@@ -135,7 +138,7 @@ public class HeartstopEntity extends BentEntity implements Holder, BentBlood {
 	}
 
 	private void fling(ServerPlayer owner, LivingEntity target) {
-		Blood.strike(this, owner, target, FLING_DAMAGE);
+		Blood.strike(this, owner, target, BendingManager.has(owner, Skill.CRUSHING_FIST) ? CRUSHING_DAMAGE : FLING_DAMAGE);
 		push(target, owner.getLookAngle().scale(FLING_SPEED).add(0.0, 0.25, 0.0));
 		BendingMotion.HEARTSTOP_FLING.play(owner);
 		level().playSound(null, target.getX(), target.getY(), target.getZ(), ModSounds.HEARTSTOP_FLING, SoundSource.PLAYERS, 1.0f, 1.0f);

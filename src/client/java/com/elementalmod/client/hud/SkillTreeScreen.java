@@ -1,7 +1,9 @@
 package com.elementalmod.client.hud;
 
 import com.elementalmod.ElementalMod;
+import com.elementalmod.ability.Art;
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.Skill;
 import com.elementalmod.client.ElementalModClient;
@@ -25,8 +27,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The skill tree. It looks different for each element, which is up to SkillTreeLook, and the key that
- * switches the element also switches it here. Art comes from tools/draw_bending_hud.py.
+ * The skill tree. It looks different for each element and each sub bending, which is up to SkillTreeLook. The keys that
+ * switch the element and the sub bending also switch it here. Art comes from tools/draw_bending_hud.py.
  */
 public final class SkillTreeScreen extends Screen {
 	private static final int ICON_SIZE = 16;
@@ -34,7 +36,7 @@ public final class SkillTreeScreen extends Screen {
 	private static final float SHAKE_SECONDS = 0.4f;
 	private static final int TOOLTIP_WIDTH = 156;
 
-	private final Element element;
+	private final Art art;
 	private final List<Skill> skills;
 	private final SkillTreeLook look;
 	private final SkillTreeLook.Palette palette;
@@ -45,11 +47,11 @@ public final class SkillTreeScreen extends Screen {
 	private Skill refused;
 	private float sinceRefused;
 
-	public SkillTreeScreen(Element element) {
-		super(Component.translatable("screen.elementalmod.skill_tree", Component.translatable("element.elementalmod." + element.id())));
-		this.element = element;
-		skills = Skill.of(element);
-		look = SkillTreeLook.of(element);
+	public SkillTreeScreen(Art art) {
+		super(Component.translatable("screen.elementalmod.skill_tree", Component.translatable("element.elementalmod." + art.id())));
+		this.art = art;
+		skills = Skill.of(art);
+		look = SkillTreeLook.of(art);
 		palette = look.palette;
 		ElementalModClient.bending().skills().forEach(skill -> filled.put(skill, 1.0f));
 	}
@@ -60,8 +62,8 @@ public final class SkillTreeScreen extends Screen {
 	}
 
 	/** Whose tree this is. */
-	public Element element() {
-		return element;
+	public Art art() {
+		return art;
 	}
 
 	/** The middle of a skill, in GUI pixels. */
@@ -102,7 +104,14 @@ public final class SkillTreeScreen extends Screen {
 			return true;
 		}
 		if (BendingMode.SWITCH_ELEMENT.matches(key, scanCode)) {
-			minecraft.setScreen(new SkillTreeScreen(element.next()));
+			minecraft.setScreen(new SkillTreeScreen(art.element().next()));
+			return true;
+		}
+		if (BendingMode.SUB_BENDING.matches(key, scanCode)) {
+			Art other = art instanceof Element element ? SubBending.of(element) : art.element();
+			if (other != null) {
+				minecraft.setScreen(new SkillTreeScreen(other));
+			}
 			return true;
 		}
 		return super.keyPressed(key, scanCode, modifiers);
@@ -153,7 +162,7 @@ public final class SkillTreeScreen extends Screen {
 		sinceRefused += seconds;
 		look.advance(seconds);
 		for (Skill skill : ElementalModClient.bending().skills()) {
-			if (skill.element() != element) {
+			if (skill.art() != art) {
 				continue;
 			}
 			float before = filled.getOrDefault(skill, 0.0f);
@@ -226,7 +235,7 @@ public final class SkillTreeScreen extends Screen {
 	}
 
 	private void drawHeader(GuiGraphics graphics, BendingData data) {
-		int level = data.level(element);
+		int level = data.level(art);
 		graphics.drawString(font, title, 10, 9, palette.text());
 		Component levelText = Component.translatable("screen.elementalmod.skill_tree.level", level);
 		graphics.drawString(font, levelText, 140 - font.width(levelText), 9, palette.accent());
@@ -234,7 +243,7 @@ public final class SkillTreeScreen extends Screen {
 		int from = BendingData.practiceFor(level);
 		boolean last = level == BendingData.MAX_LEVEL;
 		int needed = last ? 1 : BendingData.practiceFor(level + 1) - from;
-		int done = last ? 1 : data.practiceIn(element) - from;
+		int done = last ? 1 : data.practiceIn(art) - from;
 		BendingHud.fill(graphics, 9, 20, 141, 29, palette.dark());
 		BendingHud.fill(graphics, 10, 21, 140, 28, palette.barBack());
 		look.drawBar(graphics, 10, 21, 130 * done / needed);
@@ -242,7 +251,7 @@ public final class SkillTreeScreen extends Screen {
 				: Component.translatable("screen.elementalmod.skill_tree.next_level", needed - done, level + 1);
 		graphics.drawString(font, next, 10, 33, palette.muted());
 
-		int points = data.points(element);
+		int points = data.points(art);
 		Component pointsText = Component.translatable(points == 1 ? "screen.elementalmod.skill_tree.point"
 				: "screen.elementalmod.skill_tree.points", points);
 		graphics.drawString(font, pointsText, width - 10 - font.width(pointsText), 9, points > 0 ? palette.text() : palette.muted());
@@ -265,7 +274,7 @@ public final class SkillTreeScreen extends Screen {
 					: "screen.elementalmod.skill_tree.learn", skill.cost());
 			statusColor = palette.text();
 		} else {
-			status = Component.translatable("screen.elementalmod.skill_tree.too_few", skill.cost(), data.points(element));
+			status = Component.translatable("screen.elementalmod.skill_tree.too_few", skill.cost(), data.points(art));
 			statusColor = 0xFFFF9A8C;
 		}
 		List<FormattedCharSequence> text = font.split(Component.translatable(key + ".description"), TOOLTIP_WIDTH - 16);

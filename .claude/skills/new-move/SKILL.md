@@ -46,4 +46,4 @@ Passing checks does not mean the move feels good. Say what was seen in screensho
 
 The test game has no window and no sound, because the user may be playing. Run it in the background.
 
-To look at one scene of the smoke test again without playing all of it, set `ELEMENTAL_SMOKE_FROM` to the tick at which that scene starts (796 for Water Surf). It works for the scenes on the lake.
+To look at one scene of the smoke test again without playing all of it, set `ELEMENTAL_SMOKE_FROM` to the tick at which that scene starts (796 for Water Surf), and `ELEMENTAL_SMOKE_TO` to the tick after it. It works for the scenes on the lake.

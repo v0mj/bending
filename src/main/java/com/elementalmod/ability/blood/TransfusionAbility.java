@@ -3,8 +3,10 @@ package com.elementalmod.ability.blood;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.SubBending;
 import com.elementalmod.ability.Targeting;
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Blood;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.entity.TransfusionEntity;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.chat.Component;
@@ -21,6 +23,7 @@ import java.util.List;
 public class TransfusionAbility extends Ability {
 	private static final double RANGE = 10.0;
 	private static final int MOST = 3;
+	private static final int MOST_DEEP_DRAUGHT = 5;
 	/** The cosine of how far beside the aim they may be: 65 degrees. */
 	private static final double WIDTH = 0.42;
 
@@ -37,7 +40,7 @@ public class TransfusionAbility extends Ability {
 	public boolean cast(ServerPlayer player) {
 		List<LivingEntity> targets = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RANGE),
 						other -> Targeting.canHurt(player, other) && Blood.isIn(other) && other.distanceTo(player) < RANGE && aim(player, other) > WIDTH && player.hasLineOfSight(other))
-				.stream().sorted(Comparator.comparingDouble(other -> -aim(player, other))).limit(MOST).toList();
+				.stream().sorted(Comparator.comparingDouble(other -> -aim(player, other))).limit(BendingManager.has(player, Skill.DEEP_DRAUGHT) ? MOST_DEEP_DRAUGHT : MOST).toList();
 		if (targets.isEmpty()) {
 			return Targeting.refuse(player, "transfusion.no_target");
 		}

@@ -52,6 +52,27 @@ public final class Flames {
 		add(new Flame(Kind.SPARK, place, velocity, 0.03f + 0.03f * RANDOM.nextFloat(), 12 + RANDOM.nextInt(16)));
 	}
 
+	/** A spark of lightning. */
+	public static void electricSpark(Vec3 place, Vec3 velocity) {
+		Flame spark = new Flame(Kind.SPARK, place, velocity, 0.025f + 0.025f * RANDOM.nextFloat(), 6 + RANDOM.nextInt(12));
+		spark.electric = true;
+		add(spark);
+	}
+
+	/** Where lightning strikes: a flash that is gone at once, and sparks to all sides. */
+	public static void electricBurst(Vec3 center, int count, float radius) {
+		for (int i = 0; i < count; i++) {
+			Vec3 out = WaterBlobs.onBall(i, count);
+			double speed = radius * (1.0 - DRAG) * (0.6 + 0.9 * RANDOM.nextDouble());
+			if (i % 2 == 0) {
+				Flame flash = new Flame(Kind.FLAME, center.add(out.scale(0.2 * radius)), out.scale(speed), radius * (0.12f + 0.1f * RANDOM.nextFloat()), 4 + RANDOM.nextInt(5));
+				flash.electric = true;
+				add(flash);
+			}
+			electricSpark(center, out.scale(speed * 2.6).add(0.0, 0.08, 0.0));
+		}
+	}
+
 	private static void add(Flame flame) {
 		if (FLAMES.size() < MAX_FLAMES) {
 			FLAMES.add(flame);
@@ -131,6 +152,7 @@ public final class Flames {
 		private Vec3 previous;
 		private Vec3 velocity;
 		private int age;
+		private boolean electric;
 
 		private Flame(Kind kind, Vec3 position, Vec3 velocity, float radius, int ticks) {
 			this.kind = kind;
@@ -166,7 +188,7 @@ public final class Flames {
 		private void draw(FirePuffs fire, float partialTick) {
 			float share = (age + partialTick) / ticks;
 			Vec3 place = previous.lerp(position, partialTick);
-			fire.alpha(1.0f);
+			fire.electric(electric).alpha(1.0f);
 			switch (kind) {
 				case FLAME -> fire.flame(place, radius * Math.min(1.0f, 0.55f + 2.0f * share) * Math.min(1.0f, 1.9f * (1.0f - share)), 0.95f - 0.75f * share, seed);
 				case STREAM -> fire.flame(place, radius * (0.22f + 0.95f * share) * Math.min(1.0f, 4.0f * (1.0f - share)), 1.0f - 0.68f * share * share - 0.1f * share, seed);

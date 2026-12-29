@@ -2,8 +2,10 @@ package com.elementalmod.ability.blood;
 
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.SubBending;
+import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Blood;
+import com.elementalmod.bending.Skill;
 import com.elementalmod.entity.PuppetEntity;
 import com.elementalmod.registry.ModSounds;
 import net.minecraft.network.chat.Component;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
  */
 public class PuppetAbility extends Ability {
 	private static final double RANGE = 18.0;
+	private static final double LONG_STRINGS_RANGE = 6.0;
 	private static final float WIDEST = 2.5f;
 	private static final float TALLEST = 3.5f;
 
@@ -42,7 +45,7 @@ public class PuppetAbility extends Ability {
 
 	@Override
 	public boolean cast(ServerPlayer player) {
-		LivingEntity target = Blood.aim(player, RANGE, WIDEST, TALLEST);
+		LivingEntity target = Blood.aim(player, RANGE + (BendingManager.has(player, Skill.LONG_STRINGS) ? LONG_STRINGS_RANGE : 0.0), WIDEST, TALLEST);
 		if (target == null) {
 			return false;
 		}
