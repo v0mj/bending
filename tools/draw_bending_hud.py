@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import blood_icons
 import earth_icons
 import fire_icons
 
@@ -50,6 +51,12 @@ EARTH_RAMP = np.array([
 EARTH_OUTLINE = (20, 13, 10)
 EARTH_HOLLOW = ((38, 28, 23), (56, 41, 32))
 # The gems in its skill tree, dark to light. Every branch has its own, and the root is a diamond.
+# Blood goes from nearly black to a bright red, with a warm light on it.
+BLOOD_RAMP = np.array([
+    (42, 4, 16), (78, 8, 24), (118, 14, 30), (162, 20, 36), (206, 34, 44), (240, 92, 82), (255, 196, 176)], dtype=float)
+BLOOD_OUTLINE = (24, 4, 12)
+BLOOD_HOLLOW = ((44, 9, 20), (68, 14, 28))
+
 GEMS = {
     "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
     "amber": np.array([(112, 50, 12), (184, 96, 20), (242, 160, 44), (255, 208, 112), (255, 246, 214)], dtype=float),
@@ -2106,6 +2113,55 @@ def earth_sprites():
     return sprites
 
 
+def blood_stream_frame(t, width=200, height=22):
+    """A thick, slow band with drips that grow out of its lower edge and run back up."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    end = np.sqrt(np.clip((width - x) / 26, 0, 1))
+    top = 4.6 + 0.9 * np.sin(TAU * (x / 100 - t)) + 0.4 * np.sin(TAU * (x / 40 + t)) + 3.0 * (1 - end)
+    drips = np.zeros((height, width))
+    for i in range(17):
+        middle = 6 + i * 11.4 + 3 * np.sin(i * 2.3)
+        long = 2.4 + 3.6 * (0.5 + 0.5 * np.sin(TAU * (t + 0.381 * i)))
+        near = np.clip(1 - np.abs(x - middle) / (2.0 + 0.6 * (i % 3)), 0, 1)
+        drips = np.maximum(drips, long * np.sqrt(near))
+    bottom = 12.6 + 0.8 * np.sin(TAU * (x / 67 - t) + 1.0) + drips
+    bottom = top + (bottom - top) * end
+    inside = (y > top) & (y < bottom)
+    depth = (y - top) / np.maximum(bottom - top, 0.01)
+    slow = np.sin(TAU * (x / 50 - t) + 3.0 * depth + 1.2 * np.sin(TAU * (x / 100 + t)))
+    paint_tone(image, inside, np.clip(3.6 - 2.2 * depth + 0.7 * slow, 1, 4.9), 238)
+    paint(image, inside & (y < top + 1.2), RAMP[4], 250)
+    paint(image, inside & (y > top + 1.4) & (y < top + 2.6) & (np.sin(TAU * (x / 40 - t)) > 0.45), RAMP[6], 245)
+    paint(image, inside & (y > bottom - 1.1), RAMP[1], 245)
+    grown = np.zeros_like(inside)
+    grown[1:] |= inside[:-1]
+    grown[:-1] |= inside[1:]
+    paint(image, grown & ~inside, OUTLINE, 170)
+    return image
+
+
+def blood_sprites():
+    """The HUD for blood, the sub bending of water. The orb still shows the water that is left."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = BLOOD_RAMP, BLOOD_OUTLINE, BLOOD_HOLLOW, BLOOD_HOLLOW
+    sprites = {
+        "hud/blood_stream": [blood_stream_frame(i / 32) for i in range(32)],
+        "hud/blood_bubble": [bubble()],
+        "hud/blood_bubble_empty": [small_bubble()],
+        "hud/blood_ring": [ring_frame(i / 16) for i in range(16)],
+        "hud/blood_orb_back": [orb_back()],
+        "hud/blood_orb_fill": [orb_water_frame(i / 48) for i in range(48)],
+        "hud/blood_orb_glass": [orb_glass()],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in blood_icons.MOVES.items()})
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    for name in blood_icons.MOVES:
+        assert sprites[f"ability/{name}"][0].shape == (16, 16, 4), name
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -2131,6 +2187,7 @@ def draw_all():
     sprites.update(wind_sprites())
     sprites.update(fire_sprites())
     sprites.update(earth_sprites())
+    sprites.update(blood_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -2157,7 +2214,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -2178,5 +2235,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "earth"):
+        for kind in ("wind", "fire", "earth", "blood"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

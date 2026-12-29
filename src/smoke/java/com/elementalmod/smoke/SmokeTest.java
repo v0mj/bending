@@ -3,6 +3,7 @@ package com.elementalmod.smoke;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import com.elementalmod.ability.Targeting;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.BendingManager;
@@ -29,7 +30,10 @@ import com.elementalmod.entity.FireJetsEntity;
 import com.elementalmod.entity.StoneJawsEntity;
 import com.elementalmod.entity.MoleEntity;
 import com.elementalmod.entity.FireWallEntity;
+import com.elementalmod.entity.FireDanceEntity;
 import com.elementalmod.entity.FireWhipEntity;
+import com.elementalmod.entity.HeartstopEntity;
+import com.elementalmod.entity.PuppetEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
 import com.elementalmod.entity.StormEyeEntity;
@@ -74,6 +78,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
@@ -128,6 +133,8 @@ public class SmokeTest implements ClientModInitializer {
 	private static final int FILM_TICK = 8600;
 	/** The last four moves of fire and of earth. */
 	private static final int LAST_SLOTS_TICK = 6190;
+	/** Fire Dance and blood bending. */
+	private static final int DANCE_AND_BLOOD_TICK = 7774;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -803,7 +810,7 @@ public class SmokeTest implements ClientModInitializer {
 		testStoneArmor(earth + 230);
 		testGolem(earth + 370);
 		testWindTunnel(earth + 650);
-		at(earth + 840, this::finish);
+		testDanceAndBlood(DANCE_AND_BLOOD_TICK);
 	}
 
 	/** Through the tunnel, back from its other end, and then a husk goes through. */
@@ -841,6 +848,189 @@ public class SmokeTest implements ClientModInitializer {
 			check(husks.getFirst().getZ() > 78.0, "the tunnel should take the husk through, it is at " + husks.getFirst().position());
 			check(husks.getFirst().getHealth() == 60.0f && player().getHealth() == player().getMaxHealth(), "nobody should be hurt by it");
 		}));
+	}
+
+	/** The ninth move of fire, and blood bending. */
+	private void testDanceAndBlood(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			client.options.hideGui = false;
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			onServer(() -> {
+				player().serverLevel().setDayTime(6000);
+				// The scenes before this one leave a golem that fights along and a tunnel that carries everybody off.
+				player().serverLevel().getEntitiesOfClass(Entity.class, player().getBoundingBox().inflate(120.0),
+						entity -> entity instanceof GolemEntity || entity instanceof WindTunnelEntity).forEach(Entity::discard);
+				placeHusks();
+			});
+			bend(Element.WATER);
+		});
+		// The orb shrinks away in the look of water, also while wind is already in the slots.
+		at(start + 12, () -> key(GLFW.GLFW_KEY_V));
+		shots(start + 12, "x0_orb", 1, 7, 2);
+		at(start + 22, () -> key(GLFW.GLFW_KEY_B));
+		at(start + 24, () -> {
+			check(BendingMode.sub() == null && BendingMode.element() == Element.WIND, "wind should have no sub bending");
+			screenshot("x0_none");
+			bend(Element.WATER);
+			key(GLFW.GLFW_KEY_B);
+		});
+		at(start + 26, () -> screenshot("x0_blood_a"));
+		at(start + 38, () -> {
+			check(BendingMode.sub() == SubBending.BLOOD && BendingMode.element() == Element.WATER, "B should switch to blood");
+			screenshot("x0_blood_b");
+		});
+		testPuppet(start + 44);
+		testHeartstop(start + 160);
+		testTransfusion(start + 300);
+		testFireDance(start + 400);
+		at(start + 600, this::finish);
+	}
+
+	/** What the puppet has left before it is wrung. The other husk has struck back by then. */
+	private float puppetHealth;
+
+	/** One husk is made to walk over to another and beat it. */
+	private void testPuppet(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 46.0, 95.0, 50.0));
+		});
+		at(start + 4, () -> look(0.0f, 4.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "x1_seize", 2, 14, 3);
+		at(start + 24, () -> look(-24.0f, 2.0f));
+		shots(start + 24, "x1_lead", 3, 27, 6);
+		at(start + 54, () -> watchFrom(new Vec3(91.0, FLOOR_Y + 2.6, 53.4), -140.0f, 8.0f));
+		shots(start + 54, "x1_close", 2, 26, 3);
+		at(start + 82, () -> {
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) puppet: a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.getFirst().distanceTo(husks.get(1)) < 3.5f, "the puppet should walk to the other husk, it is at " + husks.getFirst().position());
+				check(husks.get(1).getHealth() < 56.0f, "the puppet should strike the other husk");
+				check(husks.get(1).getLastHurtByMob() == husks.getFirst(), "the blow should come from the puppet, so the other one turns on it");
+				puppetHealth = husks.getFirst().getHealth();
+			});
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			client.options.hideGui = true;
+		});
+		at(start + 86, () -> screenshot("x1_eyes"));
+		at(start + 90, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 90, "x1_wring", 1, 9, 2);
+		at(start + 104, () -> onServer(() -> {
+			check(husks.getFirst().getHealth() < puppetHealth - 5.0f, "wringing should hurt the puppet, it has " + husks.getFirst().getHealth());
+			check(PuppetEntity.of(player()) == null, "the strings should be gone");
+		}));
+	}
+
+	private void testHeartstop(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 45.5));
+		});
+		at(start + 4, () -> look(0.0f, -2.0f));
+		at(start + 8, () -> hold(numberKey(2), true));
+		shots(start + 8, "x2_back", 3, 30, 3);
+		at(start + 40, () -> watchFrom(new Vec3(95.6, FLOOR_Y + 2.4, 42.6), 90.0f, 4.0f));
+		shots(start + 40, "x2_side", 2, 20, 3);
+		at(start + 62, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		shots(start + 62, "x2_eyes", 2, 20, 3);
+		at(start + 84, () -> hold(numberKey(2), false));
+		shots(start + 84, "x2_fling", 1, 11, 2);
+		at(start + 104, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) heartstop: the husk has {} health at {}", husks.getFirst().getHealth(), husks.getFirst().position());
+			check(husks.getFirst().getHealth() < 48.0f, "every heartbeat should hurt");
+			check(husks.getFirst().getZ() > 48.0, "letting go should fling the husk away");
+			check(HeartstopEntity.of(player()) == null, "the heart should be gone");
+			placeHusks();
+			Mob bones = EntityType.SKELETON.create(player().serverLevel());
+			bones.setNoAi(true);
+			bones.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+			bones.moveTo(90.5, FLOOR_Y, 45.5, 180.0f, 0.0f);
+			player().serverLevel().addFreshEntity(bones);
+			hunter = bones;
+		}));
+		at(start + 112, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 118, () -> onServer(() -> {
+			check(HeartstopEntity.of(player()) == null, "a skeleton has no heart");
+			check(BendingManager.get(player()).water() >= 99, "a refused move should cost nothing");
+		}));
+	}
+
+	/** On the right mouse button. Three husks heal the player. */
+	private void testTransfusion(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> {
+				placeHusks(90.5, 46.5, 94.0, 45.0, 87.0, 45.0);
+				player().setHealth(8.0f);
+				player().getFoodData().setFoodLevel(10);
+			});
+		});
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "x3_back", 3, 27, 4);
+		at(start + 38, () -> watchFrom(new Vec3(96.4, FLOOR_Y + 4.4, 37.6), 48.0f, 24.0f));
+		shots(start + 38, "x3_side", 1, 25, 4);
+		at(start + 70, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) transfusion: a husk has {} health", husk.getHealth()));
+			ElementalMod.LOGGER.info("(smoke) transfusion: the player has {} health", player().getHealth());
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 54.0f), "all three should lose blood");
+			check(player().getHealth() > 14.0f, "the blood should heal the player, they have " + player().getHealth());
+		}));
+		at(start + 74, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> placeHusks(90.5, 46.5, 94.0, 45.0));
+		});
+		at(start + 78, () -> key(GLFW.GLFW_KEY_3));
+		shots(start + 78, "x3_eyes", 4, 20, 4);
+	}
+
+	private void testFireDance(int start) {
+		at(start, () -> {
+			bend(Element.FIRE);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(94.0, 42.0, 86.5, 39.0, 90.5, 48.0));
+		});
+		at(start + 2, () -> check(BendingMode.sub() == null, "the next element should come without blood"));
+		at(start + 6, () -> look(0.0f, 10.0f));
+		at(start + 8, () -> hold(numberKey(9), true));
+		shots(start + 8, "x4_back", 2, 22, 2);
+		at(start + 32, () -> watchFrom(new Vec3(100.0, FLOOR_Y + 5.6, 36.0), 55.0f, 28.0f));
+		shots(start + 32, "x4_side", 2, 24, 2);
+		at(start + 58, () -> hold(numberKey(9), false));
+		shots(start + 58, "x4_crack", 1, 19, 1);
+		at(start + 84, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) fire dance: a husk has {} health", husk.getHealth()));
+			check(husks.stream().limit(2).allMatch(husk -> husk.getHealth() < 56.0f), "the lashes should hit who is close");
+			check(husks.get(2).getHealth() < 54.0f, "the crack should hit who is ahead");
+			placeHusks(90.5, 46.0);
+		}));
+		at(start + 88, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			look(0.0f, 5.0f);
+		});
+		at(start + 92, () -> hold(numberKey(9), true));
+		shots(start + 92, "x4_eyes", 4, 22, 3);
+		at(start + 116, () -> hold(numberKey(9), false));
+		shots(start + 116, "x4_eyes_crack", 2, 12, 2);
+		at(start + 136, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks());
+		});
+		// A tap is still a whole turn.
+		at(start + 140, () -> key(GLFW.GLFW_KEY_9));
+		at(start + 150, () -> check(FireDanceEntity.of(client.player) != null, "a tap should still dance"));
+		at(start + 180, () -> check(FireDanceEntity.of(client.player) == null, "the dance should be over"));
 	}
 
 	/** The coal has to jump over to the second husk and burst there. */

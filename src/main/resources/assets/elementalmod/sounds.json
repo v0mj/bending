@@ -479,6 +479,46 @@
     "subtitle": "subtitles.elementalmod.fire_whip_crack",
     "sounds": [{ "name": "minecraft:entity.firework_rocket.blast", "type": "event", "volume": 1.2, "pitch": 1.3 }]
   },
+  "fire_dance_whirl": {
+    "subtitle": "subtitles.elementalmod.fire_dance_whirl",
+    "sounds": [{"name": "minecraft:item.firecharge.use", "type": "event", "volume": 0.6, "pitch": 1.25}]
+  },
+  "fire_dance_crack": {
+    "subtitle": "subtitles.elementalmod.fire_dance_crack",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "volume": 0.8, "pitch": 1.35}]
+  },
+  "puppet_seize": {
+    "subtitle": "subtitles.elementalmod.puppet_seize",
+    "sounds": [{"name": "minecraft:entity.evoker.prepare_attack", "type": "event", "volume": 0.7, "pitch": 1.5}]
+  },
+  "puppet_strike": {
+    "subtitle": "subtitles.elementalmod.puppet_strike",
+    "sounds": [{"name": "minecraft:entity.player.attack.strong", "type": "event", "volume": 1, "pitch": 0.8}]
+  },
+  "puppet_wring": {
+    "subtitle": "subtitles.elementalmod.puppet_wring",
+    "sounds": [{"name": "minecraft:entity.player.attack.crit", "type": "event", "volume": 1, "pitch": 0.6}]
+  },
+  "heartstop_seize": {
+    "subtitle": "subtitles.elementalmod.heartstop_seize",
+    "sounds": [{"name": "minecraft:entity.evoker.prepare_attack", "type": "event", "volume": 0.7, "pitch": 1.2}]
+  },
+  "heartbeat": {
+    "subtitle": "subtitles.elementalmod.heartbeat",
+    "sounds": [{"name": "minecraft:entity.warden.heartbeat", "type": "event", "volume": 1, "pitch": 1}]
+  },
+  "heartstop_fling": {
+    "subtitle": "subtitles.elementalmod.heartstop_fling",
+    "sounds": [{"name": "minecraft:entity.player.attack.knockback", "type": "event", "volume": 1, "pitch": 0.7}]
+  },
+  "transfusion": {
+    "subtitle": "subtitles.elementalmod.transfusion",
+    "sounds": [{"name": "minecraft:block.honey_block.slide", "type": "event", "volume": 1, "pitch": 0.6}]
+  },
+  "transfusion_heal": {
+    "subtitle": "subtitles.elementalmod.transfusion_heal",
+    "sounds": [{"name": "minecraft:entity.generic.drink", "type": "event", "volume": 0.7, "pitch": 0.8}]
+  },
   "fireflies_start": {
     "subtitle": "subtitles.elementalmod.fireflies_start",
     "sounds": [{ "name": "minecraft:block.candle.ambient", "type": "event", "volume": 2, "pitch": 1.4 }]

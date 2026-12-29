@@ -10,7 +10,12 @@ import com.elementalmod.client.bending.BoulderEffect;
 import com.elementalmod.client.bending.FirefliesEffect;
 import com.elementalmod.client.bending.FissureEffect;
 import com.elementalmod.client.bending.GolemEffect;
+import com.elementalmod.client.bending.FireDanceEffect;
 import com.elementalmod.client.bending.FireWhipEffect;
+import com.elementalmod.client.bending.HeartstopEffect;
+import com.elementalmod.client.bending.PuppetEffect;
+import com.elementalmod.client.bending.SeizedBodies;
+import com.elementalmod.client.bending.TransfusionEffect;
 import com.elementalmod.client.bending.HotPotatoEffect;
 import com.elementalmod.client.bending.LaunchPadEffect;
 import com.elementalmod.client.bending.PhoenixEffect;
@@ -18,7 +23,10 @@ import com.elementalmod.client.bending.StoneArmorEffect;
 import com.elementalmod.client.render.GhostLights;
 import com.elementalmod.entity.FirefliesEntity;
 import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.FireDanceEntity;
 import com.elementalmod.entity.FireWhipEntity;
+import com.elementalmod.entity.HeartstopEntity;
+import com.elementalmod.entity.PuppetEntity;
 import com.elementalmod.entity.HotPotatoEntity;
 import com.elementalmod.entity.PhoenixEntity;
 import com.elementalmod.entity.StoneArmorEntity;
@@ -179,6 +187,10 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.LITTLE_SUN, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOT_POTATO, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIRE_WHIP, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FIRE_DANCE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PUPPET, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.HEARTSTOP, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TRANSFUSION, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);
 		// Stone Armor is a layer of the player instead.
@@ -248,6 +260,11 @@ public class ElementalModClient implements ClientModInitializer {
 			LittleSunEffect.reset();
 			HotPotatoEffect.reset();
 			FireWhipEffect.reset();
+			FireDanceEffect.reset();
+			PuppetEffect.reset();
+			HeartstopEffect.reset();
+			TransfusionEffect.reset();
+			SeizedBodies.reset();
 			FirefliesEffect.reset();
 				PhoenixEffect.reset();
 			GhostLights.reset();
@@ -295,6 +312,11 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(LittleSunEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(HotPotatoEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(FireWhipEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FireDanceEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(PuppetEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(HeartstopEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(TransfusionEffect::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(SeizedBodies::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(FirefliesEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(PhoenixEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BoulderEffect::tick);
@@ -373,6 +395,12 @@ public class ElementalModClient implements ClientModInitializer {
 				HotPotatoEffect.onRemoved(coal);
 			} else if (entity instanceof FireWhipEntity whip) {
 				FireWhipEffect.onRemoved(whip);
+			} else if (entity instanceof FireDanceEntity dance) {
+				FireDanceEffect.onRemoved(dance);
+			} else if (entity instanceof PuppetEntity puppet) {
+				PuppetEffect.onRemoved(puppet);
+			} else if (entity instanceof HeartstopEntity heart) {
+				HeartstopEffect.onRemoved(heart);
 			} else if (entity instanceof FirefliesEntity swarm) {
 				FirefliesEffect.onRemoved(swarm);
 			} else if (entity instanceof PhoenixEntity phoenix) {
@@ -394,6 +422,9 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FrostEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(TidalWallEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WhaleEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(PuppetEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(HeartstopEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(TransfusionEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(RechargeEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WaterDrops::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(WindTunnelEffect::render);
@@ -415,6 +446,7 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FlameFistEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HotPotatoEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireWhipEffect::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(FireDanceEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(FirefliesEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(PhoenixEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(Flames::render);

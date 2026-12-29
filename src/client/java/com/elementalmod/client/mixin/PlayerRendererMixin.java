@@ -1,6 +1,7 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.CloudDragonEffect;
+import com.elementalmod.client.bending.FireDanceEffect;
 import com.elementalmod.client.bending.FireJetsEffect;
 import com.elementalmod.client.bending.StoneArmorEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
@@ -24,6 +25,7 @@ abstract class PlayerRendererMixin {
 		WhirlballEffect.turnBody(player, pose, partialTick);
 		FireJetsEffect.turnBody(player, pose, partialTick);
 		CloudDragonEffect.turnBody(player, pose, bodyYaw, partialTick);
+		FireDanceEffect.turnBody(player, pose, bodyYaw, partialTick);
 	}
 
 	/** The arm that the game itself draws in first person, while no movement goes on. */

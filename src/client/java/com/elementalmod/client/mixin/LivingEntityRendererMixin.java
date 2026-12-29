@@ -1,6 +1,7 @@
 package com.elementalmod.client.mixin;
 
 import com.elementalmod.client.bending.BalloonEffect;
+import com.elementalmod.client.bending.SeizedBodies;
 import com.elementalmod.entity.MoleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
@@ -32,16 +33,19 @@ abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends Entit
 			target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V"))
 	private void elementalmod$balloonTurn(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
 		BalloonEffect.turnBody(entity, pose, partialTick);
+		SeizedBodies.turnBody(entity, pose, partialTick);
 	}
 
 	@Inject(method = RENDER, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
 			target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
 	private void elementalmod$inflate(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
 		BalloonEffect.inflate(entity, model, pose, partialTick);
+		SeizedBodies.pose(entity, model, partialTick);
 	}
 
 	@Inject(method = RENDER, at = @At("RETURN"))
 	private void elementalmod$deflate(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
+		SeizedBodies.loosen();
 		BalloonEffect.deflate();
 	}
 }

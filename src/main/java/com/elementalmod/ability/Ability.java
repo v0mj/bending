@@ -2,6 +2,7 @@ package com.elementalmod.ability;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 /** One bending move. Cost and cooldown are enforced by BendingManager before cast() runs. */
 public abstract class Ability {
@@ -21,6 +22,12 @@ public abstract class Ability {
 
 	public Element element() {
 		return Element.WATER;
+	}
+
+	/** The special art of the element that this move belongs to, or null for the element itself. */
+	@Nullable
+	public SubBending sub() {
+		return null;
 	}
 
 	/** Taken from the meter, if the element has one. It is also the practice that a cast gives. */

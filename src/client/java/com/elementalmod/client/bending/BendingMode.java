@@ -4,6 +4,7 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import com.elementalmod.bending.Attunement;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.hud.BendingHud;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -37,6 +39,8 @@ public final class BendingMode {
 			"key.elementalmod.tentacles", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.elementalmod"));
 	public static final KeyMapping SWITCH_ELEMENT = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.switch_element", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "category.elementalmod"));
+	private static final KeyMapping SUB_BENDING = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.elementalmod.sub_bending", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "category.elementalmod"));
 	public static final KeyMapping SKILL_TREE = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.elementalmod.skill_tree", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "category.elementalmod"));
 
@@ -44,6 +48,10 @@ public final class BendingMode {
 	private static Element element = Element.WATER;
 	/** The slot that is selected for each element. */
 	private static final int[] selected = new int[Element.values().length];
+	/** The sub bending in the slots, or null for the element itself. */
+	@Nullable
+	private static SubBending sub;
+	private static final int[] selectedOfSub = new int[SubBending.values().length];
 
 	/** What the server believes to be bent right now, or null while bending mode is off. */
 	@Nullable
@@ -72,7 +80,7 @@ public final class BendingMode {
 	}
 
 	public static int selected() {
-		return selected[element.ordinal()];
+		return sub == null ? selected[element.ordinal()] : selectedOfSub[sub.ordinal()];
 	}
 
 	/** The element whose moves are in the slots. */
@@ -80,19 +88,31 @@ public final class BendingMode {
 		return element;
 	}
 
+	/** The sub bending whose moves are in the slots, or null for the element itself. */
+	@Nullable
+	public static SubBending sub() {
+		return sub;
+	}
+
+	private static List<Ability> moves() {
+		return sub == null ? Abilities.of(element) : Abilities.of(sub);
+	}
+
 	/** The move in a slot, or null if the slot is empty. Slots follow registration order for now. */
 	@Nullable
 	public static Ability move(int slot) {
-		List<Ability> moves = Abilities.of(element);
+		List<Ability> moves = moves();
 		return slot < Math.min(moves.size(), SLOTS) ? moves.get(slot) : null;
 	}
 
 	public static void reset() {
 		on = false;
 		element = Element.WATER;
+		sub = null;
 		attuned = null;
 		Attunement.setOwn(null);
 		Arrays.fill(selected, 0);
+		Arrays.fill(selectedOfSub, 0);
 		heldKey = null;
 		attackDown = false;
 		useDown = false;
@@ -120,8 +140,8 @@ public final class BendingMode {
 		while (TENTACLES.consumeClick()) {
 			// Works from normal play too, and then turns bending mode on by itself.
 			on = true;
-			switchTo(Element.WATER);
-			if (isActive()) {
+			switchTo(Element.WATER, null);
+			if (isActive() && sub == null) {
 				press(client, Abilities.of(Element.WATER).indexOf(Abilities.TENTACLES), TENTACLES);
 			}
 		}
@@ -131,7 +151,16 @@ public final class BendingMode {
 		}
 
 		while (SWITCH_ELEMENT.consumeClick()) {
-			switchTo(element.next());
+			switchTo(element.next(), null);
+		}
+		while (SUB_BENDING.consumeClick()) {
+			SubBending special = SubBending.of(element);
+			if (special == null) {
+				client.player.displayClientMessage(Component.translatable("message.elementalmod.no_sub_bending",
+						Component.translatable("element.elementalmod." + element.id())), true);
+			} else {
+				switchTo(element, sub == null ? special : null);
+			}
 		}
 		for (int slot = 0; slot < SLOTS; slot++) {
 			while (client.options.keyHotbarSlots[slot].consumeClick()) {
@@ -149,14 +178,14 @@ public final class BendingMode {
 			if (TentaclesEffect.isOn(client.player)) {
 				ClientPlayNetworking.send(new TentaclesPayload(true));
 			} else {
-				// The defensive move of the element.
-				Ability shield = switch (element) {
+				// The defensive move of what is in the slots.
+				Ability shield = sub == SubBending.BLOOD ? Abilities.TRANSFUSION : switch (element) {
 					case WATER -> Abilities.TIDAL_WALL;
 					case WIND -> Abilities.STORM_EYE;
 					case FIRE -> Abilities.FIRE_WALL;
 					case EARTH -> Abilities.BULWARK;
 				};
-				press(client, Abilities.of(element).indexOf(shield), client.options.keyUse);
+				press(client, moves().indexOf(shield), client.options.keyUse);
 			}
 		}
 		if (heldKey != null && !heldKey.isDown()) {
@@ -211,15 +240,20 @@ public final class BendingMode {
 
 	private static void select(int slot) {
 		if (selected() != slot) {
-			selected[element.ordinal()] = slot;
+			if (sub == null) {
+				selected[element.ordinal()] = slot;
+			} else {
+				selectedOfSub[sub.ordinal()] = slot;
+			}
 			BendingHud.showMoveName();
 		}
 	}
 
-	private static void switchTo(Element next) {
+	private static void switchTo(Element next, @Nullable SubBending nextSub) {
 		// A move that is growing keeps its element.
-		if (element != next && heldKey == null) {
+		if ((element != next || sub != nextSub) && heldKey == null) {
 			element = next;
+			sub = nextSub;
 			BendingHud.onElementChanged();
 		}
 	}

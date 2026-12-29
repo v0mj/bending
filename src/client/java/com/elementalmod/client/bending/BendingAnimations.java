@@ -136,6 +136,12 @@ public final class BendingAnimations {
 			case PHOENIX_REBIRTH -> "phoenix_rebirth";
 			case FIRE_WHIP -> "fire_whip";
 			case FIRE_WHIP_YANK -> "fire_whip_yank";
+			case FIRE_DANCE_CRACK -> "fire_dance_crack";
+			case PUPPET -> "puppet";
+			case PUPPET_WRING -> "puppet_wring";
+			case HEARTSTOP -> "heartstop";
+			case HEARTSTOP_FLING -> "heartstop_fling";
+			case TRANSFUSION -> "transfusion";
 			case LAUNCH_PAD -> "launch_pad";
 			case FISSURE -> "fissure";
 			case FISSURE_SHUT -> "fissure_shut";
@@ -191,7 +197,8 @@ public final class BendingAnimations {
 			if (OctopusEffect.isAround(player) || TentaclesEffect.isOn(player) || WaterSurfEffect.isSurfing(player)
 					|| KiteEffect.isFlying(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 					|| StormEyeEffect.isAround(player) || isSteering(player)
-					|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || DragonBreathEffect.isBreathing(player)) {
+					|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || DragonBreathEffect.isBreathing(player)
+					|| FireDanceEffect.isDancing(player) || PuppetEffect.isLeading(player) || HeartstopEffect.isClutching(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -497,7 +504,10 @@ public final class BendingAnimations {
 		private static final int BREATHING = 10;
 		private static final int FLYING = 11;
 		private static final int RIDING = 12;
-		private static final int STANCES = 13;
+		private static final int DANCING = 13;
+		private static final int LEADING = 14;
+		private static final int CLUTCHING = 15;
+		private static final int STANCES = 16;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -539,6 +549,9 @@ public final class BendingAnimations {
 			fade(WHIRLING, StormEyeEffect.isAround(player), STANCE_FADE);
 			fade(STEERING, isSteering(player), STANCE_FADE);
 			fade(BREATHING, DragonBreathEffect.isBreathing(player), STANCE_FADE);
+			fade(DANCING, FireDanceEffect.isDancing(player), 0.4f);
+			fade(LEADING, PuppetEffect.isLeading(player), STANCE_FADE);
+			fade(CLUTCHING, HeartstopEffect.isClutching(player), STANCE_FADE);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
 			fade(RIDING, CloudDragonEffect.isRiding(player), 1.0f);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player))) {
@@ -563,7 +576,7 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING) && isCarried();
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING) && isCarried();
 				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
 		}
@@ -582,6 +595,9 @@ public final class BendingAnimations {
 			addStance(sample, RIDING, DRAGON_STANCE, ticks, partialTick);
 			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
+			addStance(sample, LEADING, "puppet_stance", ticks, partialTick);
+			addStance(sample, CLUTCHING, "heartstop_stance", ticks, partialTick);
+			addStance(sample, DANCING, "fire_dance_stance", ticks, partialTick);
 			addStance(sample, WHIRLING, "storm_eye_stance", ticks, partialTick);
 			addStance(sample, OCTOPUS, "octopus_stance", ticks, partialTick);
 			addStance(sample, TENTACLES, "tentacles_stance", ticks, partialTick);

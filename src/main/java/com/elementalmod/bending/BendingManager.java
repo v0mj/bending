@@ -5,6 +5,7 @@ import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
+import com.elementalmod.entity.BentBlood;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.FrozenEntity;
@@ -84,7 +85,7 @@ public final class BendingManager {
 			Ground.forget(handler.getPlayer().getUUID());
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
-			if (isBentWater(source)) {
+			if (isBentWater(source) && !(source.getDirectEntity() instanceof BentBlood)) {
 				Soaked.soak(entity);
 			}
 			if (source.getDirectEntity() instanceof BentFire && source.getEntity() instanceof ServerPlayer player && taken > 0.0f) {

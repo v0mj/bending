@@ -3,6 +3,7 @@ package com.elementalmod.client.hud;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Ability;
 import com.elementalmod.ability.Element;
+import com.elementalmod.ability.SubBending;
 import com.elementalmod.bending.BendingData;
 import com.elementalmod.bending.Ground;
 import com.elementalmod.client.ElementalModClient;
@@ -38,6 +39,9 @@ public final class BendingHud {
 
 	/** Crumbs that fall fast. */
 	private static final Look EARTH_LOOK = new Look("hud/earth_", 0xF2DEB4, 0xC79A62, 0x7C5A3A, 330.0f);
+
+	/** Thick drops. The orb still shows the water that is left, because blood is mostly water. */
+	private static final Look BLOOD_LOOK = new Look("hud/blood_", 0xFFB3A6, 0xE8323C, 0x8E1022, 260.0f);
 
 	private static final int HOTBAR_WIDTH = 182;
 	private static final int SLOT_SPACING = 20;
@@ -75,6 +79,9 @@ public final class BendingHud {
 	/** How far the orb is there, 0 to 1. */
 	private static float orb;
 	private static boolean hadOrb;
+	/** What the orb belongs to. Wind has none, so while it shrinks away it still looks like the one before. */
+	private static Element orbElement = Element.WATER;
+	private static Look orbLook = WATER_LOOK;
 	private static float shownHeat;
 	private static float lastHeat;
 	private static boolean wasFierce;
@@ -106,6 +113,9 @@ public final class BendingHud {
 	}
 
 	private static Look look() {
+		if (BendingMode.sub() == SubBending.BLOOD) {
+			return BLOOD_LOOK;
+		}
 		return switch (BendingMode.element()) {
 			case WATER -> WATER_LOOK;
 			case WIND -> WIND_LOOK;
@@ -122,9 +132,13 @@ public final class BendingHud {
 		return BendingMode.element() == Element.EARTH;
 	}
 
+	private static boolean isOrbOf(Element element) {
+		return orbElement == element;
+	}
+
 	/** How full the orb is, 0 to 1. */
 	private static float fullness() {
-		return isFire() ? Mth.lerp(shownHeat, PILOT_FLAME, 1.0f) : Math.min(1.0f, shownWater / ElementalModClient.bending().maxWater());
+		return isOrbOf(Element.FIRE) ? Mth.lerp(shownHeat, PILOT_FLAME, 1.0f) : Math.min(1.0f, shownWater / ElementalModClient.bending().maxWater());
 	}
 
 	public static void onCast(int slot) {
@@ -168,6 +182,10 @@ public final class BendingHud {
 
 		boolean hasMeter = ElementalModClient.hasMeter(BendingMode.element());
 		boolean hasOrb = hasMeter || isFire() || isEarth();
+		if (hasOrb) {
+			orbElement = BendingMode.element();
+			orbLook = look();
+		}
 		if (hasOrb != hadOrb && transition == 1.0f) {
 			slosh = Math.max(slosh, 2.0f);
 			splash(18);
@@ -347,17 +365,17 @@ public final class BendingHud {
 		pose.translate(x + 2.5f * alert * Mth.sin(sinceAlert * 55.0f), y, 0.0f);
 		pose.scale(scale, scale, 1.0f);
 
-		centered(graphics, look().orbBack, ORB_SIZE);
-		if (isEarth()) {
+		centered(graphics, orbLook.orbBack, ORB_SIZE);
+		if (isOrbOf(Element.EARTH)) {
 			drawGround(graphics);
 		} else {
 			drawOrbFill(graphics);
 		}
 		graphics.setColor(1.0f, 1.0f - 0.65f * alert, 1.0f - 0.7f * alert, 1.0f);
-		centered(graphics, look().orbGlass, ORB_SIZE);
+		centered(graphics, orbLook.orbGlass, ORB_SIZE);
 		graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-		if (!isFire() && !isEarth()) {
+		if (isOrbOf(Element.WATER)) {
 			String amount = Integer.toString(Math.round(shownWater));
 			int color = alert > 0.0f ? 0xFFFF9A8C : 0xFFF2FCFF;
 			var font = Minecraft.getInstance().font;
@@ -381,7 +399,7 @@ public final class BendingHud {
 	/** Water with waves, or fire with tongues that lick up. */
 	private static void drawOrbFill(GuiGraphics graphics) {
 		float share = fullness();
-		boolean fire = isFire();
+		boolean fire = isOrbOf(Element.FIRE);
 		float surface = WATER_SIZE - share * (WATER_SIZE - 3);
 		float height = (fire ? 2.4f + 0.6f * slosh : 0.9f + slosh) * Math.min(1.0f, share * 6.0f);
 		float time = Util.getMillis() % 1_000_000L / 1000.0f * (fire ? 2.2f : 1.0f);
@@ -397,6 +415,8 @@ public final class BendingHud {
 
 		if (fire) {
 			graphics.setColor(0.75f, 0.62f, 0.66f, 0.8f);
+		} else if (orbLook == BLOOD_LOOK) {
+			graphics.setColor(0.66f, 0.6f, 0.7f, 0.8f);
 		} else {
 			graphics.setColor(0.62f, 0.80f, 0.95f, 0.75f);
 		}
@@ -408,7 +428,7 @@ public final class BendingHud {
 			int x = column - half;
 			int y = front[column] - half;
 			if (Math.hypot(x + 0.5, y + 0.5) < half - 0.5) {
-				fill(graphics, x, y, x + 1, y + 1, 0xFF000000 | look().nameColor);
+				fill(graphics, x, y, x + 1, y + 1, 0xFF000000 | orbLook.nameColor);
 			}
 		}
 	}
@@ -425,7 +445,7 @@ public final class BendingHud {
 			if (column == WATER_SIZE || tops[column] != tops[start]) {
 				int top = tops[start];
 				if (top < WATER_SIZE) {
-					graphics.blitSprite(look().orbFill, WATER_SIZE, WATER_SIZE, start, top,
+					graphics.blitSprite(orbLook.orbFill, WATER_SIZE, WATER_SIZE, start, top,
 							start - half, top - half, column - start, WATER_SIZE - top);
 				}
 				start = column;
@@ -443,7 +463,8 @@ public final class BendingHud {
 		}
 		Minecraft client = Minecraft.getInstance();
 		int y = graphics.guiHeight() - (client.gameMode.canHurtPlayer() ? 59 : 45);
-		Component name = namesElement ? Component.translatable("element.elementalmod." + BendingMode.element().id())
+		String bent = BendingMode.sub() == null ? BendingMode.element().id() : BendingMode.sub().id();
+		Component name = namesElement ? Component.translatable("element.elementalmod." + bent)
 				: Component.translatable(move.id().toLanguageKey("ability"));
 		graphics.drawCenteredString(client.font, name, graphics.guiWidth() / 2, y, alpha << 24 | look().nameColor);
 	}
@@ -464,7 +485,7 @@ public final class BendingHud {
 	private static void splash(int count) {
 		float surface = WATER_SIZE / 2.0f - fullness() * WATER_SIZE;
 		for (int i = 0; i < count; i++) {
-			DROPLETS.add(new Droplet((RANDOM.nextFloat() - 0.5f) * 18.0f, Math.max(surface, -13.0f), look()));
+			DROPLETS.add(new Droplet((RANDOM.nextFloat() - 0.5f) * 18.0f, Math.max(surface, -13.0f), orbLook));
 		}
 	}
 

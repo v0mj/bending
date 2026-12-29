@@ -14,7 +14,11 @@ import com.elementalmod.entity.FireJetsEntity;
 import com.elementalmod.entity.FirefliesEntity;
 import com.elementalmod.entity.FissureEntity;
 import com.elementalmod.entity.GolemEntity;
+import com.elementalmod.entity.FireDanceEntity;
 import com.elementalmod.entity.FireWhipEntity;
+import com.elementalmod.entity.HeartstopEntity;
+import com.elementalmod.entity.PuppetEntity;
+import com.elementalmod.entity.TransfusionEntity;
 import com.elementalmod.entity.HotPotatoEntity;
 import com.elementalmod.entity.LaunchPadEntity;
 import com.elementalmod.entity.PhoenixEntity;
@@ -160,6 +164,10 @@ public final class ModEntities {
 	public static final EntityType<FireWallEntity> FIRE_WALL = registerBent("fire_wall", FireWallEntity::new);
 	public static final EntityType<HotPotatoEntity> HOT_POTATO = registerBent("hot_potato", HotPotatoEntity::new);
 	public static final EntityType<FireWhipEntity> FIRE_WHIP = registerBent("fire_whip", FireWhipEntity::new);
+	public static final EntityType<FireDanceEntity> FIRE_DANCE = registerBent("fire_dance", FireDanceEntity::new);
+	public static final EntityType<PuppetEntity> PUPPET = registerBent("puppet", PuppetEntity::new);
+	public static final EntityType<HeartstopEntity> HEARTSTOP = registerBent("heartstop", HeartstopEntity::new);
+	public static final EntityType<TransfusionEntity> TRANSFUSION = registerBent("transfusion", TransfusionEntity::new);
 	public static final EntityType<FirefliesEntity> FIREFLIES = registerBent("fireflies", FirefliesEntity::new);
 	public static final EntityType<PhoenixEntity> PHOENIX = registerBent("phoenix", PhoenixEntity::new);
 	public static final EntityType<FireJetsEntity> FIRE_JETS = Registry.register(BuiltInRegistries.ENTITY_TYPE,

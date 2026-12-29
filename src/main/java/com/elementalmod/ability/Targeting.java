@@ -36,8 +36,9 @@ public final class Targeting {
 		return find(player, range, target -> canHurt(player, target));
 	}
 
+	/** The target closest to the middle of the view that is wanted, or null. */
 	@Nullable
-	private static LivingEntity find(ServerPlayer player, double range, Predicate<LivingEntity> isWanted) {
+	public static LivingEntity find(ServerPlayer player, double range, Predicate<LivingEntity> isWanted) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
 		return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range), target -> {

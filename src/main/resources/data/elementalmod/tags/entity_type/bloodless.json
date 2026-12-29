@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#minecraft:skeletons",
+    "minecraft:iron_golem",
+    "minecraft:snow_golem",
+    "minecraft:slime",
+    "minecraft:magma_cube",
+    "minecraft:blaze",
+    "minecraft:breeze",
+    "minecraft:vex",
+    "minecraft:allay",
+    "minecraft:shulker",
+    "minecraft:ghast",
+    "minecraft:warden",
+    "minecraft:wither",
+    "minecraft:armor_stand",
+    "elementalmod:golem",
+    "elementalmod:mirror"
+  ]
+}

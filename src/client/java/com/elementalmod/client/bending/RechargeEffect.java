@@ -90,9 +90,9 @@ public final class RechargeEffect {
 		return ElementalModClient.charge() >= 0.0f;
 	}
 
-	/** Not while surfing, in octopus form or with tentacles: the water around the player already tells the story then. */
+	/** Not while bending blood, surfing, in octopus form or with tentacles: the water around the player already tells the story then. */
 	private static boolean isRecharging() {
-		return BendingMode.isActive() && BendingMode.element() == Element.WATER && !WaterSurfEffect.isSurfing(Minecraft.getInstance().player)
+		return BendingMode.isActive() && BendingMode.element() == Element.WATER && BendingMode.sub() == null && !WaterSurfEffect.isSurfing(Minecraft.getInstance().player)
 				&& !OctopusEffect.isAround(Minecraft.getInstance().player)
 				&& !TentaclesEffect.isOn(Minecraft.getInstance().player)
 				&& (ElementalModClient.bending().water() < ElementalModClient.bending().maxWater()

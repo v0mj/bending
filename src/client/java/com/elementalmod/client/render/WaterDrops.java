@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Loose water that falls: drips from streams, and the puffs and drops of a splash. */
+/** Loose water or blood that falls: drips from streams, and the puffs and drops of a splash. */
 public final class WaterDrops {
 	private static final int MAX_DROPS = 500;
 	private static final double GRAVITY = 0.045;
@@ -30,6 +30,20 @@ public final class WaterDrops {
 
 	public static void drip(Vec3 position, Vec3 velocity) {
 		add(new Drop(position, velocity.add(spread(0.05)), 0.018f + RANDOM.nextFloat() * 0.022f, false));
+	}
+
+	/** The same with blood. */
+	public static void bleed(Vec3 position, Vec3 velocity) {
+		Drop drop = new Drop(position, velocity.add(spread(0.05)), 0.022f + RANDOM.nextFloat() * 0.026f, false);
+		drop.blood = true;
+		add(drop);
+	}
+
+	/** Blood bursting outward from a point, like burst. */
+	public static void burstBlood(Vec3 center, int puffs, double speed, float size) {
+		int before = DROPS.size();
+		burst(center, puffs, speed, size);
+		DROPS.subList(before, DROPS.size()).forEach(drop -> drop.blood = true);
 	}
 
 	/** One loose puff. The size is its radius in blocks. */
@@ -68,7 +82,8 @@ public final class WaterDrops {
 		float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(true);
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 		WaterBlobs water = WaterBlobs.at(buffers, DROPS.getFirst().start);
-		DROPS.forEach(drop -> drop.draw(water, partialTick));
+		WaterBlobs blood = WaterBlobs.blood(buffers, DROPS.getFirst().start);
+		DROPS.forEach(drop -> drop.draw(drop.blood ? blood : water, partialTick));
 		buffers.endBatch(WaterBlobs.RENDER_TYPE);
 	}
 
@@ -93,6 +108,7 @@ public final class WaterDrops {
 		private Vec3 previous;
 		private Vec3 velocity;
 		private int age;
+		private boolean blood;
 
 		private Drop(Vec3 position, Vec3 velocity, float size, boolean puff) {
 			this.start = position;

@@ -39,6 +39,9 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `steer_stance` | 40 | Steering something far away, the tornado or the dragon: the right hand points ahead at it and draws small curves, the left arm is far behind. Aim 0.8 |
 | `dragon_stance` | 30 | Riding the Cloud Dragon: a low, long lunge along its back, the chest far ahead, both hands on the ends of its antlers, which bend to wherever the hands are here. The game tilts and banks the whole body. Aim 0 |
 | `breath_stance` | 20 | Breathing fire: the chest far ahead, both arms thrown back and out, shaking a little with the force. Aim 0 |
+| `fire_dance_stance` | 24 | Whirling with a lash in each hand: both arms wide and long, one low and one high, leaning back. The game spins the whole body with the lashes. Aim 0 |
+| `puppet_stance` | 40 | Leading somebody on strings: both hands ahead at the height of the face, going up and down in turn. Aim 0.5 |
+| `heartstop_stance` | 16 | A heart above the right fist, which is stretched out and trembles, the left arm far behind. Aim 0.7 |
 | `jets_stance` | 30 | Flying on jets of fire: stretched out, both hands down beside the hips with the palms to the ground. The game lays the whole body into the flight. The flames start where the hands and feet are, see `NOZZLES`. Aim 0 |
 
 ## Moves
@@ -99,6 +102,7 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `phoenix_dive` | 28 | The wings of the arms fold: by tick 4.5 the right hand is thrust down ahead, held until 15, the left one behind. Aim 0.5 |
 | `fire_whip` | 30 | 0-1 coiled far to the right with the right hand behind, 1-7 the arm sweeps flat across to the left with hips and chest, held until 14. Aim 0.3 |
 | `fire_whip_yank` | 28 | Starts as the whip wraps around somebody: 0-2.2 both hands reach ahead on the whip, by tick 4.5 the whole weight has hauled it to the right hip, held until 14. The target starts to fly at 3. Aim 0.2 |
+| `fire_dance_crack` | 34 | Starts in the whirl: by tick 2 both hands are thrown up behind the head, by tick 6 the whole body has come down in a lunge as the lashes hit the ground, held until 16. Aim 0 |
 | `phoenix_rebirth` | 42 | 0-4 sunk down, by tick 10 thrown upright with the chest and both arms wide open, held until 24. Aim 0 |
 | `launch_pad` | 24 | 0-1 a deep squat, by tick 3 stretched out with the right fist straight up, held until 12. The legs only join in on the ground. Aim 0 |
 | `fissure` | 30 | 0-2.4 the right knee and both arms are high, the foot stomps at tick 4 with both arms pressed down, held until 15. Aim 0 |
@@ -106,3 +110,8 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `stone_armor` | 34 | 0-3 both hands reach down to the sides, by tick 11 they are crossed ahead of the chest as the rocks arrive, held until 21. Aim 0 |
 | `stone_armor_shoot` | 26 | Starts crossed. By tick 3 both arms burst open ahead as the rocks fly off one after another, held until 14. Aim 0.6 |
 | `golem` | 42 | 0-4 both hands dig into the ground, by tick 11 they have heaved the giant up, held until 24. While the key makes it grow, the clip waits at 13. Aim 0 |
+| `puppet` | 20 | By tick 3 both hands reach low ahead, by tick 9 they have pulled the strings up. Ends in `puppet_stance`. Aim 0.5 |
+| `puppet_wring` | 26 | Starts in `puppet_stance`: by tick 3.5 both arms cross and twist with the whole chest, held until 13. Aim 0.4 |
+| `heartstop` | 18 | By tick 3 the right hand has shot out to grab, by tick 9 it lifts. Ends in `heartstop_stance`. Aim 0.7 |
+| `heartstop_fling` | 28 | Starts in `heartstop_stance`: by tick 3 the right arm has thrown somebody across to the left, held until 13. Aim 0.5 |
+| `transfusion` | 60 | By tick 3.5 both hands reach ahead, by tick 12 they have torn the blood out and are wide open, the chest up, until 47. The blood arrives at 12 and ends at 48. Aim 0.3 |

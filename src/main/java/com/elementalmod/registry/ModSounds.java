@@ -102,6 +102,16 @@ public final class ModSounds {
 	public static final SoundEvent FIRE_WHIP_HIT = register("fire_whip_hit");
 	public static final SoundEvent FIRE_WHIP_YANK = register("fire_whip_yank");
 	public static final SoundEvent FIRE_WHIP_CRACK = register("fire_whip_crack");
+	public static final SoundEvent FIRE_DANCE_WHIRL = register("fire_dance_whirl");
+	public static final SoundEvent FIRE_DANCE_CRACK = register("fire_dance_crack");
+	public static final SoundEvent PUPPET_SEIZE = register("puppet_seize");
+	public static final SoundEvent PUPPET_STRIKE = register("puppet_strike");
+	public static final SoundEvent PUPPET_WRING = register("puppet_wring");
+	public static final SoundEvent HEARTSTOP_SEIZE = register("heartstop_seize");
+	public static final SoundEvent HEARTBEAT = register("heartbeat");
+	public static final SoundEvent HEARTSTOP_FLING = register("heartstop_fling");
+	public static final SoundEvent TRANSFUSION = register("transfusion");
+	public static final SoundEvent TRANSFUSION_HEAL = register("transfusion_heal");
 	public static final SoundEvent FIREFLIES_START = register("fireflies_start");
 	public static final SoundEvent FIREFLIES_DIVE = register("fireflies_dive");
 	public static final SoundEvent FIREFLIES_HIT = register("fireflies_hit");

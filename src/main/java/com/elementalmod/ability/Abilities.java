@@ -10,7 +10,11 @@ import com.elementalmod.ability.earth.FissureAbility;
 import com.elementalmod.ability.earth.GolemAbility;
 import com.elementalmod.ability.earth.LaunchPadAbility;
 import com.elementalmod.ability.earth.StoneArmorAbility;
+import com.elementalmod.ability.blood.HeartstopAbility;
+import com.elementalmod.ability.blood.PuppetAbility;
+import com.elementalmod.ability.blood.TransfusionAbility;
 import com.elementalmod.ability.fire.DragonBreathAbility;
+import com.elementalmod.ability.fire.FireDanceAbility;
 import com.elementalmod.ability.fire.FireJetsAbility;
 import com.elementalmod.ability.fire.FireWallAbility;
 import com.elementalmod.ability.fire.FireWhipAbility;
@@ -56,9 +60,14 @@ public final class Abilities {
 	public static final Ability OCTOPUS = register(new OctopusAbility(ElementalMod.id("octopus")));
 	public static final Ability TENTACLES = register(new TentaclesAbility(ElementalMod.id("tentacles")));
 	public static final Ability MIRROR = register(new MirrorAbility(ElementalMod.id("mirror")));
-	// Freeze is taken out. Ice is sub bending, and there is none of that in this mod.
+	// Freeze is taken out. Ice would be a sub bending of its own.
 	public static final Ability TIDAL_WALL = register(new TidalWallAbility(ElementalMod.id("tidal_wall")));
 	public static final Ability WHALE = register(new WhaleAbility(ElementalMod.id("whale")));
+
+	// Blood, the sub bending of water. These have slots of their own.
+	public static final Ability PUPPET = register(new PuppetAbility(ElementalMod.id("puppet")));
+	public static final Ability HEARTSTOP = register(new HeartstopAbility(ElementalMod.id("heartstop")));
+	public static final Ability TRANSFUSION = register(new TransfusionAbility(ElementalMod.id("transfusion")));
 
 	// Homewind, Kite and Vacuum are taken out for now. Registering them here brings them back.
 	public static final Ability WHIRLBALL = register(new WhirlballAbility(ElementalMod.id("whirlball")));
@@ -80,6 +89,7 @@ public final class Abilities {
 	public static final Ability FIREFLIES = register(new FirefliesAbility(ElementalMod.id("fireflies")));
 	public static final Ability PHOENIX = register(new PhoenixAbility(ElementalMod.id("phoenix")));
 	public static final Ability FIRE_WHIP = register(new FireWhipAbility(ElementalMod.id("fire_whip")));
+	public static final Ability FIRE_DANCE = register(new FireDanceAbility(ElementalMod.id("fire_dance")));
 
 	public static final Ability BOULDER = register(new BoulderAbility(ElementalMod.id("boulder")));
 	public static final Ability STONE_JAWS = register(new StoneJawsAbility(ElementalMod.id("stone_jaws")));
@@ -110,9 +120,14 @@ public final class Abilities {
 		return Collections.unmodifiableCollection(BY_ID.values());
 	}
 
-	/** The moves of one element, in the order of their slots. */
+	/** The moves of one element, in the order of their slots. Those of its sub bending are not among them. */
 	public static List<Ability> of(Element element) {
-		return BY_ID.values().stream().filter(ability -> ability.element() == element).toList();
+		return BY_ID.values().stream().filter(ability -> ability.element() == element && ability.sub() == null).toList();
+	}
+
+	/** The moves of a sub bending, in the order of their slots. */
+	public static List<Ability> of(SubBending sub) {
+		return BY_ID.values().stream().filter(ability -> ability.sub() == sub).toList();
 	}
 
 	public static void init() {
