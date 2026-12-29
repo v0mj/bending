@@ -16,6 +16,7 @@ import blood_icons
 import earth_icons
 import fire_icons
 import lightning_icons
+import metal_icons
 import sound_icons
 from draw_sound import SHAPES as SOUND_SHAPES
 
@@ -71,6 +72,14 @@ SOUND_RAMP = np.array([
     (32, 13, 64), (66, 26, 122), (124, 46, 194), (206, 62, 180), (255, 108, 172), (255, 180, 208), (255, 248, 240)], dtype=float)
 SOUND_OUTLINE = (18, 7, 34)
 SOUND_HOLLOW = ((34, 15, 62), (52, 24, 88))
+
+# Metal goes from dark iron to a white shine, and glows from dark red to white.
+METAL_RAMP = np.array([
+    (24, 28, 38), (48, 56, 72), (80, 92, 114), (122, 138, 162), (170, 186, 208), (216, 228, 241), (255, 255, 255)], dtype=float)
+METAL_HEAT = np.array([
+    (74, 18, 14), (134, 32, 16), (200, 62, 18), (248, 112, 26), (255, 164, 52), (255, 216, 112), (255, 250, 222)], dtype=float)
+METAL_OUTLINE = (12, 14, 22)
+METAL_HOLLOW = ((26, 30, 41), (40, 46, 61))
 
 GEMS = {
     "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
@@ -2520,6 +2529,243 @@ def sound_sprites():
     return sprites
 
 
+def metal_stream_frame(t, width=200, height=22):
+    """A riveted band of steel. A glint runs over it."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    # The far end is cut to a point.
+    half = np.minimum(6.0, np.floor((width - 1 - x) * 0.42))
+    gap = np.abs(y - 11)
+    solid = gap <= half
+    grain = np.floor(np.sin(np.floor(y) * 12.9) * 43758.5 % 1.0 * 3) * 0.35 + 0.25 * (np.sin(np.floor(x / 3) * 7.7 + np.floor(y) * 3.1) > 0.6)
+    glint = np.exp(-(((x + (y - 11) * 1.2 - 240 * t + 20) / 7.0) ** 2)) + 0.6 * np.exp(-(((x + (y - 11) * 1.2 - 240 * t + 36) / 3.0) ** 2))
+    paint_tone(image, solid, np.clip(2.5 + grain - 0.12 * (y - 11) + 3.6 * glint, 1, 6), 255)
+    paint_tone(image, solid & (y < 11) & (gap > half - 1), np.clip(5.0 + 2 * glint, 0, 6), 255)
+    paint(image, solid & (y > 11) & (gap > half - 1), RAMP[1])
+    # Plates and their rivets.
+    seam = (np.floor(x) % 40 == 39) & solid
+    paint(image, seam, OUTLINE)
+    paint(image, (np.floor(x) % 40 == 0) & solid & (gap < half - 1), RAMP[4])
+    for column in (4, 34):
+        for row in (6, 14):
+            spot = (np.floor(x) % 40 >= column) & (np.floor(x) % 40 < column + 2) & (np.floor(y) >= row) & (np.floor(y) < row + 2) & (half > 5)
+            paint(image, spot, RAMP[1])
+            paint(image, spot & (np.floor(x) % 40 == column) & (np.floor(y) == row), RAMP[6])
+    grown = np.zeros_like(solid)
+    grown[1:] |= solid[:-1]
+    grown[:-1] |= solid[1:]
+    grown[:, 1:] |= solid[:, :-1]
+    paint(image, grown & ~solid, OUTLINE, 210)
+    return image
+
+
+def hexagon(dx, dy):
+    """How far a pixel is from the middle, measured to the sides of a hexagon that stands on a corner."""
+    return np.maximum(np.abs(dx), np.abs(dx) * 0.5 + np.abs(dy) * 0.866)
+
+
+def metal_node(size, is_open):
+    """An empty mold in a block of sand. Within reach it glows from below."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    far = hexagon(dx, dy)
+    edge = size / 2 - 1.4
+    image = blank(size, size)
+    grain = np.sin(np.floor(x) * 12.99 + np.floor(y) * 78.23) * 43758.5 % 1.0
+    shades = [(52, 42, 40), (66, 53, 48), (80, 65, 57)] if not is_open else [(88, 60, 46), (108, 74, 52), (130, 90, 60)]
+    paint(image, far <= edge + 0.7, (16, 11, 12))
+    for i, shade in enumerate(shades):
+        paint(image, (far <= edge - 0.5) & (grain >= i / 3) & (grain < (i + 1) / 3), shade)
+    paint(image, (far <= edge - 0.5) & (far > edge - 1.6) & (dx + dy < 0), (106, 88, 76) if not is_open else (232, 160, 92))
+    hole = far <= edge - 4.0
+    paint(image, hole, (24, 17, 18) if not is_open else (58, 22, 16))
+    paint(image, hole & (far > edge - 5.2) & (dx + dy > 0), (58, 47, 43) if not is_open else (255, 134, 44))
+    paint(image, hole & (far > edge - 5.2) & (dx + dy <= 0), (12, 8, 9) if not is_open else (150, 50, 20))
+    return image
+
+
+def metal_node_hot(size):
+    """Molten metal in the mold."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    far = hexagon(dx, dy)
+    edge = size / 2 - 1.4
+    image = blank(size, size)
+    tone = 6.2 - 3.2 * far / edge + 0.5 * np.sin(dx * 0.9 + np.sin(dy * 0.7))
+    index = np.clip(np.floor(tone), 0, 6).astype(int)
+    solid = far <= edge - 0.5
+    image[solid, :3] = METAL_HEAT[index][solid]
+    image[solid, 3] = 255
+    return image
+
+
+def metal_node_full_frame(t, size):
+    """A finished medallion of steel with rivets on its corners. Now and then a glint runs over it."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    far = hexagon(dx, dy)
+    edge = size / 2 - 1.4
+    image = blank(size, size)
+    paint(image, far <= edge + 0.8, METAL_OUTLINE)
+    sweep = (dx + dy) / size
+    glint = np.exp(-(((sweep - 4.0 * t + 1.2) / 0.1) ** 2)) + 0.5 * np.exp(-(((sweep - 4.0 * t + 1.45) / 0.05) ** 2))
+    tone = 3.6 - 2.0 * sweep + 0.3 * np.sin(np.floor(y) * 5.1) + 3 * glint
+    paint_tone(image, far <= edge - 0.4, np.clip(tone, 1, 6))
+    rim = (far <= edge - 0.4) & (far > edge - 1.6)
+    paint_tone(image, rim, np.clip(4.4 - 4.5 * sweep + 3 * glint, 1, 6))
+    for i in range(6):
+        angle = np.pi / 6 + i * np.pi / 3
+        px, py = np.floor(size / 2 + np.cos(angle) * edge * 0.86) + 0.5, np.floor(size / 2 + np.sin(angle) * edge * 0.86) + 0.5
+        paint(image, (np.abs(x - px) < 1.1) & (np.abs(y - py) < 1.1), RAMP[1])
+        paint(image, (np.abs(x - px + 0.5) < 0.6) & (np.abs(y - py + 0.5) < 0.6), RAMP[6])
+    # A pressed field for the icon.
+    field = far <= size * 0.32
+    paint(image, field, (30, 35, 48))
+    paint(image, field & (far > size * 0.32 - 1) & (dx + dy < 0), (12, 14, 22))
+    paint(image, field & (far > size * 0.32 - 1) & (dx + dy > 0), RAMP[5])
+    return image
+
+
+def metal_ring_frame(t, size):
+    """The hot rim of a skill that can be learned."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    far, angle = hexagon(dx, dy), np.arctan2(dy, dx)
+    base = size / 2 - 2.6
+    hot = 0.5 + 0.5 * np.sin(3 * angle - TAU * t)
+    image = blank(size, size)
+    paint(image, np.abs(far - base) <= 1.6, METAL_HEAT[1], 150)
+    band = np.abs(far - base) <= 0.95
+    index = np.clip(np.floor(3 + 3.4 * hot), 0, 6).astype(int)
+    image[band, :3] = METAL_HEAT[index][band]
+    image[band, 3] = 255
+    return image
+
+
+def forge_bricks(width=128, height=80):
+    """A tile of a sooty brick wall."""
+    x, y = grid(width, height)
+    row = np.floor(y / 10)
+    column = np.floor((x + 8 * (row % 2)) % width / 16)
+    own = np.sin(row * 37.7 + column * 91.3) * 43758.5 % 1.0
+    grain = np.sin(np.floor(x) * 12.99 + np.floor(y) * 78.23) * 43758.5 % 1.0
+    left, top = (x + 8 * (row % 2)) % 16, y % 10
+    light = 0.78 + 0.44 * own + 0.12 * (grain > 0.8) - 0.12 * (grain < 0.16)
+    image = blank(width, height)
+    for channel, base in enumerate((50, 35, 36)):
+        image[..., channel] = np.clip(base * light, 0, 255)
+    image[..., 3] = 255
+    image[(top < 1.0) | (left > 1) & (left < 2), :3] = (62, 45, 44)
+    image[(top > 9.0) | (left < 1.0), :3] = (18, 12, 15)
+    return image
+
+
+def crucible(size=64):
+    """A tilted ladle, full of molten metal, that pours to the right."""
+    x, y = grid(size, size)
+    angle = np.radians(24)
+    u = (x - 30) * np.cos(angle) + (y - 34) * np.sin(angle)
+    v = -(x - 30) * np.sin(angle) + (y - 34) * np.cos(angle)
+    image = blank(size, size)
+    half = np.where(v < 6, 17.0, np.sqrt(np.clip(17.0 ** 2 - ((v - 6) * 1.25) ** 2, 0, None)))
+    body = (v >= -14) & (v <= 19.6) & (np.abs(u) <= half)
+    spout = (v >= -14) & (v <= -7) & (u > 14) & (u <= 23 - (v + 14) * 0.7)
+    solid = body | spout
+    grown = np.zeros_like(solid)
+    for oy, ox in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        grown |= np.roll(solid, (oy, ox), (0, 1))
+    paint(image, grown, METAL_OUTLINE)
+    paint_tone(image, solid, np.clip(2.6 - 0.11 * u - 0.05 * v + 0.6 * (np.sin(np.floor(v) * 3.7) > 0.4), 0.4, 4.6))
+    # Bands around it, and the heat that shows through at the top.
+    for band in (-4, 9):
+        line = body & (np.abs(v - band) < 1.7)
+        paint_tone(image, line, np.clip(3.8 - 0.14 * u, 1, 6))
+        paint(image, body & (np.abs(v - band - 2.1) < 0.6), METAL_OUTLINE)
+    paint(image, solid & (v < -9), METAL_HEAT[2])
+    paint(image, solid & (v < -10.6), METAL_HEAT[4])
+    paint(image, solid & (v < -12.4), METAL_HEAT[6])
+    return image
+
+
+def hammer(size=48):
+    """A smith's hammer. It lies to the right, with its head on the left."""
+    x, y = grid(size, size)
+    image = blank(size, size)
+    handle = (np.abs(y - 24) <= 2.2) & (x > 14) & (x < 47)
+    head = (np.abs(x - 10.5) <= 6.5) & (np.abs(y - 24) <= 12) & (np.abs(x - 10.5) + np.abs(y - 24) <= 16.4)
+    for solid in (handle, head):
+        grown = np.zeros_like(solid)
+        for oy, ox in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grown |= np.roll(solid, (oy, ox), (0, 1))
+        paint(image, grown, METAL_OUTLINE)
+        if solid is handle:
+            paint(image, solid, (126, 82, 48))
+            paint(image, solid & (y < 23), (168, 116, 70))
+        else:
+            paint_tone(image, solid, np.clip(3.4 - 0.22 * (x - 10.5) + 0.4 * (np.floor(y) % 3 == 0), 1, 6))
+            paint(image, solid & (np.abs(np.abs(y - 24) - 8.5) < 0.6), RAMP[1])
+    return image
+
+
+def coals_frame(t, width=128, height=26):
+    """Glowing coals behind an iron grate. The heat wanders through them."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    rng = np.random.default_rng(4)
+    best, tone = np.full(x.shape, 99.0), np.zeros(x.shape)
+    for i in range(70):
+        cx, cy, radius = rng.uniform(0, width), rng.uniform(5, height + 3), rng.uniform(3.4, 6.2)
+        dx = (x - cx + width / 2) % width - width / 2
+        far = np.hypot(dx, (y - cy) * 1.15) / radius
+        glow = 2.4 + 1.7 * np.sin(TAU * (t + rng.uniform())) + rng.uniform(-0.8, 0.8)
+        mine = (far < 1) & (far < best)
+        best[mine] = far[mine]
+        tone[mine] = (glow + 1.8 * (far - 0.5) + 0.08 * (y - 8))[mine]
+    solid = best < 1
+    index = np.clip(np.floor(tone), 0, 5).astype(int)
+    image[..., 3] = np.where((y > 6) | solid, 255, 0)
+    image[..., :3] = (30, 8, 8)
+    image[solid, :3] = METAL_HEAT[index][solid]
+    paint(image, solid & (best > 0.86), (40, 11, 10))
+    return image
+
+
+def metal_skill_sprites():
+    """The skill tree of metal: medallions that are cast in a forge. Runs with the colors of metal already set."""
+    sprites = {f"skill/metal_{name}": [pixel_icon(rows)] for name, rows in metal_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/metal_node{suffix}"] = [metal_node(size, False)]
+        sprites[f"skill/metal_node_open{suffix}"] = [metal_node(size, True)]
+        sprites[f"skill/metal_node_hot{suffix}"] = [metal_node_hot(size)]
+        sprites[f"skill/metal_node_full{suffix}"] = [metal_node_full_frame(i / 48, size) for i in range(48)]
+        sprites[f"skill/metal_ring{suffix}"] = [metal_ring_frame(i / 16, size + 8) for i in range(16)]
+    for size in (3, 5, 11, 35, 61):
+        sprites[f"skill/metal_puff_{size}"] = [puff(size)]
+    sprites["skill/metal_bricks"] = [forge_bricks()]
+    sprites["skill/metal_crucible"] = [crucible()]
+    sprites["skill/metal_hammer"] = [hammer()]
+    sprites["skill/metal_coals"] = [coals_frame(i / 24) for i in range(24)]
+    return sprites
+
+
+def metal_sprites():
+    """The HUD for metal, the sub bending of earth. It has no orb, and the slot in use glows."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = METAL_RAMP, METAL_OUTLINE, METAL_HOLLOW, METAL_HOLLOW
+    sprites = {
+        "hud/metal_stream": [metal_stream_frame(i / 48) for i in range(48)],
+        "hud/metal_bubble": [bubble()],
+        "hud/metal_bubble_empty": [small_bubble()],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in metal_icons.MOVES.items()})
+    sprites.update(metal_skill_sprites())
+    RAMP = METAL_HEAT
+    sprites["hud/metal_ring"] = [ring_frame(i / 16) for i in range(16)]
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -2548,6 +2794,7 @@ def draw_all():
     sprites.update(blood_sprites())
     sprites.update(lightning_sprites())
     sprites.update(sound_sprites())
+    sprites.update(metal_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -2566,7 +2813,7 @@ def preview(sprites, out, scale=5, element=""):
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
         put(f"hud/{element}stream", 24, 20)
-        if element not in ("wind_", "sound_"):
+        if element not in ("wind_", "sound_", "metal_"):
             put(f"hud/{element}orb_back", 6, 5)
             if element != "earth_":
                 fill = sprites[f"hud/{element}orb_fill"]
@@ -2574,7 +2821,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(metal_icons.MOVES) if element == "metal_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -2595,5 +2842,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound"):
+        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound", "metal"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

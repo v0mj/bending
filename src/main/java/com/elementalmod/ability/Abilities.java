@@ -20,6 +20,11 @@ import com.elementalmod.ability.lightning.FlashAbility;
 import com.elementalmod.ability.lightning.RedirectAbility;
 import com.elementalmod.ability.lightning.ThunderboltAbility;
 import com.elementalmod.ability.lightning.ThunderstormAbility;
+import com.elementalmod.ability.metal.AnvilAbility;
+import com.elementalmod.ability.metal.CablesAbility;
+import com.elementalmod.ability.metal.CrusherAbility;
+import com.elementalmod.ability.metal.MagnetAbility;
+import com.elementalmod.ability.metal.SteelRibbonAbility;
 import com.elementalmod.ability.sound.EarwormAbility;
 import com.elementalmod.ability.sound.GreatBellAbility;
 import com.elementalmod.ability.sound.HumAbility;
@@ -128,6 +133,13 @@ public final class Abilities {
 	public static final Ability FISSURE = register(new FissureAbility(ElementalMod.id("fissure")));
 	public static final Ability STONE_ARMOR = register(new StoneArmorAbility(ElementalMod.id("stone_armor")));
 	public static final Ability GOLEM = register(new GolemAbility(ElementalMod.id("golem")));
+
+	// Metal, the sub bending of earth.
+	public static final Ability STEEL_RIBBON = register(new SteelRibbonAbility(ElementalMod.id("steel_ribbon")));
+	public static final Ability CABLES = register(new CablesAbility(ElementalMod.id("cables")));
+	public static final Ability MAGNET = register(new MagnetAbility(ElementalMod.id("magnet")));
+	public static final Ability CRUSHER = register(new CrusherAbility(ElementalMod.id("crusher")));
+	public static final Ability ANVIL = register(new AnvilAbility(ElementalMod.id("anvil")));
 
 	private Abilities() {
 	}

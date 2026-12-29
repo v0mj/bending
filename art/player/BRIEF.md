@@ -137,3 +137,17 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `earworm` | 30 | By tick 3 the right hand is drawn back to the ear, by tick 6 it lets the tune fly off, held until 15. Aim 0.7 |
 | `great_bell` | 40 | By tick 4 low over the knees, by tick 10 both hands have lifted the bell overhead, held until 28. Aim 0 |
 | `bell_ring` | 26 | Both arms pull the rope down from overhead by tick 3, held until 11, and are up again by 20. The bell rings at 0. Aim 0 |
+| `ribbon` | 20 | By tick 3 the right hand lashes ahead in a long lunge, held until 7, and is drawn back by 10, when the ribbon is home. Aim 0.9 |
+| `ribbon_stance` | loop 24 | While the ribbon is held: wide and low, the right hand circles above the head |
+| `ribbon_sweep` | 28 | The whole body turns with the right arm, from the right at tick 2 to the left at 8, like the ribbon. Aim 0.5 |
+| `cable_swing` | loop 40 | Hangs from the right hand, legs trailing. `CableEffect` leans the body into the cable. Aim 0 |
+| `cable_pull` | loop 16 | Flies ahead stretched out, the right hand on the cable. Aim 0 |
+| `cable_kick` | 18 | The right foot is out at tick 1, held until 4, and the player drops back onto both feet. Aim 0 |
+| `magnet` | 16 | The arms swing wide by tick 2.5, and by 7 the palms face each other in front, the right one above the left, held to the end. Aim 0 |
+| `magnet_stance` | loop 40 | Keeps the right palm above the left, with a slow breath |
+| `magnet_fire` | 26 | Both palms slam ahead by tick 3, held until 14. Aim 0.9 |
+| `crusher` | 16 | Arms wide until tick 4, and the hands clap shut at 7, when the plates do. Aim 0.6 |
+| `crusher_stance` | loop 10 | Presses the hands together, one push for every squeeze. Aim 0.6 |
+| `crusher_burst` | 26 | Both arms tear apart by tick 2.5, held until 12. Aim 0 |
+| `anvil` | 34 | Gathers, sweeps wide and has both hands overhead by tick 11. It waits at 13 while the key is held. Aim 0 |
+| `anvil_drop` | 34 | Both fists come down by tick 6, when the anvil lands, held low until 16. Aim 0 |

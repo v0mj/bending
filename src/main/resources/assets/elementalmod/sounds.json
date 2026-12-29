@@ -778,5 +778,109 @@
   "skill_learn_sound": {
     "subtitle": "subtitles.elementalmod.skill_learn_sound",
     "sounds": [{ "name": "minecraft:block.note_block.bell", "type": "event", "volume": 1.4, "pitch": 1 }]
+  },
+  "ribbon": {
+    "subtitle": "subtitles.elementalmod.ribbon",
+    "sounds": [{ "name": "minecraft:item.trident.throw", "type": "event", "volume": 1, "pitch": 1.35 }]
+  },
+  "ribbon_wind": {
+    "subtitle": "subtitles.elementalmod.ribbon_wind",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_1", "type": "event", "volume": 0.35, "pitch": 1.4 }]
+  },
+  "ribbon_sweep": {
+    "subtitle": "subtitles.elementalmod.ribbon_sweep",
+    "sounds": [{ "name": "minecraft:item.trident.riptide_2", "type": "event", "volume": 0.8, "pitch": 1.25 }]
+  },
+  "ribbon_cut": {
+    "subtitle": "subtitles.elementalmod.ribbon_cut",
+    "sounds": [{ "name": "minecraft:item.trident.hit", "type": "event", "volume": 1, "pitch": 1.2 }]
+  },
+  "cable_shoot": {
+    "subtitle": "subtitles.elementalmod.cable_shoot",
+    "sounds": [{ "name": "minecraft:item.crossbow.shoot", "type": "event", "volume": 1, "pitch": 0.8 }]
+  },
+  "cable_hook": {
+    "subtitle": "subtitles.elementalmod.cable_hook",
+    "sounds": [{ "name": "minecraft:block.chain.place", "type": "event", "volume": 1.6, "pitch": 0.8 }]
+  },
+  "cable_loose": {
+    "subtitle": "subtitles.elementalmod.cable_loose",
+    "sounds": [{ "name": "minecraft:block.chain.break", "type": "event", "volume": 1.2, "pitch": 1.1 }]
+  },
+  "cable_kick": {
+    "subtitle": "subtitles.elementalmod.cable_kick",
+    "sounds": [{ "name": "minecraft:entity.player.attack.knockback", "type": "event", "volume": 1.3, "pitch": 0.8 }]
+  },
+  "magnet_start": {
+    "subtitle": "subtitles.elementalmod.magnet_start",
+    "sounds": [{ "name": "minecraft:block.conduit.activate", "type": "event", "volume": 1, "pitch": 1.3 }]
+  },
+  "magnet_hum": {
+    "subtitle": "subtitles.elementalmod.magnet_hum",
+    "sounds": [{ "name": "minecraft:block.beacon.ambient", "type": "event", "volume": 1, "pitch": 1.6 }]
+  },
+  "magnet_catch": {
+    "subtitle": "subtitles.elementalmod.magnet_catch",
+    "sounds": [{ "name": "minecraft:item.armor.equip_iron", "type": "event", "volume": 1.5, "pitch": 1.3 }]
+  },
+  "magnet_rip": {
+    "subtitle": "subtitles.elementalmod.magnet_rip",
+    "sounds": [{ "name": "minecraft:item.shield.block", "type": "event", "volume": 1.3, "pitch": 1.3 }]
+  },
+  "magnet_shoot": {
+    "subtitle": "subtitles.elementalmod.magnet_shoot",
+    "sounds": [{ "name": "minecraft:item.trident.throw", "type": "event", "volume": 0.8, "pitch": 1.6 }]
+  },
+  "magnet_repel": {
+    "subtitle": "subtitles.elementalmod.magnet_repel",
+    "sounds": [{ "name": "minecraft:block.respawn_anchor.deplete", "type": "event", "volume": 1.2, "pitch": 1.4 }]
+  },
+  "magnet_end": {
+    "subtitle": "subtitles.elementalmod.magnet_end",
+    "sounds": [{ "name": "minecraft:block.conduit.deactivate", "type": "event", "volume": 0.9, "pitch": 1.2 }]
+  },
+  "steel_hit": {
+    "subtitle": "subtitles.elementalmod.steel_hit",
+    "sounds": [{ "name": "minecraft:item.trident.hit_ground", "type": "event", "volume": 1.2, "pitch": 1.3 }]
+  },
+  "crusher_come": {
+    "subtitle": "subtitles.elementalmod.crusher_come",
+    "sounds": [{ "name": "minecraft:item.armor.equip_netherite", "type": "event", "volume": 1.6, "pitch": 0.8 }]
+  },
+  "crusher_shut": {
+    "subtitle": "subtitles.elementalmod.crusher_shut",
+    "sounds": [{ "name": "minecraft:block.iron_door.close", "type": "event", "volume": 1.6, "pitch": 0.6 }]
+  },
+  "crusher_squeeze": {
+    "subtitle": "subtitles.elementalmod.crusher_squeeze",
+    "sounds": [{ "name": "minecraft:block.iron_trapdoor.close", "type": "event", "volume": 1.4, "pitch": 0.6 }]
+  },
+  "crusher_burst": {
+    "subtitle": "subtitles.elementalmod.crusher_burst",
+    "sounds": [{ "name": "minecraft:item.totem.use", "type": "event", "volume": 0.5, "pitch": 1.5 }]
+  },
+  "anvil_gather": {
+    "subtitle": "subtitles.elementalmod.anvil_gather",
+    "sounds": [{ "name": "minecraft:block.beacon.power_select", "type": "event", "volume": 1.2, "pitch": 0.6 }]
+  },
+  "anvil_grow": {
+    "subtitle": "subtitles.elementalmod.anvil_grow",
+    "sounds": [{ "name": "minecraft:block.smithing_table.use", "type": "event", "volume": 1.6, "pitch": 0.7 }]
+  },
+  "anvil_fall": {
+    "subtitle": "subtitles.elementalmod.anvil_fall",
+    "sounds": [{ "name": "minecraft:entity.breeze.wind_burst", "type": "event", "volume": 1.2, "pitch": 0.5 }]
+  },
+  "anvil_land": {
+    "subtitle": "subtitles.elementalmod.anvil_land",
+    "sounds": [{ "name": "minecraft:block.anvil.land", "type": "event", "volume": 2, "pitch": 0.55 }]
+  },
+  "anvil_clang": {
+    "subtitle": "subtitles.elementalmod.anvil_clang",
+    "sounds": [{ "name": "minecraft:block.bell.use", "type": "event", "volume": 2, "pitch": 0.5 }]
+  },
+  "skill_learn_metal": {
+    "subtitle": "subtitles.elementalmod.skill_learn_metal",
+    "sounds": [{ "name": "minecraft:block.anvil.use", "type": "event", "volume": 0.7, "pitch": 1.1 }]
   }
 }

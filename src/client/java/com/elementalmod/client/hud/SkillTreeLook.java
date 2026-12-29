@@ -42,6 +42,7 @@ abstract class SkillTreeLook {
 			case SubBending.BLOOD -> new BloodSkillTree();
 			case SubBending.LIGHTNING -> new LightningSkillTree();
 			case SubBending.SOUND -> new SoundSkillTree();
+			case SubBending.METAL -> new MetalSkillTree();
 		};
 	}
 

@@ -1,5 +1,6 @@
 package com.elementalmod.client.mixin;
 
+import com.elementalmod.client.bending.CableEffect;
 import com.elementalmod.client.bending.CloudDragonEffect;
 import com.elementalmod.client.bending.FireJetsEffect;
 import com.elementalmod.client.bending.SoundBarrierEffect;
@@ -22,7 +23,8 @@ abstract class AbstractClientPlayerMixin {
 		float effect = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
 		AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
 		float wider = WaterSurfEffect.fieldOfView(player) * WindTunnelEffect.fieldOfView(player) * WhirlballEffect.fieldOfView(player)
-				* FireJetsEffect.fieldOfView(player) * CloudDragonEffect.fieldOfView(player) * SoundBarrierEffect.fieldOfView(player);
+				* FireJetsEffect.fieldOfView(player) * CloudDragonEffect.fieldOfView(player) * SoundBarrierEffect.fieldOfView(player)
+				* CableEffect.fieldOfView(player);
 		info.setReturnValue(info.getReturnValue() * Mth.lerp(effect, 1.0f, wider));
 	}
 }

@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * The bending mode HUD: a stream of the element with a bubble for each move, and an orb. For water the orb shows
  * how much is left, and is only there while the meter counts. For fire it shows how hot the player has become, and
- * at full heat how long that lasts. For earth it shows the ground that would be used. Wind has none. The HUD takes the place of the hotbar while bending mode is on.
+ * at full heat how long that lasts. For earth it shows the ground that would be used. Wind, sound and metal have none. The HUD takes the place of the hotbar while bending mode is on.
  * Art comes from tools/draw_bending_hud.py.
  */
 public final class BendingHud {
@@ -47,6 +47,9 @@ public final class BendingHud {
 	private static final Look LIGHTNING_LOOK = new Look("hud/lightning_", 0xCFE4FF, 0xFFFFFF, 0x7C8CFF, 40.0f);
 	/** Bits of sound rise from the slots. */
 	private static final Look SOUND_LOOK = new Look("hud/sound_", 0xFFD3EA, 0xFFE3F2, 0xFF6FB5, -30.0f);
+
+	/** Hot sparks that fall. */
+	private static final Look METAL_LOOK = new Look("hud/metal_", 0xE2ECF6, 0xFFE08A, 0xFF7A22, 260.0f);
 
 	private static final int HOTBAR_WIDTH = 182;
 	private static final int SLOT_SPACING = 20;
@@ -128,6 +131,7 @@ public final class BendingHud {
 			case SubBending.BLOOD -> BLOOD_LOOK;
 			case SubBending.LIGHTNING -> LIGHTNING_LOOK;
 			case SubBending.SOUND -> SOUND_LOOK;
+			case SubBending.METAL -> METAL_LOOK;
 		};
 	}
 
@@ -135,8 +139,9 @@ public final class BendingHud {
 		return BendingMode.element() == Element.FIRE;
 	}
 
+	/** Metal needs no ground. */
 	private static boolean isEarth() {
-		return BendingMode.element() == Element.EARTH;
+		return BendingMode.art() == Element.EARTH;
 	}
 
 	private static boolean isOrbOf(Element element) {

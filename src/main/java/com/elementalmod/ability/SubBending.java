@@ -10,7 +10,7 @@ import java.util.Locale;
  * meter and the protection of its element.
  */
 public enum SubBending implements Art {
-	BLOOD(Element.WATER), LIGHTNING(Element.FIRE), SOUND(Element.WIND);
+	BLOOD(Element.WATER), LIGHTNING(Element.FIRE), SOUND(Element.WIND), METAL(Element.EARTH);
 
 	private final Element element;
 

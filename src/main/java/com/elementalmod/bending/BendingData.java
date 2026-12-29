@@ -184,6 +184,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 			case SubBending.BLOOD -> (has(Skill.QUICK_PULSE) ? 0.15f : 0.0f) + (has(Skill.RACING_HEART) ? 0.2f : 0.0f);
 			case SubBending.LIGHTNING -> (has(Skill.SHORT_FUSE) ? 0.15f : 0.0f) + (has(Skill.QUICK_NERVES) ? 0.2f : 0.0f);
 			case SubBending.SOUND -> (has(Skill.UPBEAT) ? 0.15f : 0.0f) + (has(Skill.ALLEGRO) ? 0.2f : 0.0f);
+			case SubBending.METAL -> (has(Skill.WELL_OILED) ? 0.15f : 0.0f) + (has(Skill.CLOCKWORK) ? 0.2f : 0.0f);
 		};
 		return Math.round(ability.cooldownTicks() * share);
 	}
@@ -199,6 +200,7 @@ public record BendingData(int water, Map<ResourceLocation, Long> cooldownEnds, M
 			case SubBending.BLOOD -> false;
 			case SubBending.LIGHTNING -> has(Skill.QUICK_CHARGE);
 			case SubBending.SOUND -> has(Skill.WARM_UP);
+			case SubBending.METAL -> has(Skill.QUICK_TEMPER);
 		};
 		return Math.round(ability.chargeTicks() * (faster ? 0.65f : 1.0f));
 	}

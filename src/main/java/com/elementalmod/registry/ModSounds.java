@@ -203,6 +203,32 @@ public final class ModSounds {
 	public static final SoundEvent BELL_RISE = register("bell_rise");
 	public static final SoundEvent BELL_RING = register("bell_ring");
 	public static final SoundEvent SKILL_LEARN_SOUND = register("skill_learn_sound");
+	public static final SoundEvent RIBBON = register("ribbon");
+	public static final SoundEvent RIBBON_WIND = register("ribbon_wind");
+	public static final SoundEvent RIBBON_SWEEP = register("ribbon_sweep");
+	public static final SoundEvent RIBBON_CUT = register("ribbon_cut");
+	public static final SoundEvent CABLE_SHOOT = register("cable_shoot");
+	public static final SoundEvent CABLE_HOOK = register("cable_hook");
+	public static final SoundEvent CABLE_LOOSE = register("cable_loose");
+	public static final SoundEvent CABLE_KICK = register("cable_kick");
+	public static final SoundEvent MAGNET_START = register("magnet_start");
+	public static final SoundEvent MAGNET_HUM = register("magnet_hum");
+	public static final SoundEvent MAGNET_CATCH = register("magnet_catch");
+	public static final SoundEvent MAGNET_RIP = register("magnet_rip");
+	public static final SoundEvent MAGNET_SHOOT = register("magnet_shoot");
+	public static final SoundEvent MAGNET_REPEL = register("magnet_repel");
+	public static final SoundEvent MAGNET_END = register("magnet_end");
+	public static final SoundEvent STEEL_HIT = register("steel_hit");
+	public static final SoundEvent CRUSHER_COME = register("crusher_come");
+	public static final SoundEvent CRUSHER_SHUT = register("crusher_shut");
+	public static final SoundEvent CRUSHER_SQUEEZE = register("crusher_squeeze");
+	public static final SoundEvent CRUSHER_BURST = register("crusher_burst");
+	public static final SoundEvent ANVIL_GATHER = register("anvil_gather");
+	public static final SoundEvent ANVIL_GROW = register("anvil_grow");
+	public static final SoundEvent ANVIL_FALL = register("anvil_fall");
+	public static final SoundEvent ANVIL_LAND = register("anvil_land");
+	public static final SoundEvent ANVIL_CLANG = register("anvil_clang");
+	public static final SoundEvent SKILL_LEARN_METAL = register("skill_learn_metal");
 
 	private ModSounds() {
 	}

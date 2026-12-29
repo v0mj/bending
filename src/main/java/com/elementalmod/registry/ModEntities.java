@@ -50,6 +50,12 @@ import com.elementalmod.entity.GreatBellEntity;
 import com.elementalmod.entity.HumEntity;
 import com.elementalmod.entity.SnapEntity;
 import com.elementalmod.entity.SoundBarrierEntity;
+import com.elementalmod.entity.AnvilEntity;
+import com.elementalmod.entity.CableEntity;
+import com.elementalmod.entity.CrusherEntity;
+import com.elementalmod.entity.MagnetEntity;
+import com.elementalmod.entity.RibbonEntity;
+import com.elementalmod.entity.SteelShotEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
@@ -218,6 +224,14 @@ public final class ModEntities {
 	public static final EntityType<GreatBellEntity> GREAT_BELL = registerBent("great_bell", GreatBellEntity::new);
 	public static final EntityType<SoundBarrierEntity> SOUND_BARRIER = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("sound_barrier"), ride(SoundBarrierEntity::new));
+
+	public static final EntityType<RibbonEntity> RIBBON = registerBent("ribbon", RibbonEntity::new);
+	public static final EntityType<MagnetEntity> MAGNET = registerBent("magnet", MagnetEntity::new);
+	public static final EntityType<SteelShotEntity> STEEL_SHOT = registerShot("steel_shot", SteelShotEntity::new);
+	public static final EntityType<CrusherEntity> CRUSHER = registerBent("crusher", CrusherEntity::new);
+	public static final EntityType<AnvilEntity> ANVIL = registerBent("anvil", AnvilEntity::new);
+	public static final EntityType<CableEntity> CABLE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("cable"), ride(CableEntity::new));
 
 	private ModEntities() {
 	}

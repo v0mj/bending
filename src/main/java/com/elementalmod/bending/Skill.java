@@ -157,7 +157,27 @@ public enum Skill {
 	STUCK_TUNE(Branch.MELODY, 2, 2, LONG_HUM),
 	FADING_NOTE(Branch.MELODY, 3, 2, STUCK_TUNE),
 	FOURTH_BELL(Branch.MELODY, 4, 3, FADING_NOTE),
-	CATCHY(Branch.MELODY, 5, 3, FOURTH_BELL);
+	CATCHY(Branch.MELODY, 5, 3, FOURTH_BELL),
+
+	COLD_IRON(Branch.FORCE, 0, 1, null),
+
+	LONG_RIBBON(Branch.EDGE, 1, 1, COLD_IRON),
+	QUICK_TEMPER(Branch.EDGE, 2, 2, LONG_RIBBON),
+	SHARP_EDGE(Branch.EDGE, 3, 2, QUICK_TEMPER),
+	RAZOR_PLATES(Branch.EDGE, 4, 3, SHARP_EDGE),
+	SNAPBACK(Branch.EDGE, 5, 3, RAZOR_PLATES),
+
+	LONG_CABLE(Branch.FORCE, 1, 1, COLD_IRON),
+	WELL_OILED(Branch.FORCE, 2, 2, LONG_CABLE),
+	STRONG_MAGNET(Branch.FORCE, 3, 2, WELL_OILED),
+	CLOCKWORK(Branch.FORCE, 4, 3, STRONG_MAGNET),
+	POLARITY(Branch.FORCE, 5, 3, CLOCKWORK),
+
+	HEAVY_PLATES(Branch.WEIGHT, 1, 1, COLD_IRON),
+	VICE(Branch.WEIGHT, 2, 2, HEAVY_PLATES),
+	BROAD_ANVIL(Branch.WEIGHT, 3, 2, VICE),
+	WHITE_HOT(Branch.WEIGHT, 4, 3, BROAD_ANVIL),
+	SECOND_CLANG(Branch.WEIGHT, 5, 3, WHITE_HOT);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
@@ -221,6 +241,7 @@ public enum Skill {
 	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive. Blood: cost and waiting, holding
 	 * others, and drinking. Lightning: Flash and speed, bolts and storms, and what circles and comes back.
 	 * Sound: Snap and the shout, the run with less waiting, and everything that hums and rings.
+	 * Metal: what cuts, what pulls with less waiting, and what crushes.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
@@ -229,7 +250,8 @@ public enum Skill {
 		ROCK(Element.EARTH, 0), WALL(Element.EARTH, 1), DEEP(Element.EARTH, 2),
 		VEIN(SubBending.BLOOD, 0), GRIP(SubBending.BLOOD, 1), THIRST(SubBending.BLOOD, 2),
 		SPEED(SubBending.LIGHTNING, 0), STORM(SubBending.LIGHTNING, 1), CIRCUIT(SubBending.LIGHTNING, 2),
-		VOICE(SubBending.SOUND, 0), TEMPO(SubBending.SOUND, 1), MELODY(SubBending.SOUND, 2);
+		VOICE(SubBending.SOUND, 0), TEMPO(SubBending.SOUND, 1), MELODY(SubBending.SOUND, 2),
+		EDGE(SubBending.METAL, 0), FORCE(SubBending.METAL, 1), WEIGHT(SubBending.METAL, 2);
 
 		private final Art art;
 		private final int place;
