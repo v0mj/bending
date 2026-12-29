@@ -79,7 +79,8 @@ public final class BendingAnimations {
 		Bender bender = BENDERS.computeIfAbsent(player, Bender::new);
 		bender.charging = motion == BendingMotion.CHARGE;
 		String clip = switch (motion) {
-			case CHARGE, CHARGE_END -> null;
+			// The run itself is a stance.
+			case CHARGE, CHARGE_END, SOUND_BARRIER -> null;
 			case SHOT -> "shot";
 			case BIG_SHOT -> "big_shot";
 			case UNDERTOW -> "undertow";
@@ -152,6 +153,13 @@ public final class BendingAnimations {
 			case BALL_LIGHTNING -> "ball_lightning";
 			case THUNDERSTORM -> "thunderstorm";
 			case THUNDERSTORM_STRIKE -> "thunderstorm_strike";
+			case SNAP -> "snap";
+			case SHOUT -> "shout";
+			case HUM -> "hum";
+			case HUM_END -> "hum_end";
+			case EARWORM -> "earworm";
+			case GREAT_BELL -> "great_bell";
+			case BELL_RING -> "bell_ring";
 			case LAUNCH_PAD -> "launch_pad";
 			case FISSURE -> "fissure";
 			case FISSURE_SHUT -> "fissure_shut";
@@ -161,7 +169,7 @@ public final class BendingAnimations {
 		};
 		if (clip != null) {
 			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
-					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS
+					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS || SoundBarrierEffect.isRunning(player)
 					|| CloudDragonEffect.isRiding(player) && motion != BendingMotion.DRAGON_MOUNT;
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, onlyArms, pauses(player, motion)));
 		}
@@ -209,7 +217,8 @@ public final class BendingAnimations {
 					|| StormEyeEffect.isAround(player) || isSteering(player)
 					|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || DragonBreathEffect.isBreathing(player)
 					|| FireDanceEffect.isDancing(player) || PuppetEffect.isLeading(player) || HeartstopEffect.isClutching(player)
-					|| ThunderboltEffect.isGathering(player) || RedirectEffect.isWaiting(player)) {
+					|| ThunderboltEffect.isGathering(player) || RedirectEffect.isWaiting(player)
+					|| SnapEffect.isInhaling(player) || HumEffect.isHumming(player) || SoundBarrierEffect.isRunning(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -221,10 +230,11 @@ public final class BendingAnimations {
 		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf, fly, run faster than sound, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
 		if (WaterSurfEffect.isSurfing(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
-				|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || player.getVehicle() instanceof MoleEntity) {
+				|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || SoundBarrierEffect.isRunning(player)
+				|| player.getVehicle() instanceof MoleEntity) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -263,7 +273,7 @@ public final class BendingAnimations {
 		move(model.body, pose, PlayerPose.BODY, hips, chest, chest, null);
 		// The eyes stay on the target while the body turns.
 		Quaternionf look = pose.rotation[PlayerPose.HEAD].mul(new Quaternionf().rotationZYX(0.0f, lookYaw, lookPitch), new Quaternionf());
-		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(FireJetsEffect.headLevel(player)).mul(CloudDragonEffect.headLevel(player)).mul(look));
+		pose.rotation[PlayerPose.HEAD].set(WaterSurfEffect.headLevel(player).mul(FireJetsEffect.headLevel(player)).mul(SoundBarrierEffect.headLevel(player)).mul(CloudDragonEffect.headLevel(player)).mul(look));
 		move(model.head, pose, PlayerPose.HEAD, hips, chest, pose.weight[PlayerPose.HEAD], null);
 		model.hat.copyFrom(model.head);
 		for (int part = PlayerPose.RIGHT_ARM; part <= PlayerPose.LEFT_ARM; part++) {
@@ -520,7 +530,10 @@ public final class BendingAnimations {
 		private static final int CLUTCHING = 15;
 		private static final int GATHERING = 16;
 		private static final int WAITING = 17;
-		private static final int STANCES = 18;
+		private static final int INHALING = 18;
+		private static final int HUMMING = 19;
+		private static final int RUNNING = 20;
+		private static final int STANCES = 21;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -567,9 +580,12 @@ public final class BendingAnimations {
 			fade(CLUTCHING, HeartstopEffect.isClutching(player), STANCE_FADE);
 			fade(GATHERING, ThunderboltEffect.isGathering(player), STANCE_FADE);
 			fade(WAITING, RedirectEffect.isWaiting(player), 0.35f);
+			fade(INHALING, SnapEffect.isInhaling(player), STANCE_FADE);
+			fade(HUMMING, HumEffect.isHumming(player), STANCE_FADE);
+			fade(RUNNING, SoundBarrierEffect.isRunning(player), 1.0f);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
 			fade(RIDING, CloudDragonEffect.isRiding(player), 1.0f);
-			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player))) {
+			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player) || SoundBarrierEffect.isRunning(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
 			} else if (CloudDragonEffect.isRiding(player)) {
@@ -591,14 +607,14 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING) && isCarried();
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING && which != RUNNING) && isCarried();
 				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
 		}
 
 		/** Whoever sits, flies or rides goes on doing so, and only the arms are free for a move. */
 		private boolean isCarried() {
-			return stance[BALLING] + stance[FLYING] + stance[RIDING] > 0.0f;
+			return stance[BALLING] + stance[FLYING] + stance[RIDING] + stance[RUNNING] > 0.0f;
 		}
 
 		private PlayerPose sample(float partialTick) {
@@ -608,6 +624,9 @@ public final class BendingAnimations {
 			addStance(sample, BALLING, "whirlball_stance", ticks, partialTick);
 			addStance(sample, FLYING, "jets_stance", ticks, partialTick);
 			addStance(sample, RIDING, DRAGON_STANCE, ticks, partialTick);
+			addStance(sample, RUNNING, "barrier_run", SoundBarrierEffect.stride(player, partialTick), partialTick);
+			addStance(sample, HUMMING, "hum_stance", ticks, partialTick);
+			addStance(sample, INHALING, "shout_stance", ticks, partialTick);
 			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
 			addStance(sample, LEADING, "puppet_stance", ticks, partialTick);

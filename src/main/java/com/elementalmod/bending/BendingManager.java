@@ -10,7 +10,10 @@ import com.elementalmod.entity.BentBlood;
 import com.elementalmod.entity.BentLightning;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
+import com.elementalmod.entity.BentSound;
+import com.elementalmod.entity.EarwormEntity;
 import com.elementalmod.entity.FrozenEntity;
+import com.elementalmod.entity.HumEntity;
 import com.elementalmod.entity.PhoenixEntity;
 import com.elementalmod.entity.RedirectEntity;
 import com.elementalmod.entity.StoneArmorEntity;
@@ -24,6 +27,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -34,6 +38,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -101,15 +106,19 @@ public final class BendingManager {
 			if (source.getEntity() != null && taken > 0.0f) {
 				FrozenEntity.onBlow(entity, source.getEntity());
 				StoneArmorEntity.onBlow(entity, source);
+				HumEntity.onBlow(entity, source, taken);
 			}
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Soaked.reset();
 			Heat.reset();
 			Lightning.reset();
+			Resonance.reset();
 			Ground.reset();
 		});
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer player && RedirectEntity.takesIn(player, source, amount)));
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer player
+				&& (RedirectEntity.takesIn(player, source, amount) || HumEntity.drownsOut(player, source))));
+		AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> EarwormEntity.isIn(player) ? InteractionResult.FAIL : InteractionResult.PASS);
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !(entity instanceof ServerPlayer player && PhoenixEntity.saves(player, source)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			returnTide(source);
@@ -236,7 +245,7 @@ public final class BendingManager {
 
 	private static boolean isBentWater(DamageSource source) {
 		Entity direct = source.getDirectEntity();
-		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentFire) && !(direct instanceof BentEarth)
+		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
 	}
 
@@ -248,11 +257,11 @@ public final class BendingManager {
 		}
 	}
 
-	/** Second Wind: defeating someone with wind makes all moves of wind ready again. What the shield flung counts too. */
+	/** Second Wind: defeating someone with wind makes all moves of wind ready again. What the shield flung counts too, sound does not. */
 	private static void catchSecondWind(DamageSource source) {
 		Entity direct = source.getDirectEntity();
 		if (source.getEntity() instanceof ServerPlayer player && has(player, Skill.SECOND_WIND)
-				&& (direct instanceof WindEntity || direct != null && direct.getTags().contains(StormEyeEntity.FLUNG_TAG))) {
+				&& (direct instanceof WindEntity && !(direct instanceof BentSound) || direct != null && direct.getTags().contains(StormEyeEntity.FLUNG_TAG))) {
 			set(player, get(player).withoutCooldowns(Element.WIND));
 		}
 	}
@@ -261,6 +270,10 @@ public final class BendingManager {
 	public static boolean tryCast(ServerPlayer player, ResourceLocation abilityId) {
 		Ability ability = Abilities.get(abilityId);
 		if (ability == null || !player.isAlive() || player.isSpectator() || CHARGES.containsKey(player.getUUID())) {
+			return false;
+		}
+		if (EarwormEntity.isIn(player)) {
+			player.displayClientMessage(Component.translatable("message.elementalmod.earworm.stuck"), true);
 			return false;
 		}
 		if (ability.stop(player)) {

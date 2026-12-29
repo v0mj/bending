@@ -45,6 +45,11 @@ import com.elementalmod.entity.PinballEntity;
 import com.elementalmod.entity.RideEntity;
 import com.elementalmod.entity.WindTunnelEntity;
 import com.elementalmod.entity.StoneJawsEntity;
+import com.elementalmod.entity.EarwormEntity;
+import com.elementalmod.entity.GreatBellEntity;
+import com.elementalmod.entity.HumEntity;
+import com.elementalmod.entity.SnapEntity;
+import com.elementalmod.entity.SoundBarrierEntity;
 import com.elementalmod.entity.StormEyeEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import com.elementalmod.entity.TidalWallEntity;
@@ -206,6 +211,13 @@ public final class ModEntities {
 					.build());
 	public static final EntityType<MoleEntity> MOLE = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("mole"), ride(MoleEntity::new));
+
+	public static final EntityType<SnapEntity> SNAP = registerBent("snap", SnapEntity::new);
+	public static final EntityType<HumEntity> HUM = registerBent("hum", HumEntity::new);
+	public static final EntityType<EarwormEntity> EARWORM = registerBent("earworm", EarwormEntity::new);
+	public static final EntityType<GreatBellEntity> GREAT_BELL = registerBent("great_bell", GreatBellEntity::new);
+	public static final EntityType<SoundBarrierEntity> SOUND_BARRIER = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+			ElementalMod.id("sound_barrier"), ride(SoundBarrierEntity::new));
 
 	private ModEntities() {
 	}

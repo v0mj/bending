@@ -3,6 +3,7 @@ package com.elementalmod.client.mixin;
 import com.elementalmod.client.bending.CloudDragonEffect;
 import com.elementalmod.client.bending.FireDanceEffect;
 import com.elementalmod.client.bending.FireJetsEffect;
+import com.elementalmod.client.bending.SoundBarrierEffect;
 import com.elementalmod.client.bending.StoneArmorEffect;
 import com.elementalmod.client.bending.WaterSurfEffect;
 import com.elementalmod.client.bending.WhirlballEffect;
@@ -24,6 +25,7 @@ abstract class PlayerRendererMixin {
 		WaterSurfEffect.turnBody(player, pose, bodyYaw, partialTick);
 		WhirlballEffect.turnBody(player, pose, partialTick);
 		FireJetsEffect.turnBody(player, pose, partialTick);
+		SoundBarrierEffect.turnBody(player, pose, partialTick);
 		CloudDragonEffect.turnBody(player, pose, bodyYaw, partialTick);
 		FireDanceEffect.turnBody(player, pose, bodyYaw, partialTick);
 	}

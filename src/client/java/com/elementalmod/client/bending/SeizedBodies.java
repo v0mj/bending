@@ -3,6 +3,7 @@ package com.elementalmod.client.bending;
 import com.elementalmod.client.mixin.QuadrupedModelAccessor;
 import com.elementalmod.client.render.BendableLimb;
 import com.elementalmod.client.render.WaterBlobs;
+import com.elementalmod.entity.EarwormEntity;
 import com.elementalmod.entity.HeartstopEntity;
 import com.elementalmod.entity.PuppetEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,7 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Poses whoever a blood bender holds: floating and limp as a puppet that is dragged by the chest, or arched back around a heart that somebody clutches. */
+/** Poses whoever a blood bender holds: floating and limp as a puppet that is dragged by the chest, or arched back around a heart that somebody clutches. Whoever has an Earworm sways to it. */
 public final class SeizedBodies {
 	private static final float ELBOW = 4.0f;
 	private static final float KNEE = 6.0f;
@@ -56,7 +57,8 @@ public final class SeizedBodies {
 		}
 		GRIPS.values().forEach(grip -> grip.held = false);
 		for (Entity entity : client.level.entitiesForRendering()) {
-			LivingEntity target = entity instanceof PuppetEntity puppet ? puppet.target() : entity instanceof HeartstopEntity heart ? heart.target() : null;
+			LivingEntity target = entity instanceof PuppetEntity puppet ? puppet.target() : entity instanceof HeartstopEntity heart ? heart.target()
+					: entity instanceof EarwormEntity tune && !tune.hasBurst() ? tune.target() : null;
 			if (target != null) {
 				Grip grip = GRIPS.computeIfAbsent(target, one -> new Grip());
 				grip.held = true;
@@ -105,6 +107,12 @@ public final class SeizedBodies {
 		}
 		float share = grip.share(partialTick);
 		float ticks = grip.holder.tickCount + partialTick;
+		if (grip.holder instanceof EarwormEntity) {
+			// From the feet, once to each side in two notes, and down a little on each of them.
+			pose.mulPose(Axis.ZP.rotationDegrees(share * (isTall(entity) ? 8.0f : 5.0f) * EarwormEffect.sway(ticks)));
+			pose.scale(1.0f, 1.0f - 0.05f * share * EarwormEffect.beat(ticks), 1.0f);
+			return;
+		}
 		float middle = entity.getBbHeight() * 0.5f;
 		pose.translate(0.0f, middle, 0.0f);
 		if (grip.holder instanceof HeartstopEntity) {
@@ -143,7 +151,7 @@ public final class SeizedBodies {
 		boolean heart = grip.holder instanceof HeartstopEntity;
 		float beat = heart ? HeartstopEntity.beat(ticks) : 0.0f;
 		int seed = entity.getId();
-		Hang hang = new Hang(share, heart, beat, seed, ticks, Mth.lerp(partialTick, grip.oldDrag, grip.drag), entity.getAttackAnim(partialTick));
+		Hang hang = new Hang(share, heart, grip.holder instanceof EarwormEntity, beat, seed, ticks, Mth.lerp(partialTick, grip.oldDrag, grip.drag), entity.getAttackAnim(partialTick));
 		if (model instanceof HumanoidModel<?> human) {
 			head(human.head, hang);
 			head(human.hat, hang);
@@ -277,6 +285,11 @@ public final class SeizedBodies {
 			turn(head, hang.share, -0.75f - 0.25f * hang.beat, 0.0f, 0.12f * Mth.sin(hang.ticks * 0.3f));
 			return;
 		}
+		if (hang.tune) {
+			// The head goes along further than the body and nods on every note.
+			turn(head, hang.share, -0.12f + 0.3f * EarwormEffect.beat(hang.ticks), 0.18f * EarwormEffect.sway(hang.ticks), 0.34f * EarwormEffect.sway(hang.ticks));
+			return;
+		}
 		// The chin lies on the chest. When they are dragged, or torn up at first, the head falls back.
 		float back = Math.max(Math.max(hang.drag, 0.0f), seized(hang.ticks));
 		turn(head, hang.share, Mth.lerp(back, 0.6f, -0.75f) + 0.5f * hang.cramped(3), 0.6f * hang.cramped(4), 0.28f * (1.0f - back) + 0.7f * hang.cramped(5));
@@ -287,6 +300,13 @@ public final class SeizedBodies {
 		if (hang.heart) {
 			turn(arm, hang.share, 0.55f + 0.35f * hang.beat, 0.0f, side * (0.75f + 0.35f * hang.beat));
 			BendableLimb.set(arm, -0.5f * hang.share * (1.0f - hang.beat), ELBOW);
+			return;
+		}
+		if (hang.tune) {
+			// Loose, and swinging a moment behind the body.
+			float late = EarwormEffect.sway(hang.ticks - 2.0f);
+			turn(arm, hang.share, -0.3f - 0.25f * side * late, 0.0f, side * 0.28f + 0.3f * late);
+			BendableLimb.set(arm, -0.55f * hang.share, ELBOW);
 			return;
 		}
 		if (hang.attack > 0.0f) {
@@ -313,6 +333,13 @@ public final class SeizedBodies {
 			BendableLimb.set(leg, (0.7f - 0.4f * hang.beat) * hang.share, KNEE);
 			return;
 		}
+		if (hang.tune) {
+			// The weight goes from one foot to the other.
+			float free = Math.max(0.0f, -side * EarwormEffect.sway(hang.ticks));
+			turn(leg, hang.share, -0.25f * free, 0.0f, side * 0.07f);
+			BendableLimb.set(leg, 0.5f * free * hang.share, KNEE);
+			return;
+		}
 		// No steps at all: they dangle close together, and trail behind.
 		float drag = Math.max(hang.drag, 0.0f);
 		turn(leg, hang.share, Mth.lerp(drag, 0.02f + 0.1f * side, 0.42f + 0.12f * side) + 0.05f * Mth.sin(hang.ticks * 0.1f + 1.5f * side) + 0.35f * hang.cramped(10 + (int) side),
@@ -321,6 +348,10 @@ public final class SeizedBodies {
 	}
 
 	private static void dangle(ModelPart part, float pitch, Hang hang) {
+		if (hang.tune) {
+			turn(part, hang.share, part.xRot, part.yRot, part.zRot + 0.12f * EarwormEffect.sway(hang.ticks));
+			return;
+		}
 		float trailing = hang.heart ? 0.0f : 0.5f * Math.max(hang.drag, 0.0f) + 0.4f * hang.cramped(11);
 		turn(part, hang.share, pitch + trailing + 0.06f * Mth.sin(hang.ticks * 0.12f + 5.0f * pitch), part.yRot, part.zRot);
 	}
@@ -358,7 +389,7 @@ public final class SeizedBodies {
 	}
 
 	/** What a held body does right now. */
-	private record Hang(float share, boolean heart, float beat, int seed, float ticks, float drag, float attack) {
+	private record Hang(float share, boolean heart, boolean tune, float beat, int seed, float ticks, float drag, float attack) {
 		private float cramped(int channel) {
 			return SeizedBodies.cramped(seed, ticks, channel);
 		}

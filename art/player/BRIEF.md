@@ -127,3 +127,13 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `ball_lightning` | 28 | By tick 3.5 both hands hold the ball between them, by tick 6.5 they have pushed it off, held until 14. Aim 0.6 |
 | `thunderstorm` | 40 | 4-10 the right hand stirs the sky, by tick 16 it is thrust straight up as the cloud has gathered, held until 27. Aim 0 |
 | `thunderstorm_strike` | 22 | The right arm is up and has come down by tick 2 in a lunge. The bolt strikes at 0. Aim 0.5 |
+| `snap` | 20 | By tick 2 the right hand snaps ahead in a lunge, held until 9. The ring leaves at 2. Aim 1 |
+| `shout_stance` | 20 | Drawing breath: leaned far back with both hands beside the head. Aim 0.3 |
+| `shout` | 34 | Starts in `shout_stance`. By tick 2 the whole body is thrown forward, the hands form a funnel at the mouth, held until 15. Aim 0.5 |
+| `barrier_run` | 8 | One double step of a run with the arms thrown back. The feet slide in the check, because the ground moves below them. `SoundBarrierEffect.stride` plays it faster with the speed. Aim 0 |
+| `hum` | 14 | By tick 3 both arms swing up and out, by tick 6 the palms meet before the chest in a wide stance. Ends in `hum_stance`. Aim 0 |
+| `hum_stance` | 40 | Knees bent, head down, the palms tremble before the chest. Aim 0 |
+| `hum_end` | 28 | Starts in `hum_stance`. By tick 3 both arms are thrown open, held until 12. Aim 0 |
+| `earworm` | 30 | By tick 3 the right hand is drawn back to the ear, by tick 6 it lets the tune fly off, held until 15. Aim 0.7 |
+| `great_bell` | 40 | By tick 4 low over the knees, by tick 10 both hands have lifted the bell overhead, held until 28. Aim 0 |
+| `bell_ring` | 26 | Both arms pull the rope down from overhead by tick 3, held until 11, and are up again by 20. The bell rings at 0. Aim 0 |

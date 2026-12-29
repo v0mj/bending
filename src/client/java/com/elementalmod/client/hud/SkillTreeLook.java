@@ -41,6 +41,7 @@ abstract class SkillTreeLook {
 			case Element.EARTH -> new EarthSkillTree();
 			case SubBending.BLOOD -> new BloodSkillTree();
 			case SubBending.LIGHTNING -> new LightningSkillTree();
+			case SubBending.SOUND -> new SoundSkillTree();
 		};
 	}
 

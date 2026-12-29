@@ -184,6 +184,25 @@ public final class ModSounds {
 	public static final SoundEvent LEVEL_UP = register("level_up");
 	public static final SoundEvent SKILL_LEARN = register("skill_learn");
 	public static final SoundEvent SKILL_LEARN_WIND = register("skill_learn_wind");
+	public static final SoundEvent SNAP = register("snap");
+	public static final SoundEvent SNAP_CRACK = register("snap_crack");
+	public static final SoundEvent SHOUT_GATHER = register("shout_gather");
+	public static final SoundEvent SHOUT = register("shout");
+	public static final SoundEvent BARRIER_START = register("barrier_start");
+	public static final SoundEvent BARRIER_RUN = register("barrier_run");
+	public static final SoundEvent BARRIER_BOOM = register("barrier_boom");
+	public static final SoundEvent BARRIER_END = register("barrier_end");
+	public static final SoundEvent HUM = register("hum");
+	public static final SoundEvent HUM_HIT = register("hum_hit");
+	public static final SoundEvent HUM_SHATTER = register("hum_shatter");
+	public static final SoundEvent HUM_END = register("hum_end");
+	public static final SoundEvent HUM_BURST = register("hum_burst");
+	public static final SoundEvent EARWORM = register("earworm");
+	public static final SoundEvent EARWORM_NOTE = register("earworm_note");
+	public static final SoundEvent EARWORM_BURST = register("earworm_burst");
+	public static final SoundEvent BELL_RISE = register("bell_rise");
+	public static final SoundEvent BELL_RING = register("bell_ring");
+	public static final SoundEvent SKILL_LEARN_SOUND = register("skill_learn_sound");
 
 	private ModSounds() {
 	}

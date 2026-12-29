@@ -21,6 +21,7 @@ import com.elementalmod.entity.CloudDragonEntity;
 import com.elementalmod.entity.CloudEntity;
 import com.elementalmod.entity.CloudStepsEntity;
 import com.elementalmod.entity.DeadAirEntity;
+import com.elementalmod.entity.EarwormEntity;
 import com.elementalmod.entity.DragonBreathEntity;
 import com.elementalmod.entity.BulwarkEntity;
 import com.elementalmod.entity.FissureEntity;
@@ -33,6 +34,8 @@ import com.elementalmod.entity.FireWallEntity;
 import com.elementalmod.entity.FireDanceEntity;
 import com.elementalmod.entity.FireWhipEntity;
 import com.elementalmod.entity.HeartstopEntity;
+import com.elementalmod.entity.HumEntity;
+import com.elementalmod.entity.SoundBarrierEntity;
 import com.elementalmod.entity.PuppetEntity;
 import com.elementalmod.entity.MirrorEntity;
 import com.elementalmod.entity.OctopusEntity;
@@ -123,7 +126,7 @@ import java.util.stream.StreamSupport;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 10400;
+	private static final int TIMEOUT_TICKS = 11800;
 	private static final long LONGEST_WAIT_NANOS = 400_000_000L;
 	/** Where to stop, to look at a single scene again. */
 	private static final int END_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_TO", "0"));
@@ -132,11 +135,12 @@ public class SmokeTest implements ClientModInitializer {
 	/** Starting here records every body movement, a picture per tick, instead of testing the moves. */
 	private static final int REEL_TICK = 2000;
 	/** Starting here films the moves of wind for a video. */
-	private static final int FILM_TICK = 9600;
+	private static final int FILM_TICK = 10800;
 	/** The last four moves of fire and of earth. */
 	private static final int LAST_SLOTS_TICK = 6190;
 	/** Fire Dance and blood bending. */
 	private static final int DANCE_AND_BLOOD_TICK = 7774;
+	private static final int SOUND_TICK = 9340;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -814,6 +818,7 @@ public class SmokeTest implements ClientModInitializer {
 		testGolem(earth + 370);
 		testWindTunnel(earth + 650);
 		testDanceAndBlood(DANCE_AND_BLOOD_TICK);
+		testSound(SOUND_TICK);
 	}
 
 	/** Through the tunnel, back from its other end, and then a husk goes through. */
@@ -874,9 +879,12 @@ public class SmokeTest implements ClientModInitializer {
 		// The orb shrinks away in the look of water, also while wind is already in the slots.
 		at(start + 12, () -> key(GLFW.GLFW_KEY_V));
 		shots(start + 12, "x0_orb", 1, 7, 2);
-		at(start + 22, () -> key(GLFW.GLFW_KEY_B));
+		at(start + 22, () -> {
+			bend(Element.EARTH);
+			key(GLFW.GLFW_KEY_B);
+		});
 		at(start + 24, () -> {
-			check(BendingMode.sub() == null && BendingMode.element() == Element.WIND, "wind should have no sub bending");
+			check(BendingMode.sub() == null && BendingMode.element() == Element.EARTH, "earth should have no sub bending");
 			screenshot("x0_none");
 			bend(Element.WATER);
 			key(GLFW.GLFW_KEY_B);
@@ -899,7 +907,262 @@ public class SmokeTest implements ClientModInitializer {
 		testBallLightning(start + 1220);
 		testThunderstorm(start + 1330);
 		testSubTree(start + 1460, SubBending.LIGHTNING, "xe", Skill.FIRST_CHARGE, Skill.FAR_FLASH, Skill.OVERLOAD);
-		at(start + 1560, this::finish);
+	}
+
+	/** Sound bending. */
+	private void testSound(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			client.options.hideGui = false;
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			onServer(() -> {
+				player().serverLevel().setDayTime(6000);
+				placeHusks(90.5, 48.0);
+			});
+			bend(Element.WIND);
+			key(GLFW.GLFW_KEY_B);
+		});
+		at(start + 8, () -> {
+			check(BendingMode.sub() == SubBending.SOUND && BendingMode.element() == Element.WIND, "B should switch from wind to sound");
+			look(0.0f, 2.0f);
+		});
+		testSnap(start + 10);
+		testSoundBarrier(start + 160);
+		testHum(start + 300);
+		testEarworm(start + 440);
+		testGreatBell(start + 620);
+		testSilenced(start + 760);
+		testSubTree(start + 800, SubBending.SOUND, "yf", Skill.FIRST_NOTE, Skill.LOUD_SNAP, Skill.CATCHY);
+		testSoundSkills(start + 890);
+		at(start + 1350, this::finish);
+	}
+
+	/** The skills at the ends of the branches, and Fourth Bell. */
+	private void testSoundSkills(int start) {
+		SoundBarrierEntity[] run = {null};
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 48.0, 93.0, 51.0, 88.0, 53.0));
+			learnSound();
+		});
+		at(start + 4, () -> look(0.0f, 2.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "yg_canon", 6, 14, 2);
+		at(start + 32, () -> {
+			onServer(() -> {
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 60.0f), "with Canon a snap should leap on to two more");
+				placeHusks(90.5, 47.0, 93.0, 49.0);
+			});
+			learnSound();
+		});
+		at(start + 36, () -> look(0.0f, 2.0f));
+		at(start + 40, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 210, () -> {
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) catchy: {} and {} health", husks.getFirst().getHealth(), husks.getLast().getHealth());
+				check(husks.getFirst().getHealth() < 52.0f && EarwormEntity.isIn(husks.getLast()), "with Catchy the tune should jump to the next one");
+				placeHusks();
+			});
+			learnSound();
+		});
+		at(start + 214, () -> look(0.0f, 2.0f));
+		at(start + 218, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 260, () -> onServer(() -> {
+			check(player().getVehicle() instanceof SoundBarrierEntity, "the run should go on");
+			run[0] = player().getVehicle() instanceof SoundBarrierEntity one ? one : null;
+			check(run[0] != null && run[0].booms() == 1, "with Quick Step the barrier should be broken by now");
+		}));
+		at(start + 312, () -> {
+			onServer(() -> {
+				check(run[0] != null && run[0].booms() == 2, "with Encore the end of the run should bang too");
+				placeHusks(90.5, 60.0);
+			});
+			learnSound();
+		});
+		at(start + 316, () -> look(0.0f, 2.0f));
+		at(start + 320, () -> key(GLFW.GLFW_KEY_5));
+		at(start + 418, () -> onServer(() -> check(husks.getFirst().getHealth() == 60.0f, "three rings should not get this far")));
+		at(start + 454, () -> onServer(() -> check(husks.getFirst().getHealth() < 60.0f, "the fourth ring should")));
+	}
+
+	private void learnSound() {
+		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(SubBending.SOUND, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
+	}
+
+	/** Tapped it cracks on whoever is ahead, held it blasts everybody ahead. */
+	private void testSnap(int start) {
+		at(start, () -> key(GLFW.GLFW_KEY_1));
+		shots(start, "y1_tap", 1, 12, 1);
+		at(start + 20, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) snap: the husk has {} health", husks.getFirst().getHealth());
+			check(husks.getFirst().getHealth() < 57.0f, "a snap should hit who is ahead");
+			placeHusks(90.5, 47.0, 93.0, 48.0, 88.0, 46.0, 97.0, 41.0);
+		}));
+		at(start + 24, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 28, () -> hold(numberKey(1), true));
+		shots(start + 28, "y1_inhale", 3, 33, 5);
+		at(start + 64, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			hold(numberKey(1), false);
+		});
+		shots(start + 64, "y1_shout", 1, 14, 1);
+		at(start + 86, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) shout: a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().limit(3).allMatch(husk -> husk.getHealth() < 50.0f), "a shout should hit everybody ahead");
+			check(husks.getLast().getHealth() == 60.0f, "it should not hit who stands beside the player");
+			placeHusks(90.5, 48.0);
+		}));
+		at(start + 90, () -> {
+			look(0.0f, 2.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 94, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 94, "y1_eyes", 1, 9, 2);
+		at(start + 106, () -> {
+			onServer(() -> placeHusks(90.5, 48.0));
+			watchFrom(new Vec3(97.0, FLOOR_Y + 2.4, 43.0), 90.0f, 6.0f);
+		});
+		at(start + 112, () -> hold(numberKey(1), true));
+		at(start + 136, () -> hold(numberKey(1), false));
+		shots(start + 136, "y1_side", 1, 7, 1);
+	}
+
+	/** Two husks stand about where the sound barrier breaks. */
+	private void testSoundBarrier(int start) {
+		float[] place = {0.0f};
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(94.0, 62.0, 87.0, 63.0));
+		});
+		at(start + 4, () -> look(0.0f, 6.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 8, "y2_run", 4, 40, 6);
+		shots(start + 8, "y2_boom", 42, 62, 1);
+		at(start + 31, () -> place[0] = (float) client.player.getZ());
+		at(start + 74, () -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) sound barrier: a husk has {} health at {}", husk.getHealth(), husk.position()));
+			ElementalMod.LOGGER.info("(smoke) sound barrier: {} after 22 ticks, {} after 66", place[0], client.player.getZ());
+			check(husks.stream().anyMatch(husk -> husk.getHealth() < 56.0f), "the boom should hurt who is close");
+			check(client.player.getZ() > 75.0, "the runner should be far by now, but is at " + client.player.position());
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 78, () -> screenshot("y2_eyes"));
+		at(start + 80, () -> view(CameraType.THIRD_PERSON_FRONT));
+		at(start + 84, () -> screenshot("y2_front"));
+		at(start + 124, () -> check(client.player.getVehicle() == null, "the run should be over"));
+	}
+
+	/** On the right mouse button. An arrow shatters, and a blow comes back. */
+	private void testHum(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 42.0));
+		});
+		at(start + 4, () -> look(0.0f, 12.0f));
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "y3_start", 2, 14, 2);
+		at(start + 30, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_FRONT);
+			onServer(() -> {
+				check(HumEntity.of(player()) != null, "the right mouse button should start to hum");
+				Arrow arrow = EntityType.ARROW.create(player().serverLevel());
+				arrow.moveTo(80.5, FLOOR_Y + 1.4, 40.0);
+				arrow.setDeltaMovement(1.6, 0.05, 0.0);
+				player().serverLevel().addFreshEntity(arrow);
+			});
+		});
+		shots(start + 30, "y3_arrow", 3, 9, 1);
+		at(start + 44, () -> onServer(() -> {
+			check(player().getHealth() == player().getMaxHealth(), "the arrow should not arrive");
+			check(player().serverLevel().getEntitiesOfClass(Arrow.class, player().getBoundingBox().inflate(4.0)).isEmpty(), "the arrow should be gone");
+			player().hurt(player().damageSources().mobAttack(husks.getFirst()), 6.0f);
+		}));
+		shots(start + 44, "y3_blow", 1, 6, 1);
+		at(start + 56, () -> onServer(() -> {
+			ElementalMod.LOGGER.info("(smoke) hum: the husk has {} health at {}, the player {}", husks.getFirst().getHealth(), husks.getFirst().position(), player().getHealth());
+			check(husks.getFirst().getHealth() < 60.0f && husks.getFirst().getZ() > 42.5, "whoever hits the player should stagger back");
+		}));
+		at(start + 60, () -> view(CameraType.FIRST_PERSON));
+		at(start + 66, () -> screenshot("y3_eyes"));
+		at(start + 70, () -> view(CameraType.THIRD_PERSON_FRONT));
+		shots(start + 104, "y3_end", 2, 14, 2);
+		at(start + 130, () -> onServer(() -> check(HumEntity.of(player()) == null, "the hum should be over")));
+	}
+
+	private void testEarworm(int start) {
+		at(start, () -> {
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(90.5, 47.0));
+		});
+		at(start + 4, () -> look(0.0f, 2.0f));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		shots(start + 8, "y4_send", 2, 16, 2);
+		at(start + 34, () -> watchFrom(new Vec3(92.2, FLOOR_Y + 2.1, 43.4), 25.0f, 4.0f));
+		shots(start + 34, "y4_sway", 2, 34, 4);
+		at(start + 70, () -> onServer(() -> check(EarwormEntity.isIn(husks.getFirst()), "the tune should still play")));
+		shots(start + 100, "y4_burst", 1, 25, 2);
+		at(start + 140, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) earworm: the husk has {} health", husks.getFirst().getHealth());
+				check(husks.getFirst().getHealth() < 52.0f, "the last note should burst");
+				check(!EarwormEntity.isIn(husks.getFirst()), "the tune should be over");
+			});
+		});
+	}
+
+	private void testGreatBell(int start) {
+		at(start, () -> {
+			onServer(() -> placeHusks(90.5, 46.0, 101.0, 44.0, 90.5, 56.0));
+			look(0.0f, 4.0f);
+			watchFrom(new Vec3(103.0, FLOOR_Y + 5.0, 27.0), 42.0f, 4.0f);
+		});
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "y5_rise", 3, 24, 3);
+		shots(start + 8, "y5_ring", 26, 38, 2);
+		at(start + 48, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		shots(start + 48, "y5_back", 4, 24, 2);
+		at(start + 78, () -> view(CameraType.FIRST_PERSON));
+		shots(start + 78, "y5_eyes", 4, 16, 2);
+		at(start + 96, () -> look(0.0f, -62.0f));
+		at(start + 98, () -> screenshot("y5_above"));
+		at(start + 110, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) great bell: a husk has {} health at {}", husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < 55.0f), "the last ring should reach everybody");
+			check(husks.getFirst().getHealth() < husks.getLast().getHealth(), "who is close should be hit by every ring");
+		}));
+	}
+
+	/** Air that carries no sound carries none of this. */
+	private void testSilenced(int start) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> placeHusks(90.5, 45.0));
+			key(GLFW.GLFW_KEY_B);
+			look(0.0f, 50.0f);
+		});
+		at(start + 6, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 20, () -> {
+			key(GLFW.GLFW_KEY_B);
+			look(0.0f, 2.0f);
+		});
+		at(start + 24, () -> key(GLFW.GLFW_KEY_1));
+		at(start + 36, () -> onServer(() -> {
+			check(husks.getFirst().getHealth() == 60.0f, "nothing should be heard in Dead Air, the husk has " + husks.getFirst().getHealth());
+			player().serverLevel().getEntitiesOfClass(DeadAirEntity.class, player().getBoundingBox().inflate(40.0)).forEach(Entity::discard);
+		}));
 	}
 
 	/** What the puppet has left before it is wrung. The other husk has struck back by then. */

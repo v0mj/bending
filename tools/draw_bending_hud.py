@@ -16,6 +16,8 @@ import blood_icons
 import earth_icons
 import fire_icons
 import lightning_icons
+import sound_icons
+from draw_sound import SHAPES as SOUND_SHAPES
 
 SPRITES = Path(__file__).resolve().parent.parent / "src/main/resources/assets/elementalmod/textures/gui/sprites"
 TAU = 2 * np.pi
@@ -63,6 +65,12 @@ LIGHTNING_RAMP = np.array([
     (18, 18, 44), (38, 38, 88), (64, 66, 156), (98, 114, 232), (146, 182, 255), (206, 230, 255), (255, 255, 255)], dtype=float)
 LIGHTNING_OUTLINE = (9, 9, 26)
 LIGHTNING_HOLLOW = ((18, 19, 44), (30, 32, 70))
+
+# Sound goes from a violet night over rose to a warm white.
+SOUND_RAMP = np.array([
+    (32, 13, 64), (66, 26, 122), (124, 46, 194), (206, 62, 180), (255, 108, 172), (255, 180, 208), (255, 248, 240)], dtype=float)
+SOUND_OUTLINE = (18, 7, 34)
+SOUND_HOLLOW = ((34, 15, 62), (52, 24, 88))
 
 GEMS = {
     "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
@@ -2405,6 +2413,113 @@ def lightning_sprites():
     return sprites
 
 
+def sound_stream_frame(t, width=200, height=22):
+    """The bars of an equalizer. The wave of a sound runs through them to the right."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    end = np.sqrt(np.clip((width - x) / 34, 0, 1))
+    # All pixels of a bar ask for its middle, so that its top is flat.
+    bar = np.floor(x / 4) * 4 + 2
+    loud = 0.5 + 0.5 * np.sin(TAU * (bar / 100 - 2 * t))
+    jump = np.abs(np.sin(TAU * (bar / 25 - 3 * t)) * 0.6 + np.sin(TAU * (bar / 14.3 + 2 * t) + 1.1) * 0.4)
+    half = np.round((2.2 + 7.6 * (0.3 + 0.7 * loud) * jump) * end)
+    gap = np.abs(y - 11)
+    solid = (gap <= half) & (x % 4 < 3)
+    paint_tone(image, solid, np.clip(1.6 + 3.4 * gap / 9.5 + 0.5 * loud, 0, 4.9), 240)
+    paint(image, solid & (gap > half - 1), RAMP[6], 250)
+    grown = np.zeros_like(solid)
+    grown[1:] |= solid[:-1]
+    grown[:-1] |= solid[1:]
+    grown[:, 1:] |= solid[:, :-1]
+    grown[:, :-1] |= solid[:, 1:]
+    paint(image, grown & ~solid, OUTLINE, 190)
+    # The line on which they stand.
+    paint(image, (gap <= 0.6) & (end > 0.2), RAMP[5], 235)
+    return image
+
+
+def sound_node(size, is_open):
+    """A small gong. Within reach its rim shines."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, r <= edge + 0.6, SOUND_OUTLINE)
+    paint(image, r <= edge - 0.6, (44, 30, 72) if not is_open else (66, 32, 104))
+    paint(image, (r <= edge - 0.6) & (dx + dy > size * 0.28), (33, 21, 56) if not is_open else (50, 23, 82))
+    paint(image, np.abs(r - edge * 0.72) <= 0.55, (62, 46, 96) if not is_open else RAMP[2])
+    rim = (r <= edge - 0.6) & (r > edge - 2.2)
+    paint(image, rim, (86, 66, 122) if not is_open else RAMP[3])
+    paint(image, rim & (dx + dy < -size * 0.2), (128, 106, 168) if not is_open else RAMP[5])
+    return image
+
+
+def sound_node_full_frame(t, size):
+    """A gong that rings: waves run from its middle to a golden rim."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, r <= edge + 0.8, SOUND_OUTLINE)
+    wave = np.sin(TAU * (r / 5.2 - 2 * t) + 0.5 * np.sin(6 * angle + TAU * t))
+    paint_tone(image, r <= edge - 0.4, np.clip(2.6 + 1.5 * wave - 0.05 * (dx + dy), 1, 4.9))
+    rim = (r <= edge - 0.4) & (r > edge - 2.4)
+    paint(image, rim, (226, 150, 48))
+    paint(image, rim & (dx + dy < -size * 0.12), (255, 226, 138))
+    paint(image, rim & (dx + dy > size * 0.42), (158, 84, 34))
+    # Room for the icon.
+    paint(image, r <= size * 0.285, (42, 15, 74))
+    return image
+
+
+def sound_ring_frame(t, size):
+    """A trembling line around a skill that can be learned."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    base = size / 2 - 2.8 + 1.1 * np.sin(10 * angle + TAU * t) * np.sin(3 * angle - TAU * t)
+    image = blank(size, size)
+    paint(image, np.abs(r - base) <= 1.25, RAMP[3])
+    paint(image, np.abs(r - base) <= 0.62, RAMP[6])
+    return image
+
+
+def sound_skill_sprites():
+    """The skill tree of sound: gongs on the strings of a lyre. Runs with the colors of sound already set."""
+    sprites = {f"skill/sound_{name}": [pixel_icon(rows)] for name, rows in sound_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/sound_node{suffix}"] = [sound_node(size, False)]
+        sprites[f"skill/sound_node_open{suffix}"] = [sound_node(size, True)]
+        sprites[f"skill/sound_node_full{suffix}"] = [sound_node_full_frame(i / 32, size) for i in range(32)]
+        sprites[f"skill/sound_ring{suffix}"] = [sound_ring_frame(i / 16, size + 8) for i in range(16)]
+    for size in (3, 5, 11, 15):
+        sprites[f"skill/sound_puff_{size}"] = [puff(size)]
+    for i, shape in enumerate(SOUND_SHAPES[1:4]):
+        image = blank(8, 8)
+        paint(image, np.array([[kind == "#" for kind in row] for row in shape.split()]), (255, 255, 255))
+        sprites[f"skill/sound_note_{i}"] = [image]
+    return sprites
+
+
+def sound_sprites():
+    """The HUD for sound, the sub bending of wind. Like wind it has no orb."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = SOUND_RAMP, SOUND_OUTLINE, SOUND_HOLLOW, SOUND_HOLLOW
+    sprites = {
+        "hud/sound_stream": [sound_stream_frame(i / 32) for i in range(32)],
+        "hud/sound_bubble": [bubble()],
+        "hud/sound_bubble_empty": [small_bubble()],
+        "hud/sound_ring": [ring_frame(i / 16) for i in range(16)],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in sound_icons.MOVES.items()})
+    sprites.update(sound_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -2432,6 +2547,7 @@ def draw_all():
     sprites.update(earth_sprites())
     sprites.update(blood_sprites())
     sprites.update(lightning_sprites())
+    sprites.update(sound_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -2450,7 +2566,7 @@ def preview(sprites, out, scale=5, element=""):
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
         put(f"hud/{element}stream", 24, 20)
-        if element != "wind_":
+        if element not in ("wind_", "sound_"):
             put(f"hud/{element}orb_back", 6, 5)
             if element != "earth_":
                 fill = sprites[f"hud/{element}orb_fill"]
@@ -2458,7 +2574,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -2479,5 +2595,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "earth", "blood", "lightning"):
+        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

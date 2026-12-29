@@ -45,6 +45,8 @@ public final class BendingHud {
 
 	/** Sparks that jump to all sides. The orb still shows the heat. */
 	private static final Look LIGHTNING_LOOK = new Look("hud/lightning_", 0xCFE4FF, 0xFFFFFF, 0x7C8CFF, 40.0f);
+	/** Bits of sound rise from the slots. */
+	private static final Look SOUND_LOOK = new Look("hud/sound_", 0xFFD3EA, 0xFFE3F2, 0xFF6FB5, -30.0f);
 
 	private static final int HOTBAR_WIDTH = 182;
 	private static final int SLOT_SPACING = 20;
@@ -125,6 +127,7 @@ public final class BendingHud {
 			case Element.EARTH -> EARTH_LOOK;
 			case SubBending.BLOOD -> BLOOD_LOOK;
 			case SubBending.LIGHTNING -> LIGHTNING_LOOK;
+			case SubBending.SOUND -> SOUND_LOOK;
 		};
 	}
 

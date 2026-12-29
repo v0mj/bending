@@ -20,6 +20,11 @@ import com.elementalmod.ability.lightning.FlashAbility;
 import com.elementalmod.ability.lightning.RedirectAbility;
 import com.elementalmod.ability.lightning.ThunderboltAbility;
 import com.elementalmod.ability.lightning.ThunderstormAbility;
+import com.elementalmod.ability.sound.EarwormAbility;
+import com.elementalmod.ability.sound.GreatBellAbility;
+import com.elementalmod.ability.sound.HumAbility;
+import com.elementalmod.ability.sound.SnapAbility;
+import com.elementalmod.ability.sound.SoundBarrierAbility;
 import com.elementalmod.ability.fire.DragonBreathAbility;
 import com.elementalmod.ability.fire.FireDanceAbility;
 import com.elementalmod.ability.fire.FireJetsAbility;
@@ -88,6 +93,13 @@ public final class Abilities {
 	public static final Ability WIND_TUNNEL = register(new WindTunnelAbility(ElementalMod.id("wind_tunnel")));
 	public static final Ability TORNADO = register(new TornadoAbility(ElementalMod.id("tornado")));
 	public static final Ability CLOUD_DRAGON = register(new CloudDragonAbility(ElementalMod.id("cloud_dragon")));
+
+	// Sound, the sub bending of wind.
+	public static final Ability SNAP = register(new SnapAbility(ElementalMod.id("snap")));
+	public static final Ability SOUND_BARRIER = register(new SoundBarrierAbility(ElementalMod.id("sound_barrier")));
+	public static final Ability HUM = register(new HumAbility(ElementalMod.id("hum")));
+	public static final Ability EARWORM = register(new EarwormAbility(ElementalMod.id("earworm")));
+	public static final Ability GREAT_BELL = register(new GreatBellAbility(ElementalMod.id("great_bell")));
 
 	// Little Sun is taken out: together with the Phoenix it was too strong.
 	public static final Ability FLAME_FISTS = register(new FlameFistsAbility(ElementalMod.id("flame_fists")));

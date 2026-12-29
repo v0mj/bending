@@ -137,7 +137,27 @@ public enum Skill {
 	LONG_GLOW(Branch.CIRCUIT, 2, 2, OPEN_PALM),
 	RETURN_STROKE(Branch.CIRCUIT, 3, 2, LONG_GLOW),
 	WIDE_FIELD(Branch.CIRCUIT, 4, 3, RETURN_STROKE),
-	LIVING_BATTERY(Branch.CIRCUIT, 5, 3, WIDE_FIELD);
+	LIVING_BATTERY(Branch.CIRCUIT, 5, 3, WIDE_FIELD),
+
+	FIRST_NOTE(Branch.TEMPO, 0, 1, null),
+
+	LOUD_SNAP(Branch.VOICE, 1, 1, FIRST_NOTE),
+	WARM_UP(Branch.VOICE, 2, 2, LOUD_SNAP),
+	FULL_VOICE(Branch.VOICE, 3, 2, WARM_UP),
+	BREAKING_POINT(Branch.VOICE, 4, 3, FULL_VOICE),
+	CANON(Branch.VOICE, 5, 3, BREAKING_POINT),
+
+	QUICK_STEP(Branch.TEMPO, 1, 1, FIRST_NOTE),
+	UPBEAT(Branch.TEMPO, 2, 2, QUICK_STEP),
+	WIDE_BOOM(Branch.TEMPO, 3, 2, UPBEAT),
+	ALLEGRO(Branch.TEMPO, 4, 3, WIDE_BOOM),
+	ENCORE(Branch.TEMPO, 5, 3, ALLEGRO),
+
+	LONG_HUM(Branch.MELODY, 1, 1, FIRST_NOTE),
+	STUCK_TUNE(Branch.MELODY, 2, 2, LONG_HUM),
+	FADING_NOTE(Branch.MELODY, 3, 2, STUCK_TUNE),
+	FOURTH_BELL(Branch.MELODY, 4, 3, FADING_NOTE),
+	CATCHY(Branch.MELODY, 5, 3, FOURTH_BELL);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
@@ -200,6 +220,7 @@ public enum Skill {
 	 * breath with less waiting, and the jets, the wall, the Phoenix and the whip. Earth: the boulder and the hand, the wall
 	 * and the jaws with less waiting, and the mole with everything that keeps the bender alive. Blood: cost and waiting, holding
 	 * others, and drinking. Lightning: Flash and speed, bolts and storms, and what circles and comes back.
+	 * Sound: Snap and the shout, the run with less waiting, and everything that hums and rings.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
@@ -207,7 +228,8 @@ public enum Skill {
 		HEARTH(Element.FIRE, 0), STRIKE(Element.FIRE, 1), BLAZE(Element.FIRE, 2),
 		ROCK(Element.EARTH, 0), WALL(Element.EARTH, 1), DEEP(Element.EARTH, 2),
 		VEIN(SubBending.BLOOD, 0), GRIP(SubBending.BLOOD, 1), THIRST(SubBending.BLOOD, 2),
-		SPEED(SubBending.LIGHTNING, 0), STORM(SubBending.LIGHTNING, 1), CIRCUIT(SubBending.LIGHTNING, 2);
+		SPEED(SubBending.LIGHTNING, 0), STORM(SubBending.LIGHTNING, 1), CIRCUIT(SubBending.LIGHTNING, 2),
+		VOICE(SubBending.SOUND, 0), TEMPO(SubBending.SOUND, 1), MELODY(SubBending.SOUND, 2);
 
 		private final Art art;
 		private final int place;

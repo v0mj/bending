@@ -197,6 +197,7 @@ public final class BendingMode {
 					case Element.EARTH -> Abilities.BULWARK;
 					case SubBending.BLOOD -> Abilities.TRANSFUSION;
 					case SubBending.LIGHTNING -> Abilities.REDIRECT;
+					case SubBending.SOUND -> Abilities.HUM;
 				};
 				press(client, moves().indexOf(shield), client.options.keyUse);
 			}
