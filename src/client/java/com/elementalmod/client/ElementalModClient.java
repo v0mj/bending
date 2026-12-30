@@ -26,6 +26,8 @@ import com.elementalmod.client.bending.InkEffects;
 import com.elementalmod.client.bending.InkSlideEffect;
 import com.elementalmod.client.bending.LavaSurfEffect;
 import com.elementalmod.client.bending.LivingPaintingEffect;
+import com.elementalmod.client.render.InkBrush;
+import com.elementalmod.client.render.InkDrops;
 import com.elementalmod.client.render.InkScreen;
 import com.elementalmod.client.bending.MagmaBombEffect;
 import com.elementalmod.client.bending.ObsidianEffect;
@@ -132,20 +134,25 @@ import com.elementalmod.entity.WhirlballEntity;
 import com.elementalmod.network.BendingMotionPayload;
 import com.elementalmod.network.BendingSyncPayload;
 import com.elementalmod.registry.ModEntities;
+import com.elementalmod.registry.ModParticles;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class ElementalModClient implements ClientModInitializer {
 	private static final ResourceLocation FIRST = ElementalMod.id("first");
@@ -243,6 +250,7 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.OBSIDIAN, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.VOLCANO, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BRUSH_STROKE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PAPER_PUNCH, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.INK_TIGER, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PAPER_SCREEN, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.INK_SHOT, NoopRenderer::new);
@@ -255,6 +263,10 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.LIVING_PAINTING, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.INK_PEAK, NoopRenderer::new);
 		InkScreen.init();
+		ParticleFactoryRegistry.getInstance().register(ModParticles.INK, (SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) -> {
+			InkDrops.drop(new Vec3(x, y, z), new Vec3(vx, vy, vz), 0.03f + 0.05f * (float) Math.random(), InkBrush.INK);
+			return null;
+		});
 		HudRenderCallback.EVENT.register(BlackoutEffect::renderScreen);
 		EntityRendererRegistry.register(ModEntities.FIREFLIES, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.PHOENIX, NoopRenderer::new);

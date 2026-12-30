@@ -148,6 +148,8 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `volcano_erupt` | 40 | Both arms thrown up and open by tick 3, held until 22. Aim 0 |
 | `brush_stroke` | 24 | From the hip into a long lunge, the arm a line with the ink by tick 2, held until 11. Aim 0.9 |
 | `brush_sweep` | 32 | From the upper right across to the lower left by tick 5, hips turn along, held until 15. Aim 0.6 |
+| `paper_stance` | 40 | Painting on a sheet right ahead: the right arm draws a slow loop at the height of the face, the left hand is at the hip. Aim 0.8 |
+| `paper_punch` | 30 | Fist at the hip, then straight through the paper at tick 3 with hips and back leg behind it, one line, held until 14. Aim 1 |
 | `brush_stance` | 40 | The right arm held far back like a heavy brush. Aim 0.5 |
 | `ink_tiger` | 34 | Back, belly and tail painted until tick 8, then the hand points and lets it go at 9.5, held until 18. Aim 0.5 |
 | `paper_screen` | 30 | Both hands part from the chest and pull the paper open by tick 6, held until 15. Aim 0 |

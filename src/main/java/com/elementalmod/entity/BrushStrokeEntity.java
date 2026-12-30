@@ -1,6 +1,5 @@
 package com.elementalmod.entity;
 
-import com.elementalmod.ability.Abilities;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.bending.Ink;
@@ -159,9 +158,6 @@ public class BrushStrokeEntity extends InkEntity {
 		if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()) {
 			discard();
 		} else if (!isPainted()) {
-			if (readyAt < 0 && tickCount > 1 && !BendingManager.isHolding(player, Abilities.BRUSH_STROKE)) {
-				letGo();
-			}
 			if (readyAt >= 0 && tickCount >= readyAt) {
 				paint(player);
 			}

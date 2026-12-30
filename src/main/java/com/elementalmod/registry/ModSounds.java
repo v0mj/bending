@@ -235,6 +235,10 @@ public final class ModSounds {
 	public static final SoundEvent TIGER_ROAR = register("tiger_roar");
 	public static final SoundEvent TIGER_STEP = register("tiger_step");
 	public static final SoundEvent TIGER_POUNCE = register("tiger_pounce");
+	public static final SoundEvent PAPER_DRAW = register("paper_draw");
+	public static final SoundEvent PAPER_PUNCH = register("paper_punch");
+	public static final SoundEvent PAPER_RIP = register("paper_rip");
+	public static final SoundEvent PRINT_SLAM = register("print_slam");
 	public static final SoundEvent SCREEN_OPEN = register("screen_open");
 	public static final SoundEvent SCREEN_CATCH = register("screen_catch");
 	public static final SoundEvent SCREEN_THROW = register("screen_throw");

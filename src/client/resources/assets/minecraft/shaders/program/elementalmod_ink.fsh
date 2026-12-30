@@ -68,6 +68,9 @@ void main() {
     float mist = smoothstep(14.0, 95.0, distance + 14.0 * (wet - 0.5)) * 0.93;
     picture = mix(picture, paper, mist);
 
+    // Bent ink stays black.
+    picture = mix(picture, ink, 1.0 - smoothstep(0.025, 0.06, length(before - vec3(0.086, 0.082, 0.114))));
+
     // The seal and everything else in its red stays as it is.
     float red = smoothstep(0.18, 0.34, before.r - max(before.g, before.b) * 1.15);
     picture = mix(picture, mix(before, vec3(0.80, 0.20, 0.12), 0.5), red);

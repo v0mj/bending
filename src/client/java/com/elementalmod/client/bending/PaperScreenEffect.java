@@ -113,14 +113,16 @@ final class PaperScreenEffect {
 		}
 		if (panel == count - 2) {
 			Vec3 sun = paper.at(0.45, 0.8);
-			brush.flat(new Vec3[] {sun.subtract(0.0, 0.17, 0.0), sun.subtract(0.0, 0.09, 0.0), sun.add(0.0, 0.09, 0.0), sun.add(0.0, 0.17, 0.0)}, normal, new double[] {0.07, 0.16, 0.16, 0.07}, InkBrush.RED, 1.0f, false, 1);
+			Vec3 up = new Vec3(0.0, 0.17, 0.0);
+			brush.round(sun, up.cross(normal), up, InkBrush.RED, 1.0f, 1);
 		}
 		if (panel == 0) {
 			Vec3[] branch = InkBrush.curve(paper.at(0.0, 0.95), paper.at(0.3, 0.92), paper.at(0.5, 0.75), paper.at(0.95, 0.72), 9);
 			brush.flat(branch, normal, 0.1, InkBrush.INK, 1.0f, false, seed, 2);
 			for (int i = 2; i < 9; i += 2) {
 				Vec3 bloom = branch[i].add(0.0, i % 4 == 0 ? 0.07 : -0.06, 0.0);
-				brush.flat(new Vec3[] {bloom.subtract(0.0, 0.05, 0.0), bloom, bloom.add(0.0, 0.05, 0.0)}, normal, new double[] {0.03, 0.06, 0.03}, InkBrush.RED, 1.0f, false, 3);
+				Vec3 up = new Vec3(0.0, 0.055, 0.0);
+				brush.round(bloom, up.cross(normal), up, InkBrush.RED, 1.0f, 3);
 			}
 		}
 	}

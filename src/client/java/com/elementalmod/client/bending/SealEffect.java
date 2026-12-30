@@ -74,18 +74,7 @@ final class SealEffect {
 					at(middle, side, above, radius, STROKES[i][3]), 16);
 			int count = Math.max(2, (int) Math.ceil(share * full.length));
 			Vec3[] way = java.util.Arrays.copyOf(full, count);
-			double[] widths = new double[count];
-			double[] edge = new double[count];
-			for (int k = 0; k < count; k++) {
-				widths[k] = 0.5 * WIDTHS[i] * radius * (0.75 + 0.25 * InkBrush.press(k / 15.0, i));
-				edge[k] = widths[k] + 0.05;
-			}
-			brush.flat(way, normal, edge, InkBrush.PAPER, 0.7f, false, 0);
-			brush.flat(lift(way, normal, 0.006), normal, widths, InkBrush.RED, 1.0f, false, 1);
-			for (int k = 0; k < count; k++) {
-				widths[k] *= 0.8;
-			}
-			brush.flat(lift(way, normal, 0.012), normal, widths, InkBrush.DARK_RED, 0.55f, true, 2);
+			brush.flatStroke(lift(way, normal, 0.003 * i), normal, 1.15 * WIDTHS[i] * radius, InkBrush.RED, i, 0);
 		}
 	}
 

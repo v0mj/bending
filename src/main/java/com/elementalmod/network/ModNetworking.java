@@ -3,6 +3,7 @@ package com.elementalmod.network;
 import com.elementalmod.bending.Attunement;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.entity.CloudStepsEntity;
+import com.elementalmod.entity.PaperPunchEntity;
 import com.elementalmod.entity.TentaclesEntity;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -19,6 +20,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.playC2S().register(CloudStepPayload.TYPE, CloudStepPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(LearnSkillPayload.TYPE, LearnSkillPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(AttunePayload.TYPE, AttunePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(PaintPayload.TYPE, PaintPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(BendingSyncPayload.TYPE, BendingSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(BendingMotionPayload.TYPE, BendingMotionPayload.CODEC);
 
@@ -39,6 +41,12 @@ public final class ModNetworking {
 				(payload, context) -> BendingManager.learn(context.player(), payload.skill()));
 		ServerPlayNetworking.registerGlobalReceiver(AttunePayload.TYPE,
 				(payload, context) -> Attunement.set(context.player(), payload.art().orElse(null)));
+		ServerPlayNetworking.registerGlobalReceiver(PaintPayload.TYPE, (payload, context) -> {
+			PaperPunchEntity paper = PaperPunchEntity.of(context.player());
+			if (paper != null) {
+				paper.paint(payload.marks());
+			}
+		});
 	}
 
 	private static void useTentacles(ServerPlayer player, boolean throwing) {

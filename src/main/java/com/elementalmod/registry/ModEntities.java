@@ -60,6 +60,7 @@ import com.elementalmod.entity.InkSlideEntity;
 import com.elementalmod.entity.InkTigerEntity;
 import com.elementalmod.entity.InkwellEntity;
 import com.elementalmod.entity.LivingPaintingEntity;
+import com.elementalmod.entity.PaperPunchEntity;
 import com.elementalmod.entity.PaperScreenEntity;
 import com.elementalmod.entity.SealEntity;
 import com.elementalmod.entity.LavaFloorEntity;
@@ -245,6 +246,7 @@ public final class ModEntities {
 	public static final EntityType<LavaSurfEntity> LAVA_SURF = Registry.register(BuiltInRegistries.ENTITY_TYPE,
 			ElementalMod.id("lava_surf"), ride(LavaSurfEntity::new));
 	public static final EntityType<BrushStrokeEntity> BRUSH_STROKE = registerBent("brush_stroke", BrushStrokeEntity::new);
+	public static final EntityType<PaperPunchEntity> PAPER_PUNCH = registerBent("paper_punch", PaperPunchEntity::new);
 	public static final EntityType<InkTigerEntity> INK_TIGER = registerBent("ink_tiger", InkTigerEntity::new);
 	public static final EntityType<PaperScreenEntity> PAPER_SCREEN = registerBent("paper_screen", PaperScreenEntity::new);
 	public static final EntityType<BlackoutEntity> BLACKOUT = registerBent("blackout", BlackoutEntity::new);

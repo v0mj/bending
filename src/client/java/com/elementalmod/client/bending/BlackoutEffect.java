@@ -75,7 +75,7 @@ public final class BlackoutEffect {
 				// Thin at its end and heavy at its head.
 				widths[k] = (0.1 + 0.3 * WaterBlobs.random(splash.getId() + i, 2)) * Math.sqrt(t) * (0.7 + 0.12 * front / 3.0);
 			}
-			brush.ribbon(stroke, widths, 0.04, InkBrush.PAPER, 0.5f, 0, 0);
+			brush.ribbon(stroke, widths, 0.04, InkBrush.PAPER, 0.8f * brush.gloom(), 0, 0);
 			brush.ribbon(stroke, widths, 0.0, InkBrush.INK, 1.0f, 0, 1);
 			brush.splat(stroke[11], 0.2 + 0.09 * front * (0.5 + WaterBlobs.random(splash.getId() + i, 4)), InkBrush.INK, splash.getId() + i, 2);
 		}

@@ -16,12 +16,12 @@ import com.elementalmod.ability.blood.PuppetAbility;
 import com.elementalmod.ability.blood.RedThornsAbility;
 import com.elementalmod.ability.blood.TransfusionAbility;
 import com.elementalmod.ability.ink.BlackoutAbility;
-import com.elementalmod.ability.ink.BrushStrokeAbility;
 import com.elementalmod.ability.ink.CranesAbility;
 import com.elementalmod.ability.ink.InkSlideAbility;
 import com.elementalmod.ability.ink.InkTigerAbility;
 import com.elementalmod.ability.ink.InkwellAbility;
 import com.elementalmod.ability.ink.LivingPaintingAbility;
+import com.elementalmod.ability.ink.PaperPunchAbility;
 import com.elementalmod.ability.ink.PaperScreenAbility;
 import com.elementalmod.ability.ink.SealAbility;
 import com.elementalmod.ability.lava.FloorIsLavaAbility;
@@ -151,7 +151,7 @@ public final class Abilities {
 	public static final Ability VOLCANO = register(new VolcanoAbility(ElementalMod.id("volcano")));
 
 	// The nine slots of ink.
-	public static final Ability BRUSH_STROKE = register(new BrushStrokeAbility(ElementalMod.id("brush_stroke")));
+	public static final Ability PAPER_PUNCH = register(new PaperPunchAbility(ElementalMod.id("paper_punch")));
 	public static final Ability INK_TIGER = register(new InkTigerAbility(ElementalMod.id("ink_tiger")));
 	public static final Ability PAPER_SCREEN = register(new PaperScreenAbility(ElementalMod.id("paper_screen")));
 	public static final Ability INK_SLIDE = register(new InkSlideAbility(ElementalMod.id("ink_slide")));

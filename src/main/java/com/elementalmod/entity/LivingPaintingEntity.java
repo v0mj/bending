@@ -20,7 +20,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Living Painting: everything around its owner turns into a picture painted with ink. Mountains spring up below enemies in it
@@ -43,6 +46,9 @@ public class LivingPaintingEntity extends InkEntity {
 	private static final EntityDataAccessor<Integer> END_START = SynchedEntityData.defineId(LivingPaintingEntity.class, EntityDataSerializers.INT);
 	/** Which way the last stroke goes. */
 	private static final EntityDataAccessor<Float> FACING = SynchedEntityData.defineId(LivingPaintingEntity.class, EntityDataSerializers.FLOAT);
+
+	/** How many mountains have come up below whom. */
+	private final Map<Integer, Integer> peaks = new HashMap<>();
 
 	public LivingPaintingEntity(EntityType<? extends LivingPaintingEntity> type, Level level) {
 		super(type, level);
@@ -120,7 +126,9 @@ public class LivingPaintingEntity extends InkEntity {
 		if (tickCount >= FIRST_PEAK && (tickCount - FIRST_PEAK) % wait == 0) {
 			List<LivingEntity> enemies = enemies(owner);
 			if (!enemies.isEmpty()) {
-				LivingEntity victim = enemies.get(random.nextInt(enemies.size()));
+				// They take turns, so that luck spares nobody.
+				LivingEntity victim = enemies.stream().min(Comparator.comparingInt((LivingEntity other) -> peaks.getOrDefault(other.getId(), 0)).thenComparingDouble(this::distanceToSqr)).orElseThrow();
+				peaks.merge(victim.getId(), 1, Integer::sum);
 				// A little ahead of where they are now, so that running does not help.
 				Vec3 place = victim.position().add(victim.getDeltaMovement().multiply(3.0, 0.0, 3.0));
 				level().addFreshEntity(new InkPeakEntity(owner, Ground.surface(victim, place, 1.0, 5.0)));

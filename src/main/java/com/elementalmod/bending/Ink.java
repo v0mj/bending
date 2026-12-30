@@ -2,10 +2,9 @@ package com.elementalmod.bending;
 
 import com.elementalmod.ability.Element;
 import com.elementalmod.ability.Targeting;
+import com.elementalmod.registry.ModParticles;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,7 +15,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -110,7 +108,7 @@ public final class Ink {
 
 	/** Small black drops. */
 	public static void spray(ServerLevel level, Vec3 place, int count, double wide, double speed) {
-		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACK_CONCRETE.defaultBlockState()), place.x, place.y, place.z, count, wide, wide, wide, speed);
+		level.sendParticles(ModParticles.INK, place.x, place.y, place.z, count, wide, wide, wide, speed);
 	}
 
 	/** Throws somebody away from a place. Whoever is held stays where they are. */

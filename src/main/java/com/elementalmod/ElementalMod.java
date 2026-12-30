@@ -8,6 +8,7 @@ import com.elementalmod.bending.Ink;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.network.ModNetworking;
 import com.elementalmod.registry.ModEntities;
+import com.elementalmod.registry.ModParticles;
 import com.elementalmod.registry.ModSounds;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -27,6 +28,7 @@ public class ElementalMod implements ModInitializer {
 	public void onInitialize() {
 		ModSounds.init();
 		ModEntities.init();
+		ModParticles.init();
 		Abilities.init();
 		ModNetworking.init();
 		BendingManager.init();

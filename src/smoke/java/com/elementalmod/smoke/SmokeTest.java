@@ -15,6 +15,7 @@ import com.elementalmod.bending.Soaked;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
+import com.elementalmod.client.bending.PaperPunchEffect;
 import com.elementalmod.client.render.BendableLimb;
 import com.elementalmod.client.render.InkScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -49,6 +50,7 @@ import com.elementalmod.entity.InkBlotEntity;
 import com.elementalmod.entity.InkTigerEntity;
 import com.elementalmod.entity.InkwellEntity;
 import com.elementalmod.entity.ObsidianEntity;
+import com.elementalmod.entity.PaperPunchEntity;
 import com.elementalmod.entity.PaperScreenEntity;
 import com.elementalmod.entity.VolcanoEntity;
 import com.elementalmod.entity.OctopusEntity;
@@ -1007,7 +1009,7 @@ public class SmokeTest implements ClientModInitializer {
 			check(!ElementalModClient.hasMeter(Element.INK), "ink should have no meter");
 			look(0.0f, 4.0f);
 		});
-		testBrushStroke(start + 10);
+		testPaperPunch(start + 10);
 		testInkTiger(start + 130);
 		testPaperScreen(start + 230);
 		testInkSlide(start + 340);
@@ -1020,45 +1022,86 @@ public class SmokeTest implements ClientModInitializer {
 		testInkSkills(start + 1070);
 	}
 
-	/** Tapped it is a line, held a wide stroke across everybody ahead. */
-	private void testBrushStroke(int start) {
+	/** Tapped a symbol flies out of the paper. Held, the player draws a face with the mouse and slams it into a wall. */
+	private void testPaperPunch(int start) {
+		int floor = (int) FLOOR_Y;
 		at(start, () -> key(GLFW.GLFW_KEY_1));
 		at(start + 1, () -> watchFrom(new Vec3(95.0, FLOOR_Y + 2.0, 42.0), 55.0f, 6.0f));
-		shots(start, "n1_line", 4, 18, 1);
-		at(start + 22, () -> {
+		shots(start, "n1_tap", 3, 22, 1);
+		at(start + 24, () -> {
 			watchFrom(null, 0.0f, 0.0f);
-			view(CameraType.THIRD_PERSON_BACK);
-		});
-		at(start + 24, () -> onServer(() -> {
-			ElementalMod.LOGGER.info("(smoke) brush stroke: the husk has {} health", husks.getFirst().getHealth());
-			check(husks.getFirst().getHealth() < 57.0f && Ink.isStained(husks.getFirst()), "a Brush Stroke should hurt and stain");
-			placeHusks(90.5, 45.0, 93.5, 44.0, 87.0, 44.0);
-		}));
-		at(start + 28, () -> hold(numberKey(1), true));
-		at(start + 40, () -> view(CameraType.THIRD_PERSON_FRONT));
-		at(start + 46, () -> screenshot("n1_hold_front"));
-		at(start + 48, () -> view(CameraType.THIRD_PERSON_BACK));
-		at(start + 62, () -> {
-			screenshot("n1_hold");
-			hold(numberKey(1), false);
-		});
-		shots(start + 62, "n1_sweep", 2, 20, 1);
-		at(start + 88, () -> {
-			onServer(() -> {
-				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) brush sweep: a husk has {} health", husk.getHealth()));
-				check(husks.stream().allMatch(husk -> husk.getHealth() < 50.0f), "the wide stroke should hit everybody ahead");
-				placeHusks(90.5, 46.0);
-			});
 			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				ElementalMod.LOGGER.info("(smoke) paper punch: the husk has {} health at {}", husks.getFirst().getHealth(), husks.getFirst().position());
+				check(husks.getFirst().getHealth() < 57.0f && Ink.isStained(husks.getFirst()), "a Paper Punch should hurt and stain");
+				check(husks.getFirst().getZ() > 53.0, "a Paper Punch should take whoever it hits along");
+				placeHusks(90.5, 48.0, 92.0, 50.0);
+				fill(84, floor, 56, 97, floor + 7, 56, Blocks.QUARTZ_BLOCK);
+			});
 		});
-		at(start + 92, () -> hold(numberKey(1), true));
-		at(start + 112, () -> {
-			screenshot("n1_eyes_hold");
+		at(start + 28, () -> look(0.0f, 0.0f));
+		at(start + 30, () -> hold(numberKey(1), true));
+		at(start + 31, () -> pen = new double[] {0.0, 0.0});
+		at(start + 35, () -> hold(client.options.keyShift, true));
+		at(start + 38, () -> drawTo(0.0, 0.8));
+		at(start + 39, () -> hold(client.options.keyShift, false));
+		for (int tick = 0; tick < 12; tick++) {
+			int from = tick;
+			at(start + 41 + tick, () -> {
+				for (int step = 1; step <= 4; step++) {
+					double angle = Mth.HALF_PI - (from * 4 + step) * Mth.TWO_PI / 47.0;
+					drawTo(0.82 * Math.cos(angle), 0.8 * Math.sin(angle));
+				}
+			});
+		}
+		at(start + 53, () -> screenshot("n1_draw_1"));
+		stroke(start + 54, -0.3, 0.45, -0.32, 0.12);
+		stroke(start + 60, 0.3, 0.45, 0.32, 0.12);
+		stroke(start + 66, -0.45, -0.2, -0.2, -0.48, 0.2, -0.48, 0.45, -0.2);
+		at(start + 65, () -> screenshot("n1_draw_2"));
+		at(start + 73, () -> {
+			screenshot("n1_draw_3");
+			check(Math.abs(client.player.getYRot()) < 0.5f && Math.abs(client.player.getXRot()) < 0.5f, "the view should stand still while drawing");
+			onServer(() -> check(PaperPunchEntity.of(player()).marks().length > 80, "the server should know the drawing"));
 			hold(numberKey(1), false);
 		});
-		shots(start + 112, "n1_eyes", 3, 7, 1);
+		shots(start + 73, "n1_out", 1, 15, 1);
+		at(start + 90, () -> watchFrom(new Vec3(94.0, FLOOR_Y + 2.6, 49.0), 25.0f, 4.0f));
+		at(start + 94, () -> screenshot("n1_print"));
+		at(start + 114, () -> {
+			screenshot("n1_print_runs");
+			watchFrom(null, 0.0f, 0.0f);
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) paper punch: a husk has {} health at {}", husk.getHealth(), husk.position()));
+				check(husks.stream().allMatch(husk -> husk.getHealth() < 48.0f), "the drawing should hit everybody on its way and slam them");
+				fill(84, floor, 56, 97, floor + 7, 56, Blocks.AIR);
+			});
+		});
 	}
 
+	/** Lifts the brush, goes to the first place and paints through the others. Takes 5 ticks. */
+	private void stroke(int start, double... places) {
+		at(start, () -> hold(client.options.keyShift, true));
+		at(start + 2, () -> {
+			drawTo(places[0], places[1]);
+			hold(client.options.keyShift, false);
+		});
+		at(start + 4, () -> {
+			for (int i = 2; i < places.length; i += 2) {
+				for (int step = 0; step < 6; step++) {
+					drawTo(pen[0] + (places[i] - pen[0]) / (6 - step), pen[1] + (places[i + 1] - pen[1]) / (6 - step));
+				}
+			}
+		});
+	}
+
+	/** Moves the mouse so that the brush gets to a place on the paper. */
+	private void drawTo(double x, double y) {
+		double scale = 1.05 / (0.15 * Mth.DEG_TO_RAD * 1.75 * 1.25);
+		client.player.input.shiftKeyDown = client.options.keyShift.isDown();
+		check(PaperPunchEffect.moveBrush((x - pen[0]) * scale, -(y - pen[1]) * scale), "the mouse should move the brush");
+		pen = new double[] {x, y};
+	}
 	private void testInkTiger(int start) {
 		at(start, () -> {
 			view(CameraType.THIRD_PERSON_BACK);
@@ -1338,14 +1381,31 @@ public class SmokeTest implements ClientModInitializer {
 		});
 		at(start + 4, () -> look(0.0f, 6.0f));
 		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
-		shots(start + 8, "np_broad", 3, 7, 2);
+		shots(start + 8, "np_broad", 9, 15, 2);
+		at(start + 25, () -> {
+			onServer(() -> player().serverLevel().setDayTime(18000));
+			watchFrom(new Vec3(94.5, FLOOR_Y + 1.9, 43.0), 100.0f, 2.0f);
+			pen = new double[] {0.0, 0.0};
+		});
 		at(start + 26, () -> hold(numberKey(1), true));
+		stroke(start + 32, 0.3, 0.9, -0.4, 0.0, 0.3, 0.05, -0.3, -0.9);
+		at(start + 45, () -> screenshot("np_night_hold"));
+		at(start + 54, () -> watchFrom(new Vec3(99.0, FLOOR_Y + 2.6, 45.0), 90.0f, 4.0f));
 		at(start + 56, () -> hold(numberKey(1), false));
-		shots(start + 56, "np_double", 8, 18, 2);
-		at(start + 78, () -> key(GLFW.GLFW_KEY_2));
-		at(start + 92, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(InkTigerEntity.class, player().getBoundingBox().inflate(40.0)).size() == 2, "there should be two tigers")));
+		shots(start + 56, "np_double", 3, 19, 2);
+		at(start + 76, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			onServer(() -> placeHusks(90.5, 48.0, 94.0, 52.0));
+			// Placing them forgets the skills.
+			learnInk();
+		});
+		at(start + 80, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 93, () -> onServer(() -> check(player().serverLevel().getEntitiesOfClass(InkTigerEntity.class, player().getBoundingBox().inflate(40.0)).size() == 2, "there should be two tigers")));
 		at(start + 94, () -> screenshot("np_twins"));
-		at(start + 104, () -> screenshot("np_twins2"));
+		at(start + 104, () -> {
+			screenshot("np_twins2");
+			onServer(() -> player().serverLevel().setDayTime(3000));
+		});
 	}
 	private void learnLava() {
 		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(SubBending.LAVA, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
@@ -4619,6 +4679,9 @@ public class SmokeTest implements ClientModInitializer {
 			}
 		});
 	}
+
+	/** Where the brush is on the paper of Paper Punch. */
+	private double[] pen = {0.0, 0.0};
 
 	private void at(int tick, Runnable step) {
 		if (script.put(tick, step) != null) {

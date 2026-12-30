@@ -84,6 +84,11 @@ public final class BendingMode {
 		return sub == null ? selected[element.ordinal()] : selectedOfSub[sub.ordinal()];
 	}
 
+	/** Whether the player holds the key of a move that grows. */
+	public static boolean isGrowing(Ability ability) {
+		return heldKey != null && !waiting && move(heldSlot) == ability;
+	}
+
 	/** The element whose moves are in the slots. */
 	public static Element element() {
 		return element;

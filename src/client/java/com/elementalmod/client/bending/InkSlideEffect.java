@@ -90,8 +90,8 @@ public final class InkSlideEffect {
 				&& !(Minecraft.getInstance().screen instanceof EffectRenderingInventoryScreen<?>) ? RIDES.get(slide) : null;
 	}
 
-	/** One place of the stroke, and which way its upper side faces there. */
-	private record Mark(Vec3 place, Vec3 up, int born, boolean thin) {
+	/** One place of the stroke, which way its upper side faces there, and how long the stroke is up to it. */
+	private record Mark(Vec3 place, Vec3 up, int born, boolean thin, double far) {
 	}
 
 	private static final class Ride {
@@ -136,7 +136,8 @@ public final class InkSlideEffect {
 			heading += turn * 0.45f;
 			roll = Mth.lerp(0.25f, roll, Mth.clamp(turn * 3.2f, -MOST_ROLL, MOST_ROLL) * Math.min(1.0f, 1.5f * speed));
 			pitch = Mth.lerp(0.3f, pitch, (float) (Mth.atan2(motion.y, Math.max(0.2, motion.horizontalDistance())) * Mth.RAD_TO_DEG));
-			marks.add(new Mark(slide.position().add(0.0, -0.1, 0.0), up(1.0f), age, slide.isThin()));
+			Vec3 place = slide.position().add(0.0, -0.1, 0.0);
+			marks.add(new Mark(place, up(1.0f), age, slide.isThin(), marks.isEmpty() ? 0.0 : marks.getLast().far + place.distanceTo(marks.getLast().place)));
 			if (speed > 0.4f) {
 				InkDrops.drop(slide.position().add(motion.scale(2.0)).add(InkDrops.spread(0.4), 0.0, InkDrops.spread(0.4)), motion.scale(0.3).add(InkDrops.spread(0.06), 0.05, InkDrops.spread(0.06)), 0.05f, InkBrush.INK);
 			}
@@ -180,37 +181,45 @@ public final class InkSlideEffect {
 			if (way.size() < 3) {
 				return;
 			}
-			// In pieces, because each has a strength of its own.
-			for (int from = 0; from < way.size() - 1; from += 3) {
-				int to = Math.min(way.size(), from + 4);
-				Vec3[] part = way.subList(from, to).toArray(Vec3[]::new);
-				double[] half = new double[part.length];
-				double[] edge = new double[part.length];
-				for (int i = 0; i < half.length; i++) {
-					half[i] = widths.get(from + i);
-					edge[i] = half[i] + 0.05;
-				}
-				float strength = solid.get(from);
-				brush.alpha(strength);
-				piece(brush, part, ups.get(from), edge, InkBrush.PAPER, 0.7f, false, 0, -0.03);
-				piece(brush, part, ups.get(from), half, InkBrush.INK, 1.0f, strength < 0.6f, 1, 0.0);
-				for (int i = 0; i < half.length; i++) {
-					half[i] *= 0.72;
-				}
-				piece(brush, part, ups.get(from), half, InkBrush.GRAY, 0.6f, true, 2, 0.015);
+			int count = way.size();
+			double[] far = new double[count];
+			far[0] = marks.getFirst().far;
+			for (int i = 1; i < count; i++) {
+				far[i] = far[i - 1] + way.get(i).distanceTo(way.get(i - 1));
 			}
-			brush.alpha(1.0f);
+			Vec3[] places = way.toArray(Vec3[]::new);
+			Vec3[] normals = ups.toArray(Vec3[]::new);
+			double[] half = new double[count];
+			double[] edge = new double[count];
+			float[] wet = new float[count];
+			float[] dry = new float[count];
+			float[] shine = new float[count];
+			float[] hairs = new float[count];
+			for (int i = 0; i < count; i++) {
+				float left = solid.get(i);
+				half[i] = widths.get(i);
+				edge[i] = half[i] + 0.03 + 0.04 * brush.gloom();
+				// The wet ink goes first, and what its hairs left behind stays a little longer.
+				wet[i] = Mth.clamp(2.0f * left - 1.0f, 0.0f, 1.0f);
+				dry[i] = Mth.clamp(2.0f * left, 0.0f, 1.0f);
+				shine[i] = 0.8f * brush.gloom() * wet[i];
+				hairs[i] = 0.45f * wet[i];
+			}
+			double width = 2.0 * HALF_WIDTH;
+			brush.track(lifted(places, normals, -0.03), normals, edge, shine, far, width, InkBrush.PAPER, false, 0);
+			brush.track(places, normals, half, dry, far, width, InkBrush.INK, true, 1);
+			brush.track(lifted(places, normals, 0.008), normals, half, wet, far, width, InkBrush.INK, false, 2);
+			brush.track(lifted(places, normals, 0.016), normals, half, hairs, far, width, InkBrush.GRAY, true, 3);
 		}
 
-		private static void piece(InkBrush brush, Vec3[] part, Vec3 up, double[] half, int color, float share, boolean dry, int layer, double higher) {
-			Vec3[] lifted = new Vec3[part.length];
-			for (int i = 0; i < part.length; i++) {
-				lifted[i] = part[i].add(up.scale(higher));
+		private static Vec3[] lifted(Vec3[] places, Vec3[] ups, double higher) {
+			Vec3[] lifted = new Vec3[places.length];
+			for (int i = 0; i < places.length; i++) {
+				lifted[i] = places[i].add(ups[i].scale(higher));
 			}
-			brush.flat(lifted, up, half, color, share, dry, layer);
+			return lifted;
 		}
 	}
-
 	/** Which way is up for whoever leans. All in degrees. */
 	private record Lean(float heading, float pitch, float roll) {
 		private Vec3 up() {

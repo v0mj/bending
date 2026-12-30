@@ -121,7 +121,13 @@ public final class InkDrops {
 				float left = 1.0f - (age - landedAt + partialTick) / BLOT_TICKS;
 				brush.puddle(now, size * (2.4 - 0.5 * left), turn, color, 0.85f * Math.min(1.0f, 2.0f * left), false);
 			} else {
-				brush.drop(now, size, color);
+				double speed = velocity.length();
+				if (speed < 0.06) {
+					brush.drop(now, size, color);
+				} else {
+					// Pulled long by its flight, with the round end ahead.
+					brush.leaf(now.add(velocity.scale(size / speed)), now.subtract(velocity.scale((size + 0.5 * Math.min(0.3, speed)) / speed)), 1.5 * size, color, 0);
+				}
 			}
 		}
 	}

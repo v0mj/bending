@@ -169,6 +169,7 @@ public final class BendingAnimations {
 			case VOLCANO_ERUPT -> "volcano_erupt";
 			case BRUSH_STROKE -> "brush_stroke";
 			case BRUSH_SWEEP -> "brush_sweep";
+			case PAPER_PUNCH -> "paper_punch";
 			case INK_TIGER -> "ink_tiger";
 			case PAPER_SCREEN -> "paper_screen";
 			case PAPER_SCREEN_THROW -> "paper_screen_throw";
@@ -245,7 +246,7 @@ public final class BendingAnimations {
 					|| ThunderboltEffect.isGathering(player) || RedirectEffect.isWaiting(player)
 					|| SnapEffect.isInhaling(player) || HumEffect.isHumming(player) || SoundBarrierEffect.isRunning(player)
 					|| LavaSurfEffect.isSurfing(player) || ObsidianEffect.isInside(player)
-					|| BrushStrokeEffect.isGathering(player) || InkSlideEffect.isSliding(player)) {
+					|| BrushStrokeEffect.isGathering(player) || PaperPunchEffect.isPainting(player) || InkSlideEffect.isSliding(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -566,7 +567,8 @@ public final class BendingAnimations {
 		private static final int ENCLOSED = 22;
 		private static final int INK_GATHERING = 23;
 		private static final int SLIDING = 24;
-		private static final int STANCES = 25;
+		private static final int PAINTING = 25;
+		private static final int STANCES = 26;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -619,6 +621,7 @@ public final class BendingAnimations {
 			fade(LAVA_SURFING, LavaSurfEffect.isSurfing(player), 1.0f);
 			fade(ENCLOSED, ObsidianEffect.isInside(player), STANCE_FADE);
 			fade(INK_GATHERING, BrushStrokeEffect.isGathering(player), STANCE_FADE);
+			fade(PAINTING, PaperPunchEffect.isPainting(player), 0.34f);
 			fade(SLIDING, InkSlideEffect.isSliding(player), 1.0f);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
 			fade(RIDING, CloudDragonEffect.isRiding(player), 1.0f);
@@ -669,6 +672,7 @@ public final class BendingAnimations {
 			addStance(sample, HUMMING, "hum_stance", ticks, partialTick);
 			addStance(sample, INHALING, "shout_stance", ticks, partialTick);
 			addStance(sample, INK_GATHERING, "brush_stance", ticks, partialTick);
+			addStance(sample, PAINTING, "paper_stance", ticks, partialTick);
 			addStance(sample, BREATHING, "breath_stance", ticks, partialTick);
 			addStance(sample, STEERING, "steer_stance", ticks, partialTick);
 			addStance(sample, LEADING, "puppet_stance", ticks, partialTick);

@@ -13,6 +13,7 @@ import com.elementalmod.entity.InkSlideEntity;
 import com.elementalmod.entity.InkTigerEntity;
 import com.elementalmod.entity.InkwellEntity;
 import com.elementalmod.entity.LivingPaintingEntity;
+import com.elementalmod.entity.PaperPunchEntity;
 import com.elementalmod.entity.PaperScreenEntity;
 import com.elementalmod.entity.SealEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -34,6 +35,7 @@ public final class InkEffects {
 		PAINTED.clear();
 		InkDrops.reset();
 		InkSlideEffect.reset();
+		PaperPunchEffect.reset();
 		LivingPaintingEffect.reset();
 	}
 
@@ -50,6 +52,7 @@ public final class InkEffects {
 		for (Entity entity : PAINTED) {
 			switch (entity) {
 				case BrushStrokeEntity stroke -> BrushStrokeEffect.tick(stroke);
+				case PaperPunchEntity paper -> PaperPunchEffect.tick(paper);
 				case InkTigerEntity tiger -> InkTigerEffect.tick(tiger);
 				case PaperScreenEntity screen -> PaperScreenEffect.tick(screen);
 				case InkShotEntity shot -> PaperScreenEffect.tick(shot);
@@ -63,6 +66,8 @@ public final class InkEffects {
 				}
 			}
 		}
+		PaperPunchEffect.send(client);
+		PaperPunchEffect.forget();
 		InkSlideEffect.tick(client);
 		LivingPaintingEffect.tick(client);
 		InkDrops.tick(client);
@@ -82,9 +87,10 @@ public final class InkEffects {
 			if (entity.isRemoved()) {
 				continue;
 			}
-			brush.alpha(1.0f).rim(0.6f);
+			brush.alpha(1.0f).rim(InkBrush.USUAL_RIM);
 			switch (entity) {
 				case BrushStrokeEntity stroke -> BrushStrokeEffect.draw(brush, stroke, partialTick);
+				case PaperPunchEntity paper -> PaperPunchEffect.draw(brush, paper, partialTick);
 				case InkTigerEntity tiger -> InkTigerEffect.draw(brush, tiger, partialTick);
 				case PaperScreenEntity screen -> PaperScreenEffect.draw(brush, screen, partialTick);
 				case InkShotEntity shot -> PaperScreenEffect.draw(brush, shot, partialTick);
@@ -99,7 +105,7 @@ public final class InkEffects {
 				}
 			}
 		}
-		brush.alpha(1.0f).rim(0.6f);
+		brush.alpha(1.0f).rim(InkBrush.USUAL_RIM);
 		InkSlideEffect.draw(brush, partialTick);
 		buffers.endBatch(InkBrush.RENDER_TYPE);
 	}
