@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * The bending mode HUD: a stream of the element with a bubble for each move, and an orb. For water the orb shows
  * how much is left, and is only there while the meter counts. For fire it shows how hot the player has become, and
- * at full heat how long that lasts. For earth it shows the ground that would be used. Wind, sound and lava have none. The HUD takes the place of the hotbar while bending mode is on.
+ * at full heat how long that lasts. For earth it shows the ground that would be used. The others have none. The HUD takes the place of the hotbar while bending mode is on.
  * Art comes from tools/draw_bending_hud.py.
  */
 public final class BendingHud {
@@ -41,6 +41,10 @@ public final class BendingHud {
 	private static final Look EARTH_LOOK = new Look("hud/earth_", 0xF2DEB4, 0xC79A62, 0x7C5A3A, 330.0f);
 	/** Black drops with some red among them. */
 	private static final Look INK_LOOK = new Look("hud/ink_", 0xF5EDDB, 0xD23A22, 0x26242E, 260.0f);
+	/** Scraps that float up. */
+	private static final Look SHADOW_LOOK = new Look("hud/shadow_", 0xE2CCFF, 0xA25CFF, 0x2A1550, -30.0f);
+	/** Golden sparks that sink. */
+	private static final Look TIME_LOOK = new Look("hud/time_", 0xFFE9B0, 0xFFF3C8, 0xFFB23C, 60.0f);
 
 	/** Thick drops. The orb still shows the water that is left, because blood is mostly water. */
 	private static final Look BLOOD_LOOK = new Look("hud/blood_", 0xFFB3A6, 0xE8323C, 0x8E1022, 260.0f);
@@ -131,6 +135,8 @@ public final class BendingHud {
 			case Element.FIRE -> FIRE_LOOK;
 			case Element.EARTH -> EARTH_LOOK;
 			case Element.INK -> INK_LOOK;
+			case Element.SHADOW -> SHADOW_LOOK;
+			case Element.TIME -> TIME_LOOK;
 			case SubBending.BLOOD -> BLOOD_LOOK;
 			case SubBending.LIGHTNING -> LIGHTNING_LOOK;
 			case SubBending.SOUND -> SOUND_LOOK;

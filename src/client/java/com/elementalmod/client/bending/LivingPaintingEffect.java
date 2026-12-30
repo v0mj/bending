@@ -2,7 +2,7 @@ package com.elementalmod.client.bending;
 
 import com.elementalmod.client.render.InkBrush;
 import com.elementalmod.client.render.InkDrops;
-import com.elementalmod.client.render.InkScreen;
+import com.elementalmod.client.render.WorldFilter;
 import com.elementalmod.client.render.WaterBlobs;
 import com.elementalmod.entity.InkPeakEntity;
 import com.elementalmod.entity.LivingPaintingEntity;
@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** Draws the Living Painting: mountains around it, those that spring up below enemies, and the last stroke. InkScreen turns the rest of the view into ink. */
+/** Draws the Living Painting: mountains around it, those that spring up below enemies, and the last stroke. WorldFilter turns the rest of the view into ink. */
 public final class LivingPaintingEffect {
 	private static final int AROUND = 13;
 	private static final int STROKE_PLACES = 64;
@@ -58,7 +58,7 @@ public final class LivingPaintingEffect {
 	}
 
 	public static void renderScreen(float partialTick) {
-		InkScreen.render(strength(partialTick), partialTick);
+		WorldFilter.INK.render(strength(partialTick), partialTick);
 	}
 
 	static void tick(InkPeakEntity peak) {

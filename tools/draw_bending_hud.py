@@ -18,7 +18,9 @@ import fire_icons
 import ink_icons
 import lava_icons
 import lightning_icons
+import shadow_icons
 import sound_icons
+import time_icons
 from draw_sound import SHAPES as SOUND_SHAPES
 
 SPRITES = Path(__file__).resolve().parent.parent / "src/main/resources/assets/elementalmod/textures/gui/sprites"
@@ -86,6 +88,18 @@ INK_RAMP = np.array([
 INK_REDS = np.array([(142, 30, 22), (206, 54, 34)], dtype=float)
 INK_OUTLINE = (12, 11, 17)
 INK_HOLLOW = ((24, 22, 31), (36, 33, 44))
+
+# Shadow is a violet night with cold light in it.
+SHADOW_RAMP = np.array([
+    (20, 11, 38), (46, 25, 92), (84, 44, 158), (126, 66, 230), (172, 112, 255), (216, 182, 255), (252, 246, 255)], dtype=float)
+SHADOW_OUTLINE = (8, 4, 18)
+SHADOW_HOLLOW = ((22, 13, 42), (36, 21, 68))
+
+# Time is old brass, polished to bright gold.
+TIME_RAMP = np.array([
+    (44, 28, 30), (92, 56, 36), (148, 92, 42), (208, 140, 50), (248, 190, 82), (255, 226, 146), (255, 251, 230)], dtype=float)
+TIME_OUTLINE = (18, 11, 16)
+TIME_HOLLOW = ((38, 28, 30), (58, 42, 38))
 
 GEMS = {
     "root": np.array([(18, 74, 92), (40, 140, 160), (92, 212, 220), (178, 244, 242), (244, 255, 255)], dtype=float),
@@ -3008,6 +3022,399 @@ def ink_sprites():
     RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
     return sprites
 
+
+def grow(mask):
+    wide = mask.copy()
+    wide[1:] |= mask[:-1]
+    wide[:-1] |= mask[1:]
+    wide[:, 1:] |= mask[:, :-1]
+    wide[:, :-1] |= mask[:, 1:]
+    return wide
+
+
+def shadow_stream_frame(t, width=200, height=22):
+    """A bank of black smoke with a glowing rim. Eyes open in it."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    run = (x - 50 * t) % 50 / 50 * TAU
+    lumps = lava_noise(6 + 1.5 * np.cos(run), 1.5 * np.sin(run) + 6, 2)
+    other = lava_noise(16 + 1.5 * np.cos(run), 1.5 * np.sin(run) + 26, 5)
+    end = np.sqrt(np.clip((width - 1 - x) / 40, 0, 1))
+    up, down = (4.2 + 5.2 * lumps) * end, (4.0 + 4.6 * other) * end
+    gap = y - 11.5
+    solid = (gap > -up) & (gap < down)
+    rim = grow(solid) & ~solid
+    outer = grow(rim | solid) & ~(rim | solid)
+    paint(image, outer, RAMP[2], 110)
+    paint(image, rim, RAMP[3], 230)
+    paint(image, solid, (12, 7, 24))
+    swirl = lava_noise(30 + 1.8 * np.cos(run), y * 0.42 + 1.8 * np.sin(run) + 12, 9)
+    paint(image, solid & (swirl > 0.60), RAMP[0])
+    paint(image, solid & (swirl > 0.74), RAMP[1])
+    for cx, start in ((38, 0.1), (92, 0.6), (147, 0.35)):
+        # Between the slots, for a short while each.
+        open_ = np.clip(1.6 * np.sin(np.pi * np.clip(((t - start) % 1.0) / 0.4, 0, 1)), 0, 1) * 1.9
+        for side in (-1, 1):
+            dx = np.abs(x - cx - side * 3.0) / 2.4
+            lid = np.abs(y - 11.5 - side * (x - cx - side * 3.0) * -0.25) <= open_ * (1 - dx)
+            paint(image, lid & (dx < 1) & (open_ > 0.3), RAMP[6])
+    return image
+
+
+def shadow_node(size, is_open):
+    """An eye that is shut. Within reach there is light behind its lids."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r = np.hypot(dx, dy)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, r <= edge + 0.6, SHADOW_OUTLINE)
+    paint(image, r <= edge - 0.5, (30, 21, 50) if not is_open else (38, 22, 74))
+    paint(image, (r <= edge - 0.5) & (dy < -0.12 * size), (40, 29, 64) if not is_open else (54, 32, 102))
+    paint(image, (r <= edge - 0.5) & (r > edge - 1.9), (58, 44, 88) if not is_open else RAMP[2])
+    lid = 0.20 * size * (1 - (dx / (0.44 * size)) ** 2)
+    line = (np.abs(dy - lid) <= (0.8 if not is_open else 1.5)) & (np.abs(dx) < 0.42 * size)
+    paint(image, line, (92, 72, 130) if not is_open else RAMP[4])
+    if is_open:
+        paint(image, (np.abs(dy - lid) <= 0.6) & (np.abs(dx) < 0.36 * size), RAMP[6])
+    # The lashes.
+    for k in (-2, -1, 0, 1, 2):
+        base = k * 0.17 * size
+        low = 0.20 * size * (1 - (base / (0.44 * size)) ** 2)
+        lash = (np.abs(dx - base - 0.35 * np.sign(k) * (dy - low)) <= 0.6) & (dy > low) & (dy < low + 0.11 * size)
+        paint(image, lash, (92, 72, 130) if not is_open else RAMP[4])
+    return image
+
+
+def shadow_node_full_frame(t, size):
+    """An open eye. The icon is in its pupil, and the iris around that burns."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    edge = size / 2 - 1.2
+    image = blank(size, size)
+    paint(image, r <= edge + 0.8, SHADOW_OUTLINE)
+    inside = r <= edge - 0.3
+    rays = np.sin(16 * angle + 1.4 * np.sin(5 * angle + TAU * t)) * 0.5 + 0.5 * np.sin(9 * angle - TAU * t)
+    depth = (r - 0.285 * size) / (edge - 0.285 * size)
+    paint_tone(image, inside, np.clip(5.6 - 4.4 * depth + 0.9 * rays, 1, 6))
+    paint(image, inside & (r > edge - 1.4), RAMP[1])
+    paint(image, r <= size * 0.30, RAMP[5])
+    paint(image, r <= size * 0.275, (12, 6, 24))
+    # Where the light falls on it.
+    paint(image, np.hypot(dx + 0.24 * size, dy + 0.27 * size) <= 0.055 * size, RAMP[6])
+    return image
+
+
+def shadow_ring_frame(t, size):
+    """Flames of shadow around a skill that can be learned."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    lick = 0.5 + 0.5 * np.sin(8 * angle + 2 * np.sin(3 * angle - TAU * t))
+    base = size / 2 - 4.4
+    image = blank(size, size)
+    paint(image, (r > base - 0.6) & (r <= base + 1.0 + 3.2 * lick), RAMP[2], 170)
+    paint(image, (r > base - 0.6) & (r <= base + 0.7 + 1.8 * lick), RAMP[4])
+    paint(image, (r > base - 0.6) & (r <= base + 0.5), RAMP[6])
+    return image
+
+
+def soft_glow(size=96):
+    x, y = grid(size, size)
+    r = np.hypot(x - size / 2, y - size / 2) / (size / 2)
+    image = blank(size, size)
+    image[..., :3] = 255
+    image[..., 3] = np.round(255 * np.clip(1 - r, 0, 1) ** 2)
+    return image
+
+
+def shadow_night(width=480, height=270):
+    """The world of the skill tree: a violet night, with a crowd of hands that reach up from its lower edge."""
+    px, py = grid(width, height)
+    x, y = px / width, py / height
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - 0.47
+    dither = np.tile(bayer, (height // 4 + 1, width // 4 + 1))[:height, :width]
+    ramp = np.array([(7, 4, 14), (11, 6, 22), (16, 9, 32), (23, 13, 45), (32, 18, 62), (44, 25, 84), (58, 33, 108)], dtype=float)
+    from_sun = np.hypot((x - 0.5) * width / height, y - 0.19)
+    mist = 0.55 * lava_noise(x * 7, y * 13, 1) + 0.3 * lava_noise(x * 17, y * 31, 2) + 0.15 * lava_noise(x * 40, y * 60, 3)
+    value = 0.62 - 0.62 * from_sun + 0.42 * (mist - 0.5)
+    # Curtains of smoke that hang down.
+    value -= 0.16 * (lava_noise(x * 24 + 2 * mist, y * 2.2, 5) > 0.6) * np.clip(1.4 * from_sun, 0, 1)
+    color = ramp[np.clip(np.floor(value * len(ramp) + 0.8 * dither), 0, len(ramp) - 1).astype(int)]
+    rng = np.random.default_rng(4)
+    for level, tone, count, tall in ((0.90, (22, 12, 42), 34, 0.13), (0.97, (12, 6, 24), 26, 0.15), (1.04, (4, 2, 9), 20, 0.17)):
+        crowd = y > level + 0.02 * lava_noise(x * 22, np.zeros_like(x), int(level * 100))
+        for i in range(count):
+            cx = (i + rng.uniform(0.1, 0.9)) / count
+            keep = 0.55 + 0.45 * min(1.0, abs(cx - 0.5) * 3.2)
+            top = level - tall * keep * rng.uniform(0.5, 1.0)
+            size = rng.uniform(5.0, 8.0)
+            lean = rng.uniform(-0.25, 0.25)
+            hx, hy = px - cx * width - lean * (py - top * height), py - top * height
+            crowd |= (np.abs(hx) <= size * 0.24 * (1 + 0.012 * hy)) & (hy > 0)
+            crowd |= np.hypot(hx, hy * 0.85) <= size * 0.42
+            for finger, long_ in ((-0.95, 0.85), (-0.36, 1.25), (0.14, 1.32), (0.62, 1.12), (1.15, 0.62)):
+                reach = np.clip(-hy / size, 0, long_)
+                crowd |= (np.abs(hx / size - finger * (0.35 + 0.5 * reach / long_)) <= 0.13) & (-hy / size <= long_) & (hy <= 0.1 * size)
+        rim = crowd & ~np.roll(crowd, 1, axis=0)
+        color[crowd] = tone
+        color[rim & (y < level + 0.03)] = np.array(tone) * 1.9 + 8
+    image = blank(width, height)
+    image[..., :3] = np.clip(color, 0, 255)
+    image[..., 3] = 255
+    return image
+
+
+def shadow_sun(size=128):
+    """A black disc with a thin bright edge that is wider at one side, like a ring of diamonds."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    edge = size / 2 - 3
+    image = blank(size, size)
+    paint(image, r <= edge + 1.8, SHADOW_RAMP[3])
+    paint(image, r <= edge + 0.9 + 0.8 * np.sin(angle - 0.7), SHADOW_RAMP[6])
+    paint(image, r <= edge - 0.4, (5, 3, 11))
+    paint(image, (r <= edge - 0.4) & (r > edge - 4) & (lava_noise(angle * 5 + 20, r * 0.6, 3) > 0.45), (20, 11, 38))
+    return image
+
+
+def shadow_corona(size=192):
+    """White rays of uneven length around the sun, tinted in the game."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy) / (size / 2), np.arctan2(dy, dx)
+    waves = 0.5 + 0.22 * np.sin(5 * angle + 1) + 0.18 * np.sin(11 * angle + 2) + 0.14 * np.sin(23 * angle) + 0.10 * np.sin(41 * angle + 1)
+    far = 0.50 + 0.48 * np.clip(waves, 0, 1) ** 1.6
+    strength = np.clip((far - r) / (far - 0.44), 0, 1) ** 1.3 * (r > 0.40)
+    image = blank(size, size)
+    image[..., :3] = 255
+    image[..., 3] = np.round(np.floor(strength * 9) / 9 * 235)
+    return image
+
+
+def shadow_watcher(size=16):
+    """One eye with a slit, for those that look out of the dark. White, and tinted in the game."""
+    x, y = grid(size, size)
+    dx, dy = (x - size / 2) / (size / 2), (y - size / 2) / (size / 2)
+    image = blank(size, size)
+    paint(image, np.abs(dy + 0.28 * dx) <= 0.62 * (1 - np.abs(dx)) ** 0.75, (255, 255, 255))
+    paint(image, (np.abs(dx) <= 0.13) & (np.abs(dy) <= 0.52), (10, 5, 20))
+    return image
+
+
+def shadow_skill_sprites():
+    """The skill tree of shadow: eyes on the arms of a black sun. Runs with the colors of shadow already set."""
+    sprites = {f"skill/shadow_{name}": [pixel_icon(rows)] for name, rows in shadow_icons.SKILLS.items()}
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/shadow_node{suffix}"] = [shadow_node(size, False)]
+        sprites[f"skill/shadow_node_open{suffix}"] = [shadow_node(size, True)]
+        sprites[f"skill/shadow_node_full{suffix}"] = [shadow_node_full_frame(i / 32, size) for i in range(32)]
+        sprites[f"skill/shadow_ring{suffix}"] = [shadow_ring_frame(i / 16, size + 8) for i in range(16)]
+    for size in (3, 5, 15):
+        sprites[f"skill/shadow_puff_{size}"] = [puff(size)]
+    sprites["skill/shadow_glow"] = [soft_glow()]
+    sprites["skill/shadow_night"] = [shadow_night()]
+    sprites["skill/shadow_sun"] = [shadow_sun()]
+    sprites["skill/shadow_corona"] = [shadow_corona()]
+    sprites["skill/shadow_watcher"] = [shadow_watcher()]
+    return sprites
+
+
+def shadow_sprites():
+    """The HUD for shadow, the sixth element. It has no orb."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = SHADOW_RAMP, SHADOW_OUTLINE, SHADOW_HOLLOW, SHADOW_HOLLOW
+    sprites = {
+        "hud/shadow_stream": [shadow_stream_frame(i / 48) for i in range(48)],
+        "hud/shadow_bubble": [bubble()],
+        "hud/shadow_bubble_empty": [small_bubble()],
+        "hud/shadow_ring": [ring_frame(i / 16) for i in range(16)],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in shadow_icons.MOVES.items()})
+    sprites.update(shadow_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    return sprites
+
+
+def gear_shape(x, y, cx, cy, radius, teeth, turn=0.0, tall=0.13):
+    """How far inside a gear a pixel is, in pixels. Its teeth get narrower toward their ends."""
+    dx, dy = x - cx, y - cy
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx) - turn
+    tooth = np.clip(1.9 * np.cos(teeth * angle) + 0.35, 0, 1)
+    return radius * (1 - tall) + radius * tall * tooth - r
+
+
+def time_stream_frame(t, width=200, height=22):
+    """A train of gears between two rails. Neighbors turn against each other."""
+    x, y = grid(width, height)
+    image = blank(width, height)
+    end = x < width - 6
+    for rail in (3.5, 18.5):
+        paint(image, (np.abs(y - rail) <= 1.6) & end, OUTLINE)
+        paint(image, (np.abs(y - rail) <= 0.6) & end, RAMP[2])
+        paint(image, (np.abs(y - rail) <= 0.6) & end & ((x - 8 * t * 2) % 8 < 2), RAMP[4])
+    for i, cx in enumerate(range(8, width, 17)):
+        turn = (1 if i % 2 else -1) * TAU * t / 9 * 2 + (0 if i % 2 else np.pi / 9)
+        size = 9.4 if cx < width - 20 else 7
+        depth = gear_shape(x, y, cx, 11, size, 9, turn, 0.2)
+        r = np.hypot(x - cx, y - 11)
+        light = (cx - x + 11 - y) / size
+        paint(image, depth > -1.0, OUTLINE)
+        paint_tone(image, depth > 0, np.clip(3.0 + 1.3 * light, 1, 5))
+        paint(image, np.abs(r - size * 0.56) <= 0.6, RAMP[1])
+        paint(image, r <= size * 0.28, OUTLINE)
+        paint(image, r <= size * 0.14, RAMP[5])
+    return image
+
+
+def time_node(size, tones, turn=0.0, inner=None):
+    """A gear with room for an icon in its hub."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.arctan2(dy, dx)
+    image = blank(size, size)
+    depth = gear_shape(x, y, size / 2, size / 2, size / 2 - 0.9, 12, turn, 0.17)
+    light = (-dx - dy) / size
+    tones = np.array(tones, dtype=float)
+    index = np.clip(np.floor(1.5 + 2.4 * light), 0, 3).astype(int)
+    paint(image, depth > -0.9, TIME_OUTLINE)
+    solid = depth > 0
+    image[solid, :3] = tones[index][solid]
+    image[solid, 3] = 255
+    paint(image, solid & (np.abs(r - size * 0.345) <= 0.6), tones[0])
+    # Small holes that turn along, so that its turning shows.
+    for i in range(6):
+        a = TAU * i / 6 + turn
+        paint(image, np.hypot(dx - 0.385 * size * np.cos(a), dy - 0.385 * size * np.sin(a)) <= 0.035 * size, TIME_OUTLINE)
+    paint(image, r <= size * 0.30, tones[3])
+    paint(image, r <= size * 0.275, inner or (30, 22, 26))
+    return image
+
+
+IRON = [(44, 39, 44), (62, 56, 60), (82, 75, 76), (112, 104, 102)]
+BRASS = [(84, 52, 34), (124, 80, 42), (170, 112, 50), (232, 176, 88)]
+
+
+def time_ring_frame(t, size):
+    """Twelve marks around a skill that can be learned. A light jumps from one to the next."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy), np.mod(np.arctan2(dx, -dy), TAU)
+    hour = np.floor(angle / TAU * 12 + 0.5) % 12
+    near = np.abs(angle - np.round(angle / TAU * 12) * TAU / 12) * r
+    behind = np.mod(np.floor(t * 12 + 1e-6) - hour, 12)
+    mark = (near <= 1.1) & (r > size / 2 - 4.2) & (r <= size / 2 - 0.6)
+    image = blank(size, size)
+    paint(image, grow(mark) & (r > size / 2 - 4.6), OUTLINE, 200)
+    paint_tone(image, mark, np.clip(6 - 0.55 * behind, 2, 6))
+    return image
+
+
+def time_dial(size=256):
+    """The dial behind the tree: dark enamel with golden marks and Roman numbers cut from pixels."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy) / (size / 2), np.mod(np.arctan2(dx, -dy), TAU)
+    image = blank(size, size)
+    light = (-dx - dy) / size
+    paint(image, r <= 0.995, TIME_OUTLINE)
+    rim = (r <= 0.985) & (r > 0.925)
+    shade = np.array(BRASS, dtype=float)[np.clip(np.floor(1.6 + 2.6 * light), 0, 3).astype(int)]
+    image[rim, :3] = shade[rim]
+    noise = lava_noise(x / 20, y / 20, 4)
+    enamel = np.array([(20, 24, 32), (24, 30, 39), (29, 36, 46)], dtype=float)[np.clip(np.floor(1.2 + 1.4 * light + 1.2 * (noise - 0.4)), 0, 2).astype(int)]
+    face = r <= 0.915
+    image[face, :3] = enamel[face]
+    minute = np.abs(angle - np.round(angle / TAU * 60) * TAU / 60) * r * size / 2
+    hour = np.abs(angle - np.round(angle / TAU * 12) * TAU / 12) * r * size / 2
+    paint(image, face & (r > 0.875) & (minute <= 0.7), (138, 96, 50))
+    paint(image, face & (r > 0.845) & (hour <= 1.7), (232, 176, 88))
+    paint(image, np.abs(r - 0.835) <= 0.004, (96, 66, 42))
+    numbers = ("XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI")
+    for i, number in enumerate(numbers):
+        a = TAU * i / 12
+        # Upright at each place, as seen from the middle.
+        u = dx * np.cos(a) + dy * np.sin(a)
+        v = -dx * np.sin(a) + dy * np.cos(a) + 0.615 * size / 2
+        cell = {"I": 4.4, "V": 9.0, "X": 9.0}
+        left = -sum(cell[c] for c in number) / 2
+        for c in number:
+            w, m = cell[c], u - left - cell[c] / 2
+            tall = np.abs(v) <= 7.5
+            if c == "I":
+                stroke = np.abs(m) <= 1.1
+            elif c == "V":
+                stroke = np.abs(np.abs(m) - (7.5 - v) * 0.22) <= 1.0
+            else:
+                stroke = np.abs(np.abs(m) - np.abs(v) * 0.42) <= 1.0
+            paint(image, tall & stroke & (np.abs(m) <= w / 2 + 0.4), (178, 128, 66))
+            left += w
+    # The branches of the tree run between the numbers and the hub.
+    paint(image, np.abs(r - 0.40) <= 0.004, (66, 52, 44))
+    image[..., 3] = np.where(r <= 0.995, 255, 0)
+    return image
+
+
+def time_gear(size, teeth, spokes, hole):
+    """A large gear of the works, gray so that it can be tinted."""
+    x, y = grid(size, size)
+    dx, dy = x - size / 2, y - size / 2
+    r, angle = np.hypot(dx, dy) / (size / 2), np.arctan2(dy, dx)
+    depth = gear_shape(x, y, size / 2, size / 2, size / 2 - 1, teeth, 0, 0.11)
+    image = blank(size, size)
+    solid = depth > 0
+    value = 0.62 + 0.12 * (lava_noise(x / 9, y / 9, 7) > 0.5)
+    value = np.where(depth < 2.2, 1.0, value)
+    value = np.where(np.abs(r - 0.74) < 0.012, 0.35, value)
+    rows = np.abs(np.sin(spokes * angle / 2)) * r * size / 2 / (spokes / 2)
+    opening = (r > 0.30) & (r < 0.68) & (rows > 0.07 * size)
+    value = np.where(np.abs(r - 0.70) < 0.02, 0.85, value)
+    image[solid, :3] = np.repeat(np.round(255 * value)[..., None], 3, axis=2)[solid]
+    image[solid & ~opening & (r > hole), 3] = 255
+    paint(image, (r <= 0.22) & (r > hole), (225, 225, 225), 255)
+    return image
+
+
+def time_skill_sprites():
+    """The skill tree of time: gears on a dial. Runs with the colors of time already set."""
+    sprites = {f"skill/time_{name}": [pixel_icon(rows)] for name, rows in time_icons.SKILLS.items()}
+    gold = [RAMP[2], RAMP[3], RAMP[4], RAMP[6]]
+    for suffix, size in (("", 30), ("_big", 38)):
+        sprites[f"skill/time_node{suffix}"] = [time_node(size, IRON)]
+        sprites[f"skill/time_node_open{suffix}"] = [time_node(size, BRASS)]
+        # The holes come around after two teeth.
+        for name, turn in (("full", 1), ("back", -1)):
+            sprites[f"skill/time_node_{name}{suffix}"] = [time_node(size, gold, turn * TAU / 6 * i / 40, (52, 32, 26)) for i in range(40)]
+        sprites[f"skill/time_ring{suffix}"] = [time_ring_frame(i // 3 / 12, size + 8) for i in range(36)]
+    for size in (3, 5):
+        sprites[f"skill/time_puff_{size}"] = [puff(size)]
+    sprites["skill/time_glow"] = [soft_glow()]
+    sprites["skill/time_dial"] = [time_dial()]
+    sprites["skill/time_gear"] = [time_gear(224, 28, 6, 0.09)]
+    sprites["skill/time_cog"] = [time_gear(128, 16, 5, 0.10)]
+    return sprites
+
+
+def time_sprites():
+    """The HUD for time, the seventh element. It has no orb."""
+    global RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    water = RAMP, OUTLINE, HOLLOW, ORB_HOLLOW
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = TIME_RAMP, TIME_OUTLINE, TIME_HOLLOW, TIME_HOLLOW
+    sprites = {
+        "hud/time_stream": [time_stream_frame(i / 48) for i in range(48)],
+        "hud/time_bubble": [bubble()],
+        "hud/time_bubble_empty": [small_bubble()],
+        "hud/time_ring": [ring_frame(i / 16) for i in range(16)],
+    }
+    sprites.update({f"ability/{name}": [pixel_icon(rows)] for name, rows in time_icons.MOVES.items()})
+    sprites.update(time_skill_sprites())
+    RAMP, OUTLINE, HOLLOW, ORB_HOLLOW = water
+    return sprites
+
+
 def draw_all():
     loop = [i / 32 for i in range(32)]
     sprites = {
@@ -3038,6 +3445,8 @@ def draw_all():
     sprites.update(sound_sprites())
     sprites.update(lava_sprites())
     sprites.update(ink_sprites())
+    sprites.update(shadow_sprites())
+    sprites.update(time_sprites())
     for number in DIGITS:
         sprites[f"hud/key_{number}"] = [digit(number)]
     for name, frames in sprites.items():
@@ -3056,7 +3465,7 @@ def preview(sprites, out, scale=5, element=""):
             canvas.alpha_composite(Image.fromarray(frames[(moment if frame is None else frame) % len(frames)], "RGBA"), (x, y))
 
         put(f"hud/{element}stream", 24, 20)
-        if element not in ("wind_", "sound_", "lava_", "ink_"):
+        if element not in ("wind_", "sound_", "lava_", "ink_", "shadow_", "time_"):
             put(f"hud/{element}orb_back", 6, 5)
             if element != "earth_":
                 fill = sprites[f"hud/{element}orb_fill"]
@@ -3064,7 +3473,7 @@ def preview(sprites, out, scale=5, element=""):
                 water[:9] = 0
                 canvas.alpha_composite(Image.fromarray(water, "RGBA"), (9, 8))
             put(f"hud/{element}orb_glass", 6, 5)
-        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(lava_icons.MOVES) if element == "lava_" else list(ink_icons.MOVES) if element == "ink_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
+        icons = list(fire_icons.MOVES) if element == "fire_" else list(blood_icons.MOVES) if element == "blood_" else list(lightning_icons.MOVES) if element == "lightning_" else list(sound_icons.MOVES) if element == "sound_" else list(lava_icons.MOVES) if element == "lava_" else list(ink_icons.MOVES) if element == "ink_" else list(shadow_icons.MOVES) if element == "shadow_" else list(time_icons.MOVES) if element == "time_" else list(earth_icons.MOVES) if element == "earth_" else ["whirlball", "storm_eye", "balloon", "dead_air", "pinball", "cloud_steps", "wind_tunnel", "tornado", "cloud_dragon"] if element else ["water_shot", "undertow", "water_prison", "water_surf", "octopus", "tentacles", "mirror", "tidal_wall", "whale"]
         for slot in range(9):
             x = 45 + 20 * slot
             put(f"hud/{element}bubble" if slot < len(icons) else f"hud/{element}bubble_empty", x, 21)
@@ -3085,5 +3494,5 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         preview(drawn, out)
-        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound", "lava", "ink"):
+        for kind in ("wind", "fire", "earth", "blood", "lightning", "sound", "lava", "ink", "shadow", "time"):
             preview(drawn, out.replace(".png", f"_{kind}.png"), element=f"{kind}_")

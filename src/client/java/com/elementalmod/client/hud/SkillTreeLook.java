@@ -40,6 +40,8 @@ abstract class SkillTreeLook {
 			case Element.FIRE -> new FireSkillTree();
 			case Element.EARTH -> new EarthSkillTree();
 			case Element.INK -> new InkSkillTree();
+			case Element.SHADOW -> new ShadowSkillTree();
+			case Element.TIME -> new TimeSkillTree();
 			case SubBending.BLOOD -> new BloodSkillTree();
 			case SubBending.LIGHTNING -> new LightningSkillTree();
 			case SubBending.SOUND -> new SoundSkillTree();

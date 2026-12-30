@@ -7,12 +7,14 @@ import com.elementalmod.ability.Art;
 import com.elementalmod.ability.ChargedAbility;
 import com.elementalmod.ability.Element;
 import com.elementalmod.entity.BentBlood;
-import com.elementalmod.entity.BentLightning;
 import com.elementalmod.entity.BentEarth;
 import com.elementalmod.entity.BentFire;
 import com.elementalmod.entity.BentInk;
 import com.elementalmod.entity.BentLava;
+import com.elementalmod.entity.BentLightning;
+import com.elementalmod.entity.BentShadow;
 import com.elementalmod.entity.BentSound;
+import com.elementalmod.entity.BentTime;
 import com.elementalmod.entity.EarwormEntity;
 import com.elementalmod.entity.FrozenEntity;
 import com.elementalmod.entity.HumEntity;
@@ -248,7 +250,7 @@ public final class BendingManager {
 
 	private static boolean isBentWater(DamageSource source) {
 		Entity direct = source.getDirectEntity();
-		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth) && !(direct instanceof BentLava) && !(direct instanceof BentInk)
+		return direct != null && !(direct instanceof WindEntity) && !(direct instanceof BentSound) && !(direct instanceof BentFire) && !(direct instanceof BentEarth) && !(direct instanceof BentLava) && !(direct instanceof BentInk) && !(direct instanceof BentShadow) && !(direct instanceof BentTime)
 				&& BuiltInRegistries.ENTITY_TYPE.getKey(direct.getType()).getNamespace().equals(ElementalMod.MOD_ID);
 	}
 
@@ -277,6 +279,10 @@ public final class BendingManager {
 		}
 		if (EarwormEntity.isIn(player)) {
 			player.displayClientMessage(Component.translatable("message.elementalmod.earworm.stuck"), true);
+			return false;
+		}
+		if (Time.isStopped(player)) {
+			player.displayClientMessage(Component.translatable("message.elementalmod.time.stuck"), true);
 			return false;
 		}
 		if (ability.stop(player)) {
@@ -366,6 +372,8 @@ public final class BendingManager {
 				case FIRE -> ModSounds.FIRE_GROW;
 				case EARTH -> ModSounds.EARTH_GROW;
 				case INK -> ModSounds.INK_GROW;
+				case SHADOW -> ModSounds.SHADOW_GROW;
+				case TIME -> ModSounds.TIME_GROW;
 			});
 		} else if (charge.grownTicks == charge.ticks && ability.isHeardGrowing()) {
 			play(player, switch (ability.element()) {
@@ -374,6 +382,8 @@ public final class BendingManager {
 				case FIRE -> ModSounds.FIRE_GROWN;
 				case EARTH -> ModSounds.EARTH_GROWN;
 				case INK -> ModSounds.INK_GROWN;
+				case SHADOW -> ModSounds.SHADOW_GROWN;
+				case TIME -> ModSounds.TIME_GROWN;
 			});
 		}
 		return true;

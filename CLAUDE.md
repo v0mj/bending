@@ -1,6 +1,6 @@
 # Bending (Minecraft 1.21.1, Fabric)
 
-Bending mod with water, wind, fire, earth and ink. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
+Bending mod with water, wind, fire, earth, ink, shadow and time. Mod id `elementalmod`, package `com.elementalmod`, official Mojang mappings, GeckoLib for models.
 
 ## Design decisions (from the user)
 
@@ -11,6 +11,7 @@ Bending mod with water, wind, fire, earth and ink. Mod id `elementalmod`, packag
 - **Fire:** no meter that runs out. Hits heat the bender up, and at full heat the flames hit harder.
 - **Earth:** no meter and no number. It bends the real ground: every move is made of the blocks it stands on.
 - **Ink:** a full element of its own (the user's wish), no meter. The world is paper, and the bender paints.
+- **Shadow and time:** full elements too (the user's wish), no meter. Their moves are simple and clear at once, like those of lava, which the user loved for that. No over-invented moves.
 - **Sub bending:** strictly forbidden at first, allowed by the user since 2026-12-29. One at a time and only when they ask for it, in slots of its own on the key `B` (`SubBending`). Blood is the first, lightning the second, sound the third and lava the fourth, each with five moves and a skill tree of its own (the user's wish). The nine slots of an element stay plain: no ice, lightning, blue flames, lava, metal and the like among them.
 - **Progression:** an item or place unlocks bending, then using moves earns levels that unlock more.
 - **Balance:** survival first, with separate damage values against players.
@@ -173,6 +174,43 @@ Ink is the fifth element, not a sub bending (the user's wish). It has no meter, 
 - `InkEffects` finds everything made of ink once a tick and hands it to the class of its move, so a new entity needs one line there and not five in `ElementalModClient`.
 - `InkScreen` is a post effect over the finished world, before the hands (`shaders/post/ink.json`). What the game loads as a program has to be in the folder of `minecraft`, or 1.21.1 does not find it.
 - Icons are in `tools/ink_icons.py`. They may use two reds, tones 7 and 8.
+
+## Shadow as built
+
+Shadow is the sixth element. No meter and no orb.
+
+- `Shadow.strike` is for every hit. In dark places, at night and inside Nightfall it deals 1.25 times the damage. Players take 60 %. What is made of it implements `BentShadow`; `ShadowEntity` is the base, `HeldEntity` the one for what holds somebody.
+- In the game now are nine moves, in this order: `shadow_claws`, `shadow_spikes`, `fade`, `shadow_dive`, `shadow_step`, `shadow_hands`, `shadow_rip`, `nightfall`, `shadow_giant`. With them all nine slots are full.
+- `shadow_claws`: the basic attack, three claws that tear through everybody ahead, 11 to 18 blocks far, 5 damage, held for 1.5 seconds 13.
+- `shadow_spikes`: 14 spikes shoot out of the ground in a row, the first at tick 3, 7 damage.
+- `fade`: the defense of shadow, also on the right mouse button. For 2 seconds the player is smoke: nothing hurts them and mobs lose them. The same key ends it.
+- `shadow_dive`: a `RideEntity`. The player sinks into their own shadow, which races over ground and water and up walls for 8 seconds. Nobody can hit them. The same key, jump or sneak bursts out for 8 damage around.
+- `shadow_step`: out of the shadow of whoever they look at, up to 24 blocks away, right behind them, with a blow of 7.
+- `shadow_hands`: hands hold up to 3 enemies for 3 seconds, 1.7 for players, and squeeze for 3 damage each second.
+- `shadow_rip`: tears the shadow off somebody. It stands up and beats them for 10 seconds, 4 damage a blow, and then goes for others.
+- `nightfall`: a dome of night, 10 blocks around the player, for 10 seconds. Enemies in it see nothing and are bitten for 2 every second.
+- `shadow_giant`: costs 90 and waits 45 seconds. The own shadow stands behind the player as tall as a house, and each press is a blow where they look, 10 damage within 3.2 blocks, 7 of them. In third person the view goes back to 10.5 blocks while it is there (`CameraMixin`), or it would stand between its legs.
+- **Look:** `PictureBrush` draws pictures out of one sheet (`effect/shadow.png`, `effect/time.png`, both from `tools/draw_shadow_time.py`), `BodyCopy` draws the body of somebody again as a silhouette, `Motes` holds the loose bits and `Trails` the ones that stay behind. Deep black with a violet edge, white eyes. `ShadowEffects` and `TimeEffects` hand each entity to the class of its move, like `InkEffects`.
+- `WorldFilter` is the post effect over the finished world. Ink, time and shadow each have one (`shaders/post/*.json`).
+
+## Time as built
+
+Time is the seventh element. No meter and no orb.
+
+- `Time.strike` is for every hit. Whoever is hit is slowed for a moment. Players take 60 %. What is made of it implements `BentTime`; `TimeEntity` is the base, and `Stoppable` is what stopped time can hold.
+- Whoever stands in stopped time takes no damage at first. `Time` keeps all blows, and they arrive at once when time runs on, at most 13 for players.
+- In the game now are nine moves, in this order: `second_hand`, `pause`, `slow_zone`, `clock_ride`, `rewind`, `fast_forward`, `clock_face`, `past_self`, `time_stop`. With them all nine slots are full.
+- `second_hand`: the basic attack. The hand of a clock flies 12 to 20 blocks, stands still for 6 ticks and comes back the way it went. 3.5 damage each way, held 8.
+- `pause`: stops somebody up to 22 blocks away for 4 seconds, 2 for players. The same key lets them run on.
+- `slow_zone`: the shield of time, also on the right mouse button. A bubble of 4.5 blocks for 8 seconds in which everything but its owner has a quarter of its speed, and shots stop altogether 1.9 blocks before them. The same key sends the shots in it back; when it runs out they drop.
+- `clock_ride`: a `RideEntity`, the face of a clock that hovers over everything for 14 seconds. Jump climbs, whoever is in the way is rammed for 5.
+- `rewind`: carries the player back along the way of their last 5 seconds in 18 ticks, and gives them the health they had there. Whoever they cross takes 6.
+- `fast_forward`: for 8 seconds walking, blows, digging and the waits between moves run faster.
+- `clock_face`: a clock on the ground, 5 blocks around its middle. Its hand goes around 4 times in 62 ticks and cuts for 3, then it strikes twelve for 10.
+- `past_self`: the player from 2 seconds ago walks behind them for 20 seconds and strikes every blow a second time, for half of it.
+- `time_stop`: costs 90 and waits 45 seconds. Within 22 blocks everything stands still for 6 seconds, 2.8 for players, but not its owner. `TickRateManagerMixin` leaves out the ticks of what is stopped.
+- **Look:** gold and bright yellow with teal for the hands. Clock faces are pictures, never models.
+
 ## Body movement as built
 
 - The movements are made in Blender: one JSON file with keys per clip in `art/player/clips`, turned into curves, elbows and knees by `tools/player_anim.py`. `art/player/BRIEF.md` lists every clip with its beats and the rules of the rig.
@@ -189,7 +227,7 @@ Ink is the fifth element, not a sub bending (the user's wish). It has no meter, 
 
 ## Skill tree as built
 
-- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is a koi pond by moonlight seen from above (the user found the bubbles under water before it too plain): lily pads on which a lotus opens when a skill is learned, currents between them, and more koi the further a branch is learned, `FireSkillTree` a bonfire at night whose three tongues of flame are the branches, with charcoal for what is not learned and a fire that burns higher with every skill, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch, `EarthSkillTree` a cut through the ground that grows downward from the grass, with veins that lead to cut gems of amber, emerald and amethyst, `InkSkillTree` a hanging scroll with a landscape in ink, on which a pine, a bamboo and a plum tree are painted over a pale sketch and every skill is stamped with a red seal. It is the only light one, so names on it need `nameColor`. A new element needs a class and sprites like these, not a recolored copy. **Every element also has skills, a level and points of its own** (the user's wish), so a new element needs its own in `Skill`, with icons and texts. **All trees always have the same number of skills** (the user's wish): whoever adds one adds one to every tree. Now it is 16 each.
+- `K` opens it (`SkillTreeScreen`) in the style of the element in the slots, and the key that switches the element (`V`) switches it there too. By the user's wish **every element has a look of its own**: a `SkillTreeLook` decides where the skills are, what joins them, the world around them, the colors and the sound. `WaterSkillTree` is a koi pond by moonlight seen from above (the user found the bubbles under water before it too plain): lily pads on which a lotus opens when a skill is learned, currents between them, and more koi the further a branch is learned, `FireSkillTree` a bonfire at night whose three tongues of flame are the branches, with charcoal for what is not learned and a fire that burns higher with every skill, `WindSkillTree` a whirlwind at dusk above the clouds with a spiral arm for each branch, `EarthSkillTree` a cut through the ground that grows downward from the grass, with veins that lead to cut gems of amber, emerald and amethyst, `InkSkillTree` a hanging scroll with a landscape in ink, on which a pine, a bamboo and a plum tree are painted over a pale sketch and every skill is stamped with a red seal. It is the only light one, so names on it need `nameColor`. `ShadowSkillTree` is a black sun in a violet night with three arms of shadow, on which the skills are eyes that open when learned and follow the mouse, and `TimeSkillTree` the works of a giant clock: the outer branches run around its dial, the third is its long hand, and the skills are gears that turn. A new element needs a class and sprites like these, not a recolored copy. **Every element also has skills, a level and points of its own** (the user's wish), so a new element needs its own in `Skill`, with icons and texts. **All trees always have the same number of skills** (the user's wish): whoever adds one adds one to every tree. Now it is 16 each.
 - Sub bendings have trees too, and `B` switches between the tree of an element and that of its sub bending. `BloodSkillTree` is a bare tree of veins in a dark lake before a red moon, with a heartbeat that runs through every learned branch and drops as skills. `LightningSkillTree` is a storm at night that grows from the clouds downward, with a bolt for each branch and globes of plasma as skills. `SoundSkillTree` is a giant golden lyre in the night sky above mountains like an equalizer: the branches are its strings, and it plays a melody in which every learned skill is one note. `LavaSkillTree` is a volcano at night by the sea, and the branches are three rivers of lava that run down from its top; `inRiver` has to fit `lava_river` in `tools/draw_bending_hud.py`.
 - It makes bending more efficient and never locks a move; whether levels should unlock moves is still open.
 - `Skill` lists them all, `Skill.of(element)` one tree: a root and three branches of five, with the same costs in every tree. Water: Flow (cheaper, at the end a faster Water Surf), Spring (more water, at the end healing in water), Rhythm (shorter waits, at the end longer Octopus arms), numbers in `BendingData`.
@@ -197,6 +235,8 @@ Ink is the fifth element, not a sub bending (the user's wish). It has no meter, 
 - Fire: Hearth (more heat, that stays longer, longer full heat, healing during it, more time for each defeated enemy), Strike (shorter waits, Flame Fists fly further, longer Dragon Breath, a kick that explodes), Blaze (faster and longer Fire Jets, a wider Wall of Flames, a Phoenix that grows faster, and Corona: whoever Fire Whip yanks over is caged in a ring of flames).
 - Earth: Rock (heavier boulders, faster growing, splinters, a further roll, a second blow of the hand), Wall (longer and wider slabs, shorter waits, a longer grip, a second pair of jaws), Deep (faster and longer digging, less damage taken after a burst, a wider burst, healing while standing still).
 - Ink: Brush (a larger and harder drawing for Paper Punch, shorter waits, more damage to whoever is stained, faster charging, the drawing slapped out twice), Beasts (a harder bite and a longer grip of the tiger, more cranes, both faster, more and harder mountains, Tiger Twins), Paper (a wider screen, a faster and longer slide, longer inkwells with a wider burst, a wider Blackout, Blank Page heals and washes off bad effects).
+- Shadow: Claws (claws and spikes hit harder, longer spikes, faster charging, a harder giant with ten blows, Cross Cut), Hiding (a longer Fade, shorter waits, a further Shadow Step, a faster and longer dive, Ambush makes the next blow after hiding 50 % harder), Night (50 % more damage in the dark, five hands, a longer Stolen Shadow, a wider Nightfall, Shadow Feast heals for each defeated enemy).
+- Time: Hands (a harder Second Hand, a much larger Clock Face, faster charging, a louder Past Self, Once More throws the hand twice), Standstill (a longer Pause, a wider Slow Zone, blows that waited hit 25 % harder, a longer Time Stop, Triple Pause), Haste (a faster and longer Clock Ride, shorter waits, a longer Rewind and Fast Forward, Last Second turns back time by itself instead of dying).
 - Blood: Vein (cheaper, shorter waits, stronger at night, water and health for each defeated enemy), Grip (Puppet and Heartstop hold longer and reach further, harder blows, Burst Vessel lets a wrung puppet burst), Thirst (more healing, longer thorns, a longer Blood Moon, Iron Blood turns healing at full health into absorption).
 - Lightning: Speed (Flash further and harder, shorter waits, a second Flash for free), Storm (more leaps, leaps that go further, faster charging, three more bolts for the storm, Overload passes a death on to everybody around), Circuit (a longer Redirect that gives back more, a longer and wider Ball Lightning, Living Battery makes the next Thunderbolt full after a Redirect).
 - Sound: Voice (Snap further and harder, a faster and longer shout, more damage to whoever is ringing, Canon lets a snap leap on to two more), Tempo (the barrier breaks sooner, shorter waits, a wider boom, Encore bangs again at the end of the run), Melody (a longer Hum and Earworm, a blow at the end of the Hum, a fourth ring of the bell, Catchy lets the tune jump to the next enemy).
@@ -218,8 +258,8 @@ The user wants the visuals to be amazing. Look at real in-game screenshots and f
 ## Bending mode as built
 
 - `R` toggles it (`BendingMode`), `V` switches the element and `B` its sub bending. Number keys cast that slot's move and select it, left click casts the selected move, the wheel selects.
-- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`, with fire it raises and bursts `fire_wall`, with earth it raises and kicks `bulwark`, with ink it unfolds and throws `paper_screen`, with blood it is `transfusion`, with lightning `redirect`, with sound `hum`, with lava `obsidian`. With the tentacles out it throws.
-- The element in the slots protects the player from its own danger while the mode is on (the user's wish): fire does not burn them, lava included, water does not drown them, with wind they do not suffocate in a wall, with earth no fall hurts them, and with ink nothing blinds them. With lava fire and lava do not burn them either, so `Attunement` knows the `Art` and not only the element. `AttunePayload` tells the server, `Attunement` knows it on both sides. Blows with bent elements still hurt, so `Heat.strike` asks the type of a target and not `fireImmune()`. A new element needs a protection of its own.
+- Right click is for defensive moves: with wind it raises and flings `storm_eye`, with water it raises and sends off `tidal_wall`, with fire it raises and bursts `fire_wall`, with earth it raises and kicks `bulwark`, with ink it unfolds and throws `paper_screen`, with shadow it is `fade`, with time it opens and ends `slow_zone`, with blood it is `transfusion`, with lightning `redirect`, with sound `hum`, with lava `obsidian`. With the tentacles out it throws.
+- The element in the slots protects the player from its own danger while the mode is on (the user's wish): fire does not burn them, lava included, water does not drown them, with wind they do not suffocate in a wall, with earth no fall hurts them, with ink nothing blinds them, with shadow they see in the dark and nothing blinds or withers them, and with time nothing slows them down. With lava fire and lava do not burn them either, so `Attunement` knows the `Art` and not only the element. `AttunePayload` tells the server, `Attunement` knows it on both sides. Blows with bent elements still hurt, so `Heat.strike` asks the type of a target and not `fireImmune()`. A new element needs a protection of its own.
 - The held item is hidden on your own screen, in first and third person. Other players still see it, because they are not told about the mode yet.
 - `BendingHud` replaces the hotbar. Slots follow the registration order in `Abilities` until leveling decides what is unlocked.
 

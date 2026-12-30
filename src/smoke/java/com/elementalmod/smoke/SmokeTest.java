@@ -1,5 +1,11 @@
 package com.elementalmod.smoke;
 
+import com.elementalmod.bending.Time;
+import com.elementalmod.entity.FadeEntity;
+import com.elementalmod.entity.ShadowDiveEntity;
+import com.elementalmod.entity.NightfallEntity;
+import com.elementalmod.entity.ShadowGiantEntity;
+import net.minecraft.world.entity.animal.Pig;
 import com.elementalmod.ElementalMod;
 import com.elementalmod.ability.Abilities;
 import com.elementalmod.ability.Element;
@@ -17,7 +23,7 @@ import com.elementalmod.client.bending.BendingAnimations;
 import com.elementalmod.client.bending.BendingMode;
 import com.elementalmod.client.bending.PaperPunchEffect;
 import com.elementalmod.client.render.BendableLimb;
-import com.elementalmod.client.render.InkScreen;
+import com.elementalmod.client.render.WorldFilter;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import com.elementalmod.client.bending.Silence;
@@ -141,7 +147,7 @@ import java.util.stream.StreamSupport;
 /** Plays the real game: presses the real keys, checks the result, takes screenshots and quits. */
 public class SmokeTest implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("smoke");
-	private static final int TIMEOUT_TICKS = 14300;
+	private static final int TIMEOUT_TICKS = 16600;
 	private static final long LONGEST_WAIT_NANOS = 400_000_000L;
 	/** Where to stop, to look at a single scene again. */
 	private static final int END_TICK = Integer.parseInt(System.getenv().getOrDefault("ELEMENTAL_SMOKE_TO", "0"));
@@ -158,6 +164,8 @@ public class SmokeTest implements ClientModInitializer {
 	private static final int SOUND_TICK = 9340;
 	private static final int LAVA_TICK = 10700;
 	private static final int INK_TICK = 11900;
+	private static final int SHADOW_TICK = 13100;
+	private static final int TIME_TICK = 14210;
 	/** The scenes with wind. */
 	private static final int WIND_TICK = 1470;
 	/** Mirror, Tidal Wall and Whale, right after the wind. */
@@ -838,7 +846,9 @@ public class SmokeTest implements ClientModInitializer {
 		testSound(SOUND_TICK);
 		testLava(LAVA_TICK);
 		testInk(INK_TICK);
-		at(INK_TICK + 1190, this::finish);
+		testShadow(SHADOW_TICK);
+		testTime(TIME_TICK);
+		at(TIME_TICK + 1100, this::finish);
 	}
 
 	/** Through the tunnel, back from its other end, and then a husk goes through. */
@@ -1323,7 +1333,7 @@ public class SmokeTest implements ClientModInitializer {
 				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) living painting: a husk has {} health", husk.getHealth()));
 				check(husks.stream().allMatch(husk -> husk.getHealth() < 58.0f), "the mountains should hurt");
 			});
-			check(InkScreen.works(), "the picture should run on the graphics card");
+			check(WorldFilter.INK.works(), "the picture should run on the graphics card");
 		});
 		at(start + 84, () -> key(GLFW.GLFW_KEY_9));
 		shots(start + 84, "n9_finish", 2, 38, 3);
@@ -1407,6 +1417,505 @@ public class SmokeTest implements ClientModInitializer {
 			onServer(() -> player().serverLevel().setDayTime(3000));
 		});
 	}
+	/** The sixth element: all nine moves, its tree and some of its skills. */
+	private void testShadow(int start) {
+		startElement(start, Element.SHADOW);
+		testShadowClaws(start + 10);
+		testShadowSpikes(start + 120);
+		testFade(start + 190);
+		testShadowDive(start + 280);
+		testShadowStep(start + 390);
+		testShadowHands(start + 450);
+		testShadowRip(start + 550);
+		testNightfall(start + 670);
+		testShadowGiant(start + 790);
+		testElementTree(start + 950, Element.SHADOW, "so", Skill.FIRST_SHADE, Skill.SHARP_DARK, Skill.PITCH_DARK, Skill.QUICK_SHADE);
+		testShadowSkills(start + 1030);
+	}
+
+	private void startElement(int start, Element element) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			client.options.hideGui = false;
+			if (!BendingMode.isActive()) {
+				key(GLFW.GLFW_KEY_R);
+			}
+			onServer(() -> {
+				player().serverLevel().setDayTime(3000);
+				placeHusks(90.5, 50.0);
+			});
+			bend(element);
+		});
+		at(start + 8, () -> {
+			check(BendingMode.element() == element && BendingMode.sub() == null, "V should reach " + element);
+			check(!ElementalModClient.hasMeter(element), element + " should have no meter");
+		});
+	}
+
+	private void scene(int start, float pitch, double... places) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+			onServer(() -> placeHusks(places));
+		});
+		at(start + 4, () -> look(0.0f, pitch));
+	}
+
+	private void checkHurt(String move, float below) {
+		onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) {}: a husk has {} health at {}", move, husk.getHealth(), husk.position()));
+			check(husks.stream().allMatch(husk -> husk.getHealth() < below), move + " should hurt everybody to below " + below);
+		});
+	}
+
+	private void testShadowClaws(int start) {
+		scene(start, 4.0f, 90.5, 47.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "s1_tap", 2, 12, 2);
+		at(start + 24, () -> checkHurt("shadow claws", 58.0f));
+		at(start + 30, () -> onServer(() -> placeHusks(89.0, 47.0, 92.0, 50.0)));
+		at(start + 34, () -> look(0.0f, 4.0f));
+		at(start + 36, () -> hold(numberKey(1), true));
+		at(start + 50, () -> screenshot("s1_hold_1"));
+		at(start + 72, () -> {
+			screenshot("s1_hold_2");
+			hold(numberKey(1), false);
+		});
+		shots(start + 72, "s1_out", 2, 16, 2);
+		at(start + 98, () -> checkHurt("large shadow claws", 52.0f));
+	}
+
+	private void testShadowSpikes(int start) {
+		scene(start, 6.0f, 90.5, 46.0, 91.5, 50.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 8, "s2_run", 2, 24, 2);
+		at(start + 40, () -> checkHurt("shadow spikes", 57.0f));
+	}
+
+	private void testFade(int start) {
+		scene(start, 6.0f, 90.5, 52.0);
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "s3_fade", 1, 11, 2);
+		at(start + 22, () -> {
+			onServer(() -> {
+				check(FadeEntity.isFaded(player()), "the right mouse button should fade the player");
+				player().hurt(player().damageSources().mobAttack(husks.getFirst()), 6.0f);
+				check(player().getHealth() == player().getMaxHealth(), "nothing should hurt who has faded");
+			});
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 26, () -> screenshot("s3_eyes"));
+		at(start + 28, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 56, () -> {
+			screenshot("s3_over");
+			onServer(() -> check(!FadeEntity.isFaded(player()), "fading should end by itself"));
+		});
+	}
+
+	private void testShadowDive(int start) {
+		scene(start, 10.0f, 90.5, 60.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 10, () -> hold(client.options.keyUp, true));
+		shots(start + 8, "s4_sink", 1, 9, 2);
+		shots(start + 8, "s4_ride", 14, 24, 5);
+		at(start + 34, () -> {
+			check(ShadowDiveEntity.isDiving(client.player), "4 should let the player dive");
+			check(client.player.getZ() > 46.0, "the dive should go somewhere, but is at " + client.player.position());
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 36, () -> screenshot("s4_eyes"));
+		at(start + 37, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 38, () -> key(GLFW.GLFW_KEY_4));
+		shots(start + 38, "s4_out", 1, 11, 2);
+		at(start + 60, () -> {
+			hold(client.options.keyUp, false);
+			check(!ShadowDiveEntity.isDiving(client.player), "the same key should end the dive");
+			check(client.player.getY() > FLOOR_Y - 0.5, "the player should be out of the ground, but is at " + client.player.position());
+			screenshot("s4_after");
+			onServer(() -> husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) shadow dive: the husk has {} health, the player is at {}", husk.getHealth(), player().position())));
+		});
+	}
+
+	private void testShadowStep(int start) {
+		scene(start, 4.0f, 90.5, 54.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_5));
+		shots(start + 8, "s5_step", 1, 13, 2);
+		at(start + 30, () -> {
+			check(client.player.getZ() > 54.0, "the player should stand behind the husk, but is at " + client.player.position());
+			checkHurt("shadow step", 55.0f);
+		});
+	}
+
+	private void testShadowHands(int start) {
+		scene(start, 6.0f, 90.5, 48.0, 92.5, 49.0, 88.5, 49.5);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_6));
+		shots(start + 8, "s6_grab", 2, 14, 2);
+		at(start + 30, () -> {
+			onServer(() -> check(husks.stream().allMatch(Targeting::isHeld), "the hands should hold all three"));
+			watchFrom(new Vec3(87.0, FLOOR_Y + 2.0, 45.4), -42.0f, 14.0f);
+		});
+		at(start + 34, () -> screenshot("s6_close"));
+		at(start + 88, () -> checkHurt("shadow hands", 58.0f));
+	}
+
+	private void testShadowRip(int start) {
+		scene(start, 6.0f, 90.5, 48.0, 94.0, 48.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 8, "s7_rip", 2, 18, 2);
+		at(start + 34, () -> watchFrom(new Vec3(86.6, FLOOR_Y + 2.0, 45.0), -52.0f, 8.0f));
+		shots(start + 34, "s7_fight", 3, 27, 6);
+		at(start + 106, () -> onServer(() -> {
+			husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) stolen shadow: a husk has {} health", husk.getHealth()));
+			check(husks.getFirst().getHealth() < 54.0f, "their own shadow should hit them");
+		}));
+	}
+
+	private void testNightfall(int start) {
+		scene(start, 4.0f, 90.5, 47.0, 95.0, 49.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 8, "s8_fall", 4, 22, 3);
+		at(start + 40, () -> look(120.0f, -4.0f));
+		at(start + 43, () -> screenshot("s8_around"));
+		at(start + 45, () -> look(0.0f, 4.0f));
+		at(start + 48, () -> view(CameraType.FIRST_PERSON));
+		at(start + 52, () -> screenshot("s8_eyes"));
+		at(start + 54, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 70, () -> {
+			check(WorldFilter.SHADOW.works(), "the night should run on the graphics card");
+			onServer(() -> {
+				husks.forEach(husk -> ElementalMod.LOGGER.info("(smoke) nightfall: a husk has {} health", husk.getHealth()));
+				check(husks.stream().anyMatch(husk -> husk.getHealth() < 58.0f), "the night should bite");
+				check(NightfallEntity.of(player()) != null, "the night should last");
+			});
+			key(GLFW.GLFW_KEY_8);
+		});
+		at(start + 78, () -> screenshot("s8_lifts"));
+		at(start + 100, () -> {
+			screenshot("s8_over");
+			onServer(() -> check(NightfallEntity.of(player()) == null, "the same key should end the night"));
+		});
+	}
+
+	private void testShadowGiant(int start) {
+		scene(start, 4.0f, 90.5, 48.0, 93.0, 50.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 8, "s9_rise", 4, 28, 4);
+		at(start + 42, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 42, "s9_right", 1, 9, 2);
+		at(start + 54, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 54, "s9_left", 1, 9, 2);
+		at(start + 66, () -> watchFrom(new Vec3(84.0, FLOOR_Y + 3.0, 50.0), -140.0f, -4.0f));
+		at(start + 68, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 68, "s9_side", 1, 7, 2);
+		at(start + 80, () -> {
+			checkHurt("shadow giant", 60.0f);
+			onServer(() -> check(husks.getFirst().getHealth() < 45.0f, "three blows should hurt more, but the husk has " + husks.getFirst().getHealth()));
+		});
+		at(start + 82, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+		});
+		at(start + 84, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 84, "s9_eyes", 2, 8, 2);
+		at(start + 95, () -> onServer(() -> {
+			ShadowGiantEntity giant = ShadowGiantEntity.of(player());
+			check(giant != null, "the giant should stay for a while");
+			if (giant != null) {
+				giant.discard();
+			}
+		}));
+	}
+
+	/** Three skills learned with the mouse, and the whole tree. */
+	private void testElementTree(int start, Element element, String name, Skill root, Skill first, Skill second, Skill hovered) {
+		at(start, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.FIRST_PERSON);
+			onServer(() -> {
+				placeHusks();
+				BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(element, BendingData.practiceFor(5) + 90), Set.of()));
+			});
+		});
+		at(start + 4, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 22, () -> {
+			check(client.screen instanceof SkillTreeScreen tree && tree.art() == element, "K should open the tree of " + element);
+			screenshot(name + "_tree_locked");
+			clickSkill(root);
+		});
+		at(start + 29, () -> screenshot(name + "_tree_learning"));
+		at(start + 34, () -> clickSkill(first));
+		at(start + 38, () -> clickSkill(second));
+		at(start + 50, () -> hover(hovered));
+		at(start + 53, () -> {
+			screenshot(name + "_tree_some");
+			check(ElementalModClient.bending().skills().equals(Set.of(root, first, second)), "clicks should learn in the tree of " + element + ", got " + ElementalModClient.bending().skills());
+			client.screen.onClose();
+			learnElement(element);
+		});
+		at(start + 56, () -> key(GLFW.GLFW_KEY_K));
+		at(start + 74, () -> {
+			screenshot(name + "_tree_full");
+			client.screen.onClose();
+		});
+	}
+
+	private void learnElement(Element element) {
+		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(element, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
+	}
+
+	/** Cross Cut and More Hands. */
+	private void testShadowSkills(int start) {
+		scene(start, 4.0f, 90.5, 46.0, 94.0, 50.0);
+		at(start + 5, () -> learnElement(Element.SHADOW));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "sp_cross", 3, 11, 2);
+		at(start + 28, () -> key(GLFW.GLFW_KEY_6));
+		at(start + 44, () -> screenshot("sp_hands"));
+		at(start + 56, () -> checkHurt("shadow with skills", 58.0f));
+	}
+
+	/** The seventh element: all nine moves, its tree and some of its skills. */
+	private void testTime(int start) {
+		startElement(start, Element.TIME);
+		testSecondHand(start + 10);
+		testPause(start + 120);
+		testSlowZone(start + 220);
+		testClockRide(start + 310);
+		testRewind(start + 410);
+		testFastForward(start + 500);
+		testClockFace(start + 590);
+		testPastSelf(start + 690);
+		testTimeStop(start + 790);
+		testElementTree(start + 950, Element.TIME, "to", Skill.FIRST_TICK, Skill.SHARP_HAND, Skill.LONG_PAUSE, Skill.QUICK_TICK);
+		testTimeSkills(start + 1030);
+	}
+
+	private void testSecondHand(int start) {
+		scene(start, 4.0f, 90.5, 48.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "t1_tap", 2, 24, 2);
+		at(start + 40, () -> checkHurt("second hand", 57.0f));
+		at(start + 42, () -> onServer(() -> placeHusks(89.0, 47.0, 92.0, 50.0)));
+		at(start + 46, () -> look(0.0f, 4.0f));
+		at(start + 48, () -> hold(numberKey(1), true));
+		at(start + 60, () -> screenshot("t1_hold_1"));
+		at(start + 84, () -> {
+			screenshot("t1_hold_2");
+			hold(numberKey(1), false);
+		});
+		shots(start + 84, "t1_out", 2, 14, 2);
+		at(start + 107, () -> checkHurt("large second hand", 54.0f));
+	}
+
+	/** A paused target takes nothing until its time runs on, then all of it at once. */
+	private void testPause(int start) {
+		scene(start, 4.0f, 90.5, 47.0);
+		// The hand of the last scene may still have been on its way back.
+		at(start + 6, () -> onServer(() -> husks.forEach(husk -> husk.setHealth(60.0f))));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 8, "t2_pause", 2, 10, 2);
+		at(start + 22, () -> onServer(() -> {
+			Mob husk = husks.getFirst();
+			check(Time.isStopped(husk), "the husk should be paused");
+			for (int i = 0; i < 3; i++) {
+				husk.hurt(player().damageSources().playerAttack(player()), 4.0f);
+			}
+			check(husk.getHealth() == 60.0f, "the blows should wait, but the husk has " + husk.getHealth());
+		}));
+		at(start + 26, () -> screenshot("t2_waiting"));
+		at(start + 28, () -> watchFrom(new Vec3(88.0, FLOOR_Y + 1.8, 44.6), -46.0f, 4.0f));
+		at(start + 31, () -> screenshot("t2_close"));
+		at(start + 33, () -> watchFrom(null, 0.0f, 0.0f));
+		at(start + 34, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 36, () -> key(GLFW.GLFW_KEY_2));
+		shots(start + 36, "t2_all", 1, 7, 2);
+		at(start + 50, () -> checkHurt("pause", 51.0f));
+	}
+
+	private void testSlowZone(int start) {
+		scene(start, 6.0f, 90.5, 53.0);
+		at(start + 8, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 8, "t3_grow", 2, 10, 2);
+		at(start + 24, () -> onServer(() -> {
+			for (int i = 0; i < 4; i++) {
+				Arrow arrow = new Arrow(player().serverLevel(), husks.getFirst(), new ItemStack(Items.ARROW), null);
+				arrow.setPos(89.6 + 0.6 * i, FLOOR_Y + 1.6, 51.0);
+				arrow.shoot(0.0, 0.0, -1.0, 1.6f, 0.0f);
+				player().serverLevel().addFreshEntity(arrow);
+			}
+		}));
+		shots(start + 24, "t3_arrows", 4, 24, 5);
+		at(start + 52, () -> {
+			onServer(() -> check(player().getHealth() == player().getMaxHealth(), "no arrow should get through the slow time"));
+			watchFrom(new Vec3(83.0, FLOOR_Y + 3.6, 47.0), -132.0f, 12.0f);
+		});
+		at(start + 55, () -> screenshot("t3_outside"));
+		at(start + 58, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		at(start + 60, () -> click(GLFW.GLFW_MOUSE_BUTTON_RIGHT));
+		shots(start + 60, "t3_end", 2, 8, 3);
+	}
+
+	private void testClockRide(int start) {
+		scene(start, 10.0f, 90.5, 60.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_4));
+		at(start + 12, () -> hold(client.options.keyUp, true));
+		shots(start + 8, "t4_ride", 2, 26, 4);
+		at(start + 36, () -> {
+			look(-55.0f, -14.0f);
+			hold(client.options.keyJump, true);
+		});
+		shots(start + 36, "t4_turn", 2, 14, 4);
+		at(start + 52, () -> {
+			hold(client.options.keyJump, false);
+			view(CameraType.THIRD_PERSON_FRONT);
+		});
+		at(start + 56, () -> screenshot("t4_front"));
+		at(start + 58, () -> view(CameraType.FIRST_PERSON));
+		at(start + 62, () -> screenshot("t4_eyes"));
+		at(start + 64, () -> {
+			check(client.player.position().distanceTo(new Vec3(90.5, FLOOR_Y, 40.0)) > 20.0, "the clock should have come far, but is at " + client.player.position());
+			key(GLFW.GLFW_KEY_4);
+		});
+		at(start + 74, () -> {
+			hold(client.options.keyUp, false);
+			view(CameraType.THIRD_PERSON_BACK);
+			check(client.player.getVehicle() == null, "the same key should end the ride");
+		});
+	}
+
+	/** Runs away and loses health, and gets both back. */
+	private void testRewind(int start) {
+		scene(start, 8.0f, 86.0, 44.0);
+		// Nothing from before this scene.
+		at(start + 5, () -> onServer(() -> Time.forget(player())));
+		at(start + 6, () -> {
+			hold(client.options.keyUp, true);
+			client.player.setSprinting(true);
+		});
+		at(start + 34, () -> onServer(() -> player().setHealth(8.0f)));
+		at(start + 40, () -> hold(client.options.keyUp, false));
+		at(start + 46, () -> {
+			ElementalMod.LOGGER.info("(smoke) rewind: from {}", client.player.position());
+			key(GLFW.GLFW_KEY_5);
+		});
+		shots(start + 46, "t5_back", 1, 25, 3);
+		at(start + 76, () -> {
+			check(client.player.getZ() < 42.5, "the player should be back, but is at " + client.player.position());
+			onServer(() -> check(player().getHealth() > 15.0f, "their health should be back, but is " + player().getHealth()));
+		});
+	}
+
+	private void testFastForward(int start) {
+		double[] from = {0.0};
+		scene(start, 8.0f, 90.5, 66.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_6));
+		at(start + 12, () -> hold(client.options.keyUp, true));
+		at(start + 20, () -> from[0] = client.player.getZ());
+		shots(start + 8, "t6_run", 2, 26, 4);
+		at(start + 40, () -> {
+			double far = client.player.getZ() - from[0];
+			ElementalMod.LOGGER.info("(smoke) fast forward: {} blocks in 20 ticks", far);
+			check(far > 6.0, "Fast Forward should be faster than walking, but came " + far + " blocks far in a second");
+			look(-70.0f, 8.0f);
+		});
+		at(start + 46, () -> screenshot("t6_turn"));
+		at(start + 50, () -> view(CameraType.FIRST_PERSON));
+		at(start + 53, () -> screenshot("t6_eyes"));
+		at(start + 56, () -> {
+			hold(client.options.keyUp, false);
+			key(GLFW.GLFW_KEY_6);
+		});
+	}
+
+	private void testClockFace(int start) {
+		scene(start, 14.0f, 90.5, 47.0, 92.5, 48.5);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_7));
+		shots(start + 8, "t7_lay", 2, 14, 3);
+		at(start + 26, () -> watchFrom(new Vec3(90.5, FLOOR_Y + 6.4, 42.0), 0.0f, 48.0f));
+		shots(start + 26, "t7_run", 3, 33, 6);
+		at(start + 62, () -> {
+			watchFrom(null, 0.0f, 0.0f);
+			view(CameraType.THIRD_PERSON_BACK);
+		});
+		shots(start + 62, "t7_twelve", 6, 16, 2);
+		at(start + 88, () -> checkHurt("clock face", 50.0f));
+	}
+
+	private void testPastSelf(int start) {
+		scene(start, 4.0f, 90.5, 47.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_8));
+		shots(start + 8, "t8_split", 2, 10, 2);
+		at(start + 22, () -> key(GLFW.GLFW_KEY_1));
+		at(start + 26, () -> hold(client.options.keyRight, true));
+		at(start + 46, () -> hold(client.options.keyRight, false));
+		at(start + 50, () -> onServer(() -> ElementalMod.LOGGER.info("(smoke) past self: the husk has {} health before the echo", husks.getFirst().getHealth())));
+		at(start + 52, () -> screenshot("t8_there"));
+		shots(start + 60, "t8_echo", 1, 13, 2);
+		at(start + 90, () -> {
+			checkHurt("past self", 55.0f);
+			key(GLFW.GLFW_KEY_8);
+		});
+	}
+
+	/** Everything stands still but the player. Blows and shots of theirs arrive when time runs on. */
+	private void testTimeStop(int start) {
+		double[] fallen = {0.0};
+		scene(start, 4.0f, 90.5, 47.0, 94.0, 49.0);
+		at(start + 8, () -> key(GLFW.GLFW_KEY_9));
+		shots(start + 8, "t9_stop", 3, 19, 2);
+		at(start + 30, () -> onServer(() -> {
+			Pig pig = EntityType.PIG.create(player().serverLevel());
+			pig.moveTo(86.5, FLOOR_Y + 4.0, 47.0);
+			player().serverLevel().addFreshEntity(pig);
+			hunter = pig;
+			fallen[0] = pig.getY();
+			check(husks.stream().allMatch(Time::isStopped), "Time Stop should stop everybody");
+			husks.forEach(husk -> husk.hurt(player().damageSources().playerAttack(player()), 6.0f));
+		}));
+		at(start + 34, () -> key(GLFW.GLFW_KEY_1));
+		at(start + 40, () -> hold(client.options.keyRight, true));
+		at(start + 48, () -> {
+			hold(client.options.keyRight, false);
+			check(client.player.getX() < 90.0, "the player should still walk, but is at " + client.player.position());
+			screenshot("t9_still");
+		});
+		at(start + 52, () -> view(CameraType.FIRST_PERSON));
+		at(start + 56, () -> {
+			screenshot("t9_eyes");
+			onServer(() -> check(Math.abs(hunter.getY() - fallen[0]) < 0.1, "who falls should hang in the air, but fell " + (fallen[0] - hunter.getY())));
+		});
+		at(start + 58, () -> view(CameraType.THIRD_PERSON_BACK));
+		at(start + 62, () -> {
+			check(WorldFilter.TIME.works(), "stopped time should run on the graphics card");
+			key(GLFW.GLFW_KEY_9);
+		});
+		shots(start + 62, "t9_resume", 2, 18, 4);
+		at(start + 100, () -> {
+			checkHurt("time stop", 55.0f);
+			onServer(() -> {
+				check(husks.stream().noneMatch(Time::isStopped), "time should run on");
+				check(hunter.getY() < fallen[0] - 1.0, "the pig should have come down");
+			});
+		});
+	}
+
+	/** Once More and Triple Pause. */
+	private void testTimeSkills(int start) {
+		scene(start, 4.0f, 90.5, 46.0, 93.0, 48.0);
+		at(start + 5, () -> learnElement(Element.TIME));
+		at(start + 8, () -> key(GLFW.GLFW_KEY_1));
+		shots(start + 8, "tp_twice", 4, 20, 4);
+		at(start + 36, () -> key(GLFW.GLFW_KEY_2));
+		at(start + 46, () -> {
+			screenshot("tp_pause");
+			onServer(() -> check(husks.stream().allMatch(Time::isStopped), "Triple Pause should stop both"));
+		});
+	}
+
 	private void learnLava() {
 		onServer(() -> BendingManager.set(player(), new BendingData(100, Map.of(), Map.of(SubBending.LAVA, BendingData.practiceFor(BendingData.MAX_LEVEL)), Set.of(Skill.values()))));
 	}

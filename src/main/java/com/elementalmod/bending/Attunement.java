@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -24,13 +25,16 @@ import java.util.UUID;
  * The element a player has in their slots while bending mode is on. It keeps them safe from its own danger:
  * fire does not burn them, water does not drown them, with wind they can breathe inside a wall, and earth
  * catches them when they fall. Lava does not burn whoever bends it, and ink cannot
- * blind whoever paints with it. Blows with bent elements still hurt, or two benders of the same element could
+ * blind whoever paints with it. With shadow they see in the dark, and nothing withers them. With time nothing makes them slower. Blows with bent elements still hurt, or two benders of the same element could
  * not fight. Nothing reaches whoever is under the ground as a mole.
  */
 public final class Attunement {
 	/** Air that comes back each tick under water, as fast as it does above. */
 	private static final int AIR_PER_TICK = 4;
 
+	/** Below ten seconds it would flicker. */
+	private static final int LEAST_SIGHT_TICKS = 220;
+	private static final int SIGHT_TICKS = 420;
 	private static final Map<UUID, Art> ACTIVE = new HashMap<>();
 	/** The same for the player at this computer. The client works out flames and air by itself too. */
 	@Nullable
@@ -57,11 +61,29 @@ public final class Attunement {
 			if (is(player, Element.INK)) {
 				player.removeEffect(MobEffects.BLINDNESS);
 				player.removeEffect(MobEffects.DARKNESS);
+			} else if (is(player, Element.SHADOW)) {
+				player.removeEffect(MobEffects.BLINDNESS);
+				player.removeEffect(MobEffects.DARKNESS);
+				player.removeEffect(MobEffects.WITHER);
+				MobEffectInstance sight = player.getEffect(MobEffects.NIGHT_VISION);
+				if (sight == null || sight.endsWithin(LEAST_SIGHT_TICKS)) {
+					player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, SIGHT_TICKS, 0, true, false, false));
+				}
+			} else if (is(player, Element.TIME)) {
+				player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				player.removeEffect(MobEffects.DIG_SLOWDOWN);
 			}
 		}));
 	}
 
 	public static void set(ServerPlayer player, @Nullable Art art) {
+		if (is(player, Element.SHADOW) && art != Element.SHADOW) {
+			MobEffectInstance sight = player.getEffect(MobEffects.NIGHT_VISION);
+			// Not one from a potion.
+			if (sight != null && sight.isAmbient() && !sight.showIcon()) {
+				player.removeEffect(MobEffects.NIGHT_VISION);
+			}
+		}
 		if (art == null) {
 			ACTIVE.remove(player.getUUID());
 		} else {

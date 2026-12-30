@@ -5,6 +5,8 @@ import com.elementalmod.bending.Attunement;
 import com.elementalmod.bending.BendingCommand;
 import com.elementalmod.bending.BendingManager;
 import com.elementalmod.bending.Ink;
+import com.elementalmod.bending.Shadow;
+import com.elementalmod.bending.Time;
 import com.elementalmod.entity.DeadAirEntity;
 import com.elementalmod.network.ModNetworking;
 import com.elementalmod.registry.ModEntities;
@@ -34,6 +36,8 @@ public class ElementalMod implements ModInitializer {
 		BendingManager.init();
 		Attunement.init();
 		Ink.init();
+		Shadow.init();
+		Time.init();
 		BendingCommand.init();
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> DeadAirEntity.reset());
 		LOGGER.info("Elemental loaded with {} abilities", Abilities.all().size());

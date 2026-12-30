@@ -1,20 +1,29 @@
 package com.elementalmod.ability;
 
 import com.elementalmod.ElementalMod;
-import com.elementalmod.ability.earth.BoulderAbility;
-import com.elementalmod.ability.earth.BulwarkAbility;
-import com.elementalmod.ability.earth.MoleAbility;
-import com.elementalmod.ability.earth.StoneJawsAbility;
-import com.elementalmod.ability.earth.TitanHandAbility;
-import com.elementalmod.ability.earth.FissureAbility;
-import com.elementalmod.ability.earth.GolemAbility;
-import com.elementalmod.ability.earth.LaunchPadAbility;
-import com.elementalmod.ability.earth.StoneArmorAbility;
 import com.elementalmod.ability.blood.BloodMoonAbility;
 import com.elementalmod.ability.blood.HeartstopAbility;
 import com.elementalmod.ability.blood.PuppetAbility;
 import com.elementalmod.ability.blood.RedThornsAbility;
 import com.elementalmod.ability.blood.TransfusionAbility;
+import com.elementalmod.ability.earth.BoulderAbility;
+import com.elementalmod.ability.earth.BulwarkAbility;
+import com.elementalmod.ability.earth.FissureAbility;
+import com.elementalmod.ability.earth.GolemAbility;
+import com.elementalmod.ability.earth.LaunchPadAbility;
+import com.elementalmod.ability.earth.MoleAbility;
+import com.elementalmod.ability.earth.StoneArmorAbility;
+import com.elementalmod.ability.earth.StoneJawsAbility;
+import com.elementalmod.ability.earth.TitanHandAbility;
+import com.elementalmod.ability.fire.DragonBreathAbility;
+import com.elementalmod.ability.fire.FireDanceAbility;
+import com.elementalmod.ability.fire.FireJetsAbility;
+import com.elementalmod.ability.fire.FireWallAbility;
+import com.elementalmod.ability.fire.FireWhipAbility;
+import com.elementalmod.ability.fire.FirefliesAbility;
+import com.elementalmod.ability.fire.FlameFistsAbility;
+import com.elementalmod.ability.fire.HotPotatoAbility;
+import com.elementalmod.ability.fire.PhoenixAbility;
 import com.elementalmod.ability.ink.BlackoutAbility;
 import com.elementalmod.ability.ink.CranesAbility;
 import com.elementalmod.ability.ink.InkSlideAbility;
@@ -34,20 +43,29 @@ import com.elementalmod.ability.lightning.FlashAbility;
 import com.elementalmod.ability.lightning.RedirectAbility;
 import com.elementalmod.ability.lightning.ThunderboltAbility;
 import com.elementalmod.ability.lightning.ThunderstormAbility;
+import com.elementalmod.ability.shadow.FadeAbility;
+import com.elementalmod.ability.shadow.NightfallAbility;
+import com.elementalmod.ability.shadow.ShadowClawsAbility;
+import com.elementalmod.ability.shadow.ShadowDiveAbility;
+import com.elementalmod.ability.shadow.ShadowGiantAbility;
+import com.elementalmod.ability.shadow.ShadowHandsAbility;
+import com.elementalmod.ability.shadow.ShadowRipAbility;
+import com.elementalmod.ability.shadow.ShadowSpikesAbility;
+import com.elementalmod.ability.shadow.ShadowStepAbility;
 import com.elementalmod.ability.sound.EarwormAbility;
 import com.elementalmod.ability.sound.GreatBellAbility;
 import com.elementalmod.ability.sound.HumAbility;
 import com.elementalmod.ability.sound.SnapAbility;
 import com.elementalmod.ability.sound.SoundBarrierAbility;
-import com.elementalmod.ability.fire.DragonBreathAbility;
-import com.elementalmod.ability.fire.FireDanceAbility;
-import com.elementalmod.ability.fire.FireJetsAbility;
-import com.elementalmod.ability.fire.FireWallAbility;
-import com.elementalmod.ability.fire.FireWhipAbility;
-import com.elementalmod.ability.fire.FlameFistsAbility;
-import com.elementalmod.ability.fire.FirefliesAbility;
-import com.elementalmod.ability.fire.HotPotatoAbility;
-import com.elementalmod.ability.fire.PhoenixAbility;
+import com.elementalmod.ability.time.ClockFaceAbility;
+import com.elementalmod.ability.time.ClockRideAbility;
+import com.elementalmod.ability.time.FastForwardAbility;
+import com.elementalmod.ability.time.PastSelfAbility;
+import com.elementalmod.ability.time.PauseAbility;
+import com.elementalmod.ability.time.RewindAbility;
+import com.elementalmod.ability.time.SecondHandAbility;
+import com.elementalmod.ability.time.SlowZoneAbility;
+import com.elementalmod.ability.time.TimeStopAbility;
 import com.elementalmod.ability.water.MirrorAbility;
 import com.elementalmod.ability.water.OctopusAbility;
 import com.elementalmod.ability.water.TentaclesAbility;
@@ -160,6 +178,28 @@ public final class Abilities {
 	public static final Ability INKWELL = register(new InkwellAbility(ElementalMod.id("inkwell")));
 	public static final Ability SEAL = register(new SealAbility(ElementalMod.id("seal")));
 	public static final Ability LIVING_PAINTING = register(new LivingPaintingAbility(ElementalMod.id("living_painting")));
+
+	// The nine slots of shadow.
+	public static final Ability SHADOW_CLAWS = register(new ShadowClawsAbility(ElementalMod.id("shadow_claws")));
+	public static final Ability SHADOW_SPIKES = register(new ShadowSpikesAbility(ElementalMod.id("shadow_spikes")));
+	public static final Ability FADE = register(new FadeAbility(ElementalMod.id("fade")));
+	public static final Ability SHADOW_DIVE = register(new ShadowDiveAbility(ElementalMod.id("shadow_dive")));
+	public static final Ability SHADOW_STEP = register(new ShadowStepAbility(ElementalMod.id("shadow_step")));
+	public static final Ability SHADOW_HANDS = register(new ShadowHandsAbility(ElementalMod.id("shadow_hands")));
+	public static final Ability SHADOW_RIP = register(new ShadowRipAbility(ElementalMod.id("shadow_rip")));
+	public static final Ability NIGHTFALL = register(new NightfallAbility(ElementalMod.id("nightfall")));
+	public static final Ability SHADOW_GIANT = register(new ShadowGiantAbility(ElementalMod.id("shadow_giant")));
+
+	// The nine slots of time.
+	public static final Ability SECOND_HAND = register(new SecondHandAbility(ElementalMod.id("second_hand")));
+	public static final Ability PAUSE = register(new PauseAbility(ElementalMod.id("pause")));
+	public static final Ability SLOW_ZONE = register(new SlowZoneAbility(ElementalMod.id("slow_zone")));
+	public static final Ability CLOCK_RIDE = register(new ClockRideAbility(ElementalMod.id("clock_ride")));
+	public static final Ability REWIND = register(new RewindAbility(ElementalMod.id("rewind")));
+	public static final Ability FAST_FORWARD = register(new FastForwardAbility(ElementalMod.id("fast_forward")));
+	public static final Ability CLOCK_FACE = register(new ClockFaceAbility(ElementalMod.id("clock_face")));
+	public static final Ability PAST_SELF = register(new PastSelfAbility(ElementalMod.id("past_self")));
+	public static final Ability TIME_STOP = register(new TimeStopAbility(ElementalMod.id("time_stop")));
 
 	private Abilities() {
 	}

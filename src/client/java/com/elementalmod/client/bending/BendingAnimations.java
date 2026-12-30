@@ -2,6 +2,8 @@ package com.elementalmod.client.bending;
 
 import com.elementalmod.bending.BendingMotion;
 import com.elementalmod.entity.MoleEntity;
+import com.elementalmod.entity.RewindEntity;
+import com.elementalmod.entity.ShadowDiveEntity;
 import com.elementalmod.client.ElementalModClient;
 import com.elementalmod.client.render.BendableLimb;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -189,11 +191,35 @@ public final class BendingAnimations {
 			case STONE_ARMOR -> "stone_armor";
 			case STONE_ARMOR_SHOOT -> "stone_armor_shoot";
 			case GOLEM -> "golem";
+			case SHADOW_CLAWS -> "shadow_claws";
+			case SHADOW_SPIKES -> "shadow_spikes";
+			case FADE -> "fade";
+			case SHADOW_SINK -> "shadow_sink";
+			case SHADOW_RISE -> "shadow_rise";
+			case SHADOW_STEP -> "shadow_step";
+			case SHADOW_HANDS -> "shadow_hands";
+			case SHADOW_RIP -> "shadow_rip";
+			case NIGHTFALL -> "nightfall";
+			case SHADOW_GIANT -> "shadow_giant";
+			case GIANT_RIGHT -> "giant_right";
+			case GIANT_LEFT -> "giant_left";
+			case SECOND_HAND -> "second_hand";
+			case PAUSE -> "pause";
+			case SLOW_ZONE -> "slow_zone";
+			case SLOW_ZONE_END, TIME_RESUME -> "time_resume";
+			case REWIND_END -> "rewind_end";
+			case FAST_FORWARD -> "fast_forward";
+			case CLOCK_FACE -> "clock_face";
+			case PAST_SELF -> "past_self";
+			case TIME_STOP -> "time_stop";
 		};
+		if (motion == BendingMotion.SHADOW_STEP) {
+			ShadowStepEffect.start(player);
+		}
 		if (clip != null) {
 			boolean onlyArms = WhirlballEffect.isRiding(player) && motion != BendingMotion.WHIRLBALL
 					|| FireJetsEffect.isFlying(player) && motion != BendingMotion.FIRE_JETS || SoundBarrierEffect.isRunning(player)
-					|| LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player) || CloudDragonEffect.isRiding(player) && motion != BendingMotion.DRAGON_MOUNT;
+					|| LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player) || ClockRideEffect.isRiding(player) || CloudDragonEffect.isRiding(player) && motion != BendingMotion.DRAGON_MOUNT;
 			bender.start(new Playing(BendingClip.get(clip), false, false, 0.0f, onlyArms, pauses(player, motion)));
 		}
 	}
@@ -246,7 +272,8 @@ public final class BendingAnimations {
 					|| ThunderboltEffect.isGathering(player) || RedirectEffect.isWaiting(player)
 					|| SnapEffect.isInhaling(player) || HumEffect.isHumming(player) || SoundBarrierEffect.isRunning(player)
 					|| LavaSurfEffect.isSurfing(player) || ObsidianEffect.isInside(player)
-					|| BrushStrokeEffect.isGathering(player) || PaperPunchEffect.isPainting(player) || InkSlideEffect.isSliding(player)) {
+					|| BrushStrokeEffect.isGathering(player) || PaperPunchEffect.isPainting(player) || InkSlideEffect.isSliding(player)
+					|| ShadowClawsEffect.isGathering(player) || SecondHandEffect.isGathering(player) || ClockRideEffect.isRiding(player) || RewindEntity.isTurningBack(player)) {
 				BENDERS.computeIfAbsent(player, Bender::new);
 			}
 		}
@@ -258,11 +285,12 @@ public final class BendingAnimations {
 		return TornadoEffect.isSteering(player) || CloudDragonEffect.isSteering(player);
 	}
 
-	/** 1 for someone whose legs are free: they stand still on the ground, surf on water, lava or ink, fly, run faster than sound, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
+	/** 1 for someone whose legs are free: they stand still on the ground, surf on water, lava, ink or a clock, fly, run faster than sound, dive into it, ride the dragon or sit on a ball of air. 0 for someone who walks. */
 	private static float standing(Player player, float partialTick) {
 		if (WaterSurfEffect.isSurfing(player) || WindTunnelEffect.isRiding(player) || WhirlballEffect.isRiding(player)
 				|| FireJetsEffect.isFlying(player) || CloudDragonEffect.isRiding(player) || SoundBarrierEffect.isRunning(player)
-				|| player.getVehicle() instanceof MoleEntity || LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player)) {
+				|| player.getVehicle() instanceof MoleEntity || player.getVehicle() instanceof ShadowDiveEntity || LavaSurfEffect.isSurfing(player)
+				|| InkSlideEffect.isSliding(player) || ClockRideEffect.isRiding(player) || RewindEntity.isTurningBack(player)) {
 			return 1.0f;
 		}
 		if (!player.onGround() || player.isCrouching() || player.isPassenger() || player.isVisuallySwimming()) {
@@ -383,8 +411,8 @@ public final class BendingAnimations {
 
 	/** Draws both arms in first person. Returns false when the game should draw its own arm, which is at rest. */
 	public static boolean renderFirstPerson(LocalPlayer player, PoseStack pose, MultiBufferSource.BufferSource buffers, int light, float partialTick) {
-		if (MoleEntity.isUnder(player)) {
-			// The hands are busy digging, below the ground.
+		if (MoleEntity.isUnder(player) || ShadowDiveEntity.isDiving(player)) {
+			// The hands are busy digging, below the ground, or there are none.
 			return true;
 		}
 		PlayerPose sample = BendingMode.isActive() && !player.isInvisible() ? sample(player, partialTick) : null;
@@ -568,7 +596,11 @@ public final class BendingAnimations {
 		private static final int INK_GATHERING = 23;
 		private static final int SLIDING = 24;
 		private static final int PAINTING = 25;
-		private static final int STANCES = 26;
+		private static final int CLAWING = 26;
+		private static final int WINDING = 27;
+		private static final int CLOCK_RIDING = 28;
+		private static final int TURNING_BACK = 29;
+		private static final int STANCES = 30;
 
 		private final Player player;
 		private final List<Playing> playing = new ArrayList<>();
@@ -623,10 +655,14 @@ public final class BendingAnimations {
 			fade(INK_GATHERING, BrushStrokeEffect.isGathering(player), STANCE_FADE);
 			fade(PAINTING, PaperPunchEffect.isPainting(player), 0.34f);
 			fade(SLIDING, InkSlideEffect.isSliding(player), 1.0f);
+			fade(CLOCK_RIDING, ClockRideEffect.isRiding(player), 1.0f);
+			fade(CLAWING, ShadowClawsEffect.isGathering(player), 0.34f);
+			fade(WINDING, SecondHandEffect.isGathering(player), 0.34f);
+			fade(TURNING_BACK, RewindEntity.isTurningBack(player), 0.34f);
 			fade(FLYING, FireJetsEffect.isFlying(player), 1.0f);
 			fade(RIDING, CloudDragonEffect.isRiding(player), 1.0f);
 			if (!isIdle() && (!player.isPassenger() || WhirlballEffect.isRiding(player) || FireJetsEffect.isFlying(player) || SoundBarrierEffect.isRunning(player)
-					|| LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player))) {
+					|| LavaSurfEffect.isSurfing(player) || InkSlideEffect.isSliding(player) || ClockRideEffect.isRiding(player))) {
 				// The game lets the body lag behind the view, but a move must point at its target.
 				player.yBodyRot += Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot) * 0.5f;
 			} else if (CloudDragonEffect.isRiding(player)) {
@@ -648,14 +684,14 @@ public final class BendingAnimations {
 			float share = BendingClip.smooth(Mth.lerp(partialTick, oldStance[which], stance[which]));
 			if (share > 0.0f) {
 				PlayerPose pose = BendingClip.get(clip).pose(ticks);
-				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING && which != RUNNING && which != LAVA_SURFING && which != SLIDING) && isCarried();
+				boolean onlyArms = (which == WHIRLING || which == STEERING || which == BREATHING || which >= DANCING && which != RUNNING && which != LAVA_SURFING && which != SLIDING && which != CLOCK_RIDING) && isCarried();
 				sample.add(onlyArms ? pose.onlyArms() : pose, share);
 			}
 		}
 
 		/** Whoever sits, flies or rides goes on doing so, and only the arms are free for a move. */
 		private boolean isCarried() {
-			return stance[BALLING] + stance[FLYING] + stance[RIDING] + stance[RUNNING] + stance[LAVA_SURFING] + stance[SLIDING] > 0.0f;
+			return stance[BALLING] + stance[FLYING] + stance[RIDING] + stance[RUNNING] + stance[LAVA_SURFING] + stance[SLIDING] + stance[CLOCK_RIDING] > 0.0f;
 		}
 
 		private PlayerPose sample(float partialTick) {
@@ -668,6 +704,10 @@ public final class BendingAnimations {
 			addStance(sample, RUNNING, "barrier_run", SoundBarrierEffect.stride(player, partialTick), partialTick);
 			addStance(sample, LAVA_SURFING, "lava_surf_stance", ticks, partialTick);
 			addStance(sample, SLIDING, "ink_slide_stance", ticks, partialTick);
+			addStance(sample, CLOCK_RIDING, "clock_ride_stance", ticks, partialTick);
+			addStance(sample, CLAWING, "shadow_claws_stance", ticks, partialTick);
+			addStance(sample, WINDING, "second_hand_stance", ticks, partialTick);
+			addStance(sample, TURNING_BACK, "rewind_stance", ticks, partialTick);
 			addStance(sample, ENCLOSED, "obsidian_stance", ticks, partialTick);
 			addStance(sample, HUMMING, "hum_stance", ticks, partialTick);
 			addStance(sample, INHALING, "shout_stance", ticks, partialTick);

@@ -197,7 +197,47 @@ public enum Skill {
 	SMOOTH_INK(Branch.PAPER, 2, 2, STRONG_PAPER),
 	DEEP_WELL(Branch.PAPER, 3, 2, SMOOTH_INK),
 	PITCH_BLACK(Branch.PAPER, 4, 3, DEEP_WELL),
-	BLANK_PAGE(Branch.PAPER, 5, 3, PITCH_BLACK);
+	BLANK_PAGE(Branch.PAPER, 5, 3, PITCH_BLACK),
+
+	FIRST_SHADE(Branch.HIDING, 0, 1, null),
+
+	SHARP_DARK(Branch.CLAWS, 1, 1, FIRST_SHADE),
+	LONG_SPIKES(Branch.CLAWS, 2, 2, SHARP_DARK),
+	GROWING_DARK(Branch.CLAWS, 3, 2, LONG_SPIKES),
+	BIG_FISTS(Branch.CLAWS, 4, 3, GROWING_DARK),
+	CROSS_CUT(Branch.CLAWS, 5, 3, BIG_FISTS),
+
+	LONG_FADE(Branch.HIDING, 1, 1, FIRST_SHADE),
+	QUICK_SHADE(Branch.HIDING, 2, 2, LONG_FADE),
+	FAR_STEP(Branch.HIDING, 3, 2, QUICK_SHADE),
+	DEEP_DIVE(Branch.HIDING, 4, 3, FAR_STEP),
+	AMBUSH(Branch.HIDING, 5, 3, DEEP_DIVE),
+
+	PITCH_DARK(Branch.NIGHT, 1, 1, FIRST_SHADE),
+	MORE_HANDS(Branch.NIGHT, 2, 2, PITCH_DARK),
+	LONG_SHADOW(Branch.NIGHT, 3, 2, MORE_HANDS),
+	WIDE_NIGHT(Branch.NIGHT, 4, 3, LONG_SHADOW),
+	SHADOW_FEAST(Branch.NIGHT, 5, 3, WIDE_NIGHT),
+
+	FIRST_TICK(Branch.STILLSTAND, 0, 1, null),
+
+	SHARP_HAND(Branch.HANDS, 1, 1, FIRST_TICK),
+	LONG_SWEEP(Branch.HANDS, 2, 2, SHARP_HAND),
+	WINDING(Branch.HANDS, 3, 2, LONG_SWEEP),
+	LOUD_ECHO(Branch.HANDS, 4, 3, WINDING),
+	ONCE_MORE(Branch.HANDS, 5, 3, LOUD_ECHO),
+
+	LONG_PAUSE(Branch.STILLSTAND, 1, 1, FIRST_TICK),
+	WIDE_ZONE(Branch.STILLSTAND, 2, 2, LONG_PAUSE),
+	INTEREST(Branch.STILLSTAND, 3, 2, WIDE_ZONE),
+	LONG_STOP(Branch.STILLSTAND, 4, 3, INTEREST),
+	DOUBLE_PAUSE(Branch.STILLSTAND, 5, 3, LONG_STOP),
+
+	FAST_CLOCK(Branch.HASTE, 1, 1, FIRST_TICK),
+	QUICK_TICK(Branch.HASTE, 2, 2, FAST_CLOCK),
+	FAR_BACK(Branch.HASTE, 3, 2, QUICK_TICK),
+	LONG_FORWARD(Branch.HASTE, 4, 3, FAR_BACK),
+	LAST_SECOND(Branch.HASTE, 5, 3, LONG_FORWARD);
 
 	/** The highest tier, at the end of each branch. */
 	public static final int LAST_TIER = 5;
@@ -263,6 +303,8 @@ public enum Skill {
 	 * Sound: Snap and the shout, the run with less waiting, and everything that hums and rings.
 	 * Lava: bombs, the ride with less waiting, and everything that hardens, with the volcano.
 	 * Ink: the brush with less waiting, everything painted that comes alive, and paper, the slide and the ink itself.
+	 * Shadow: claws, spikes and fists, hiding with less waiting, and the dark with everything that lives in it.
+	 * Time: hands of clocks and the echo, everything that stands still, and everything that is fast or goes back, with less waiting.
 	 */
 	public enum Branch {
 		FLOW(Element.WATER, 0), SPRING(Element.WATER, 1), RHYTHM(Element.WATER, 2),
@@ -273,7 +315,9 @@ public enum Skill {
 		SPEED(SubBending.LIGHTNING, 0), STORM(SubBending.LIGHTNING, 1), CIRCUIT(SubBending.LIGHTNING, 2),
 		VOICE(SubBending.SOUND, 0), TEMPO(SubBending.SOUND, 1), MELODY(SubBending.SOUND, 2),
 		MAGMA(SubBending.LAVA, 0), RIVER(SubBending.LAVA, 1), OBSIDIAN(SubBending.LAVA, 2),
-		BRUSH(Element.INK, 0), BEASTS(Element.INK, 1), PAPER(Element.INK, 2);
+		BRUSH(Element.INK, 0), BEASTS(Element.INK, 1), PAPER(Element.INK, 2),
+		CLAWS(Element.SHADOW, 0), HIDING(Element.SHADOW, 1), NIGHT(Element.SHADOW, 2),
+		HANDS(Element.TIME, 0), STILLSTAND(Element.TIME, 1), HASTE(Element.TIME, 2);
 
 		private final Art art;
 		private final int place;

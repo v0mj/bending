@@ -201,6 +201,8 @@ public final class BendingMode {
 					case Element.FIRE -> Abilities.FIRE_WALL;
 					case Element.EARTH -> Abilities.BULWARK;
 					case Element.INK -> Abilities.PAPER_SCREEN;
+					case Element.SHADOW -> Abilities.FADE;
+					case Element.TIME -> Abilities.SLOW_ZONE;
 					case SubBending.BLOOD -> Abilities.TRANSFUSION;
 					case SubBending.LIGHTNING -> Abilities.REDIRECT;
 					case SubBending.SOUND -> Abilities.HUM;

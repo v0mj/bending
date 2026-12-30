@@ -165,3 +165,27 @@ The rig is `tools/player_anim.py` (read its header and `REST`). Every clip is a 
 | `seal_slam` | 34 | Both hands bring it down to the ground by tick 5, held until 15. Aim 0 |
 | `living_painting` | 44 | The right arm paints one large circle until tick 18, both arms open at 21, held until 30. Aim 0 |
 | `painting_finish` | 42 | One turn of the whole body from high right to low left until tick 8, held low until 24. Aim 0 |
+| `shadow_claws_stance` | 40 | The claw held back above the shoulder, the other hand feels ahead. Aim 0.4 |
+| `shadow_claws` | 26 | Torn from the upper right to the lower left by tick 3, held until 12. Aim 0.7 |
+| `shadow_spikes` | 32 | One palm on the ground at tick 3, when the first spike breaks out, held until 15. Aim 0.1 |
+| `fade` | 22 | The forearm pulls the dark over the face like a cloak by tick 3, held until 9. Aim 0 |
+| `shadow_sink` | 12 | Falls forward into the own shadow, hands first, by tick 4. Aim 0 |
+| `shadow_rise` | 28 | Shoots up with one claw to the sky by tick 3, held until 13. Aim 0 |
+| `shadow_step` | 26 | A long low lunge by tick 2, the hand already through, held until 12. Aim 0.5 |
+| `shadow_hands` | 34 | Scoops low at 2, both fists close at tick 6, when the hands take hold, until 17. Aim 0.5 |
+| `shadow_rip` | 34 | Reaches ahead by tick 2, tears it off with the whole body by 6, held until 16. Aim 0.5 |
+| `nightfall` | 42 | Both hands up at 5, draw the dark down to both sides by tick 14, held until 26. Aim 0 |
+| `shadow_giant` | 44 | Rises from the ground with the giant until tick 18, arms wide, held until 28. Aim 0 |
+| `giant_right`, `giant_left` | 20 | The fist lands at tick 4, like the one of the giant, held until 9. Aim 0.7 |
+| `second_hand_stance` | 20 | Winds the hand of the clock up beside the shoulder. Aim 0.5 |
+| `second_hand` | 26 | Thrown flat out of the turn of the hips by tick 3, held until 12. Aim 0.8 |
+| `pause` | 28 | One flat palm: halt, by tick 2.5, held until 15. Aim 0.9 |
+| `slow_zone` | 32 | Pushes the air apart to both sides by tick 6, held until 16. Aim 0 |
+| `time_resume` | 22 | Snaps the fingers beside the head at tick 3, held until 10. Aim 0.3 |
+| `rewind_stance` | 24 | Pulled backward by the middle, arms and legs trail. Aim 0 |
+| `rewind_end` | 26 | Lands with one hand on the ground by tick 3, held until 10. Aim 0 |
+| `fast_forward` | 26 | On your marks, everything points ahead by tick 4, held until 11. Aim 0.3 |
+| `clock_face` | 38 | One arm up like the hand at twelve at 4, then both palms lay the clock down at tick 8, held until 20. Aim 0 |
+| `past_self` | 32 | Pulls somebody out of the own chest and leaves them behind by tick 6, held until 15. Aim 0 |
+| `time_stop` | 48 | Arms crossed at 3, thrown open by 6.5, and the world holds still with them until 28. Aim 0 |
+| `clock_ride_stance` | 40 | Side-on like on a board, both arms out for balance. Aim 0 |

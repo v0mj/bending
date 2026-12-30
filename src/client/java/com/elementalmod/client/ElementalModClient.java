@@ -28,7 +28,10 @@ import com.elementalmod.client.bending.LavaSurfEffect;
 import com.elementalmod.client.bending.LivingPaintingEffect;
 import com.elementalmod.client.render.InkBrush;
 import com.elementalmod.client.render.InkDrops;
-import com.elementalmod.client.render.InkScreen;
+import com.elementalmod.client.render.Motes;
+import com.elementalmod.client.render.WorldFilter;
+import com.elementalmod.client.bending.ShadowEffects;
+import com.elementalmod.client.bending.TimeEffects;
 import com.elementalmod.client.bending.MagmaBombEffect;
 import com.elementalmod.client.bending.ObsidianEffect;
 import com.elementalmod.client.bending.VolcanoEffect;
@@ -262,7 +265,32 @@ public class ElementalModClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.SEAL, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.LIVING_PAINTING, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.INK_PEAK, NoopRenderer::new);
-		InkScreen.init();
+		EntityRendererRegistry.register(ModEntities.SHADOW_CLAWS, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SHADOW_SPIKES, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FADE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SHADOW_HANDS, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.STOLEN_SHADOW, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.NIGHTFALL, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SHADOW_GIANT, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SHADOW_DIVE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SECOND_HAND, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PAUSE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SLOW_ZONE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FAST_FORWARD, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CLOCK_FACE, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.PAST_SELF, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TIME_STOP, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.REWIND, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.CLOCK_RIDE, NoopRenderer::new);
+		WorldFilter.init();
+		ParticleFactoryRegistry.getInstance().register(ModParticles.SHADE, (SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) -> {
+			Motes.SHADE.add(new Vec3(x, y, z), new Vec3(vx, vy, vz), 0.14 + 0.14 * Math.random(), 14 + (int) (10 * Math.random()));
+			return null;
+		});
+		ParticleFactoryRegistry.getInstance().register(ModParticles.SPARK_OF_TIME, (SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) -> {
+			Motes.GOLD.add(new Vec3(x, y, z), new Vec3(vx, vy, vz), 0.05 + 0.05 * Math.random(), 12 + (int) (12 * Math.random()));
+			return null;
+		});
 		ParticleFactoryRegistry.getInstance().register(ModParticles.INK, (SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) -> {
 			InkDrops.drop(new Vec3(x, y, z), new Vec3(vx, vy, vz), 0.03f + 0.05f * (float) Math.random(), InkBrush.INK);
 			return null;
@@ -332,6 +360,8 @@ public class ElementalModClient implements ClientModInitializer {
 			GreatBellEffect.reset();
 			LavaFloorEffect.reset();
 			InkEffects.reset();
+			ShadowEffects.reset();
+			TimeEffects.reset();
 			LavaSurfEffect.reset();
 			MagmaBombEffect.reset();
 			ObsidianEffect.reset();
@@ -451,6 +481,8 @@ public class ElementalModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(ObsidianEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(VolcanoEffect::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(InkEffects::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(TimeEffects::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(ShadowEffects::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SoundWaves::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Flames::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Rubble::tick);
@@ -586,7 +618,14 @@ public class ElementalModClient implements ClientModInitializer {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(ObsidianEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(VolcanoEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(InkEffects::render);
-		WorldRenderEvents.LAST.register(context -> LivingPaintingEffect.renderScreen(context.tickCounter().getGameTimeDeltaPartialTick(true)));
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(ShadowEffects::render);
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(TimeEffects::render);
+		WorldRenderEvents.LAST.register(context -> {
+			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(true);
+			LivingPaintingEffect.renderScreen(partialTick);
+			ShadowEffects.renderScreen(partialTick);
+			TimeEffects.renderScreen(partialTick);
+		});
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(GreatBellEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(HumEffect::render);
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(EarwormEffect::render);
